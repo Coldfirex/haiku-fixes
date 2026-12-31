@@ -1015,7 +1015,7 @@ Not fixed on main 1c39f8ddef, Haiku a1f50dbbec, air/OS or R5OS; no RenkuOS PR or
 20 files, one line each: 17 package_infos, text_menu.cpp, libbe_version.rdef, DriveSetup.rdef. About this system needs no change: its Haiku line takes the year from the clock, the RenkuOS line says "2026-present" (#1814).
 No RenkuOS PR or issue for it (checked 2026-12-31). Source file headers are left alone.
 
-## libposix_error_mapper: a program can hang while it starts (found 2026-12-31, cause proven, fix started)
+## libposix_error_mapper: a program can hang while it starts (found 2026-12-31, cause proven, draft PR 2618)
 Owner HP iLO session, branch error-mapper-dlsym-deadlock (Coldfirex fork). Seen as QEMU 8.2.2 hanging at its start on hrev60072+4859, x86_64 (two VM starts; then 1 hang in about
 3,700 starts of `qemu-system-x86_64 -machine none -accel tcg`, no NVMM). Stacks of the hung process:
 - Main thread: in runtime_loader init_dependencies() (holds the loader's recursive lock), QEMU constructor rcu_init_complete()
@@ -1028,4 +1028,4 @@ Proof: a small program with the same pattern hung 3 of 3 with a delay that lines
 pointer without the guard it finished 150 of 150.
 Fix idea: plain static pointer, looked up again if NULL (harmless if two threads do it). It is a static library, so programs
 such as QEMU need a rebuild to get the fix. haiku/haiku has the macro too, last checked by its commit list (no change since
-2026-04-27). GitHub search found no report or PR; Haiku's bug tracker not searched yet. Other packages using it: not checked.
+2026-04-27). GitHub search found no report or PR; A web search of Haiku's bug tracker found nothing. Tested on x86_64 and 32-bit (gcc2 and x86), reviews still to do. Other packages using it: not checked.
