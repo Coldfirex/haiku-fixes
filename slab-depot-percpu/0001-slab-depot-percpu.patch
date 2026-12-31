@@ -1,0 +1,469 @@
+From 324cf614e563fa7aa377a314c8bcc6958a115b0e Mon Sep 17 00:00:00 2001
+From: jmgasper <jmgasper@gmail.com>
+Date: Fri, 25 Dec 2026 03:08:32 +1100
+Subject: [PATCH] kernel/slab: allocating kernel memory scales with the
+ processors
+
+Every allocation and free of a small object took a reader lock that
+all processors share, only to keep object_depot_make_empty() out,
+which hardly ever runs. The magazines of up to four processors were in
+one cache line on top of that. And every free took another shared
+reader lock to look up in a hash table whether its address belongs to
+the slab.
+
+Now each processor's magazines have a cache line and a spinlock of
+their own, which nobody else wants except object_depot_make_empty().
+Whether a block of 8 MiB of the kernel's address space is a slab area
+is a bit in a bitmap that is read without a lock: whoever frees an
+object owns it, so the block it is in can't change. The bitmap has
+16 KiB on x86_64, and on 64-bit a cache takes 64 instead of 16 bytes
+per processor (8 on 32-bit), plus up to a cache line of padding.
+
+object_depot_make_empty() did not reset the count of full magazines,
+which limits how many of them a depot keeps. So after each shortage of
+memory it kept fewer, in the end none, and every magazine that
+overflowed went back to the slabs object by object. Fixed as well.
+
+Lock order: a store's lock, then the depot's inner_lock, both with
+interrupts disabled.
+
+VM with 16 CPUs on a busy server: poll() with 17 descriptors in 16
+processes, which allocates and frees once, 5.9-6.5 -> 8.0-12.1 million
+calls per second (measured by air/OS).
+
+This is air/OS ea7797773e, unchanged except for one comment.
+
+Ported-from: airos-works/haiku ea7797773ea77af3b580f7512797fa14a81eb55c src/system/kernel/slab/MemoryManager.cpp, src/system/kernel/slab/MemoryManager.h, src/system/kernel/slab/ObjectDepot.cpp, src/system/kernel/slab/ObjectDepot.h
+Ported-from-license: MIT
+Assisted-by: Claude Opus 5.6
+Assisted-by: Claude Opus 5.5
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/system/kernel/slab/MemoryManager.cpp | 74 ++++++++++++++-------
+ src/system/kernel/slab/MemoryManager.h   |  5 +-
+ src/system/kernel/slab/ObjectDepot.cpp   | 84 ++++++++++++++++--------
+ src/system/kernel/slab/ObjectDepot.h     |  4 +-
+ 4 files changed, 117 insertions(+), 50 deletions(-)
+
+diff --git a/src/system/kernel/slab/MemoryManager.cpp b/src/system/kernel/slab/MemoryManager.cpp
+index ecca6bc234..1ee2f667a8 100644
+--- a/src/system/kernel/slab/MemoryManager.cpp
++++ b/src/system/kernel/slab/MemoryManager.cpp
+@@ -42,8 +42,17 @@ static const char* const kSlabAreaName = "slab area";
+ 
+ static void* sAreaTableBuffer[1024];
+ 
++// A bit for each block of SLAB_AREA_SIZE in the kernel address space, set if
++// the block is an area of ours. free() and realloc() need to know that for the
++// address they get. They read the bit without a lock: as long as the caller
++// owns the allocation, the block it is in can neither become one of our areas
++// nor stop being one. (Everything else is found from the address then, see
++// _AreaForAddress().)
++static const size_t kAreaBitmapSize
++	= (KERNEL_SIZE / SLAB_AREA_SIZE + 31) / 32;
++
+ mutex MemoryManager::sLock;
+-rw_lock MemoryManager::sAreaTableLock;
++int32 MemoryManager::sAreaBitmap[kAreaBitmapSize];
+ kernel_args* MemoryManager::sKernelArgs;
+ MemoryManager::AreaTable MemoryManager::sAreaTable;
+ MemoryManager::Area* MemoryManager::sFreeAreas;
+@@ -451,7 +460,6 @@ _push(Type*& head, Type* object)
+ MemoryManager::Init(kernel_args* args)
+ {
+ 	mutex_init(&sLock, "slab memory manager");
+-	rw_lock_init(&sAreaTableLock, "slab memory manager area table");
+ 	sKernelArgs = args;
+ 
+ 	new(&sFreeCompleteMetaChunks) MetaChunkList;
+@@ -736,12 +744,7 @@ MemoryManager::FreeRawOrReturnCache(void* pages, uint32 flags)
+ 
+ 	// get the area
+ 	addr_t areaBase = _AreaBaseAddressForAddress((addr_t)pages);
+-
+-	ReadLocker readLocker(sAreaTableLock);
+-	Area* area = sAreaTable.Lookup(areaBase);
+-	readLocker.Unlock();
+-
+-	if (area == NULL) {
++	if (!_IsArea(areaBase)) {
+ 		// Probably a large allocation. Look up the VM area.
+ 		VMAddressSpace* addressSpace = VMAddressSpace::Kernel();
+ 		addressSpace->ReadLock();
+@@ -756,6 +759,7 @@ MemoryManager::FreeRawOrReturnCache(void* pages, uint32 flags)
+ 		return NULL;
+ 	}
+ 
++	Area* area = _AreaForAddress(areaBase);
+ 	MetaChunk* metaChunk = &area->metaChunks[
+ 		((addr_t)pages % SLAB_AREA_SIZE) / SLAB_CHUNK_SIZE_LARGE];
+ 
+@@ -804,11 +808,8 @@ MemoryManager::AcceptableChunkSize(size_t size)
+ MemoryManager::GetAllocationInfo(void* address, size_t& _size)
+ {
+ 	// get the area
+-	ReadLocker readLocker(sAreaTableLock);
+-	Area* area = sAreaTable.Lookup(_AreaBaseAddressForAddress((addr_t)address));
+-	readLocker.Unlock();
+-
+-	if (area == NULL) {
++	addr_t areaBase = _AreaBaseAddressForAddress((addr_t)address);
++	if (!_IsArea(areaBase)) {
+ 		VMAddressSpace* addressSpace = VMAddressSpace::Kernel();
+ 		addressSpace->ReadLock();
+ 		VMArea* area = addressSpace->LookupArea((addr_t)address);
+@@ -821,6 +822,7 @@ MemoryManager::GetAllocationInfo(void* address, size_t& _size)
+ 		return NULL;
+ 	}
+ 
++	Area* area = _AreaForAddress(areaBase);
+ 	MetaChunk* metaChunk = &area->metaChunks[
+ 		((addr_t)address % SLAB_AREA_SIZE) / SLAB_CHUNK_SIZE_LARGE];
+ 
+@@ -845,13 +847,11 @@ MemoryManager::GetAllocationInfo(void* address, size_t& _size)
+ MemoryManager::CacheForAddress(void* address)
+ {
+ 	// get the area
+-	ReadLocker readLocker(sAreaTableLock);
+-	Area* area = sAreaTable.Lookup(_AreaBaseAddressForAddress((addr_t)address));
+-	readLocker.Unlock();
+-
+-	if (area == NULL)
++	addr_t areaBase = _AreaBaseAddressForAddress((addr_t)address);
++	if (!_IsArea(areaBase))
+ 		return NULL;
+ 
++	Area* area = _AreaForAddress(areaBase);
+ 	MetaChunk* metaChunk = &area->metaChunks[
+ 		((addr_t)address % SLAB_AREA_SIZE) / SLAB_CHUNK_SIZE_LARGE];
+ 
+@@ -1304,15 +1304,46 @@ MemoryManager::_PrepareMetaChunk(MetaChunk* metaChunk, size_t chunkSize)
+ }
+ 
+ 
++/*!	Remembers whether the block of SLAB_AREA_SIZE at \a areaBase is an area
++	in the area table. The caller holds sLock.
++*/
++/*static*/ void
++MemoryManager::_SetIsArea(addr_t areaBase, bool isArea)
++{
++	ASSERT(areaBase >= KERNEL_BASE && areaBase <= KERNEL_TOP);
++
++	const size_t index = (areaBase - KERNEL_BASE) / SLAB_AREA_SIZE;
++	const int32 bit = (int32)(1u << (index % 32));
++	if (isArea)
++		atomic_or(&sAreaBitmap[index / 32], bit);
++	else
++		atomic_and(&sAreaBitmap[index / 32], ~bit);
++}
++
++
++/*!	Returns whether the block of SLAB_AREA_SIZE at \a areaBase is one of our
++	areas. Needs no lock, if the caller owns an allocation in that block.
++*/
++/*static*/ inline bool
++MemoryManager::_IsArea(addr_t areaBase)
++{
++	if (areaBase < KERNEL_BASE || areaBase > KERNEL_TOP)
++		return false;
++
++	const size_t index = (areaBase - KERNEL_BASE) / SLAB_AREA_SIZE;
++	return (atomic_get(&sAreaBitmap[index / 32])
++		& (int32)(1u << (index % 32))) != 0;
++}
++
++
+ /*static*/ void
+ MemoryManager::_AddArea(Area* area)
+ {
+ 	T(AddArea(area));
+ 
+ 	// add the area to the hash table
+-	WriteLocker writeLocker(sAreaTableLock);
+ 	sAreaTable.InsertUnchecked(area);
+-	writeLocker.Unlock();
++	_SetIsArea(area->BaseAddress(), true);
+ 
+ 	// add the area's meta chunks to the free lists
+ 	sFreeShortMetaChunks.Add(&area->metaChunks[0]);
+@@ -1434,9 +1465,8 @@ MemoryManager::_FreeArea(Area* area, bool areaRemoved, uint32 flags)
+ 		}
+ 
+ 		// remove the area from the hash table
+-		WriteLocker writeLocker(sAreaTableLock);
++		_SetIsArea(area->BaseAddress(), false);
+ 		sAreaTable.RemoveUnchecked(area);
+-		writeLocker.Unlock();
+ 	}
+ 
+ 	// We want to keep one or two free areas as a reserve.
+diff --git a/src/system/kernel/slab/MemoryManager.h b/src/system/kernel/slab/MemoryManager.h
+index dbf8384ddd..01057de04c 100644
+--- a/src/system/kernel/slab/MemoryManager.h
++++ b/src/system/kernel/slab/MemoryManager.h
+@@ -183,6 +183,8 @@ private:
+ 
+ 	static	addr_t				_AreaBaseAddressForAddress(addr_t address);
+ 	static	Area*				_AreaForAddress(addr_t address);
++	static	void				_SetIsArea(addr_t areaBase, bool isArea);
++	static	bool				_IsArea(addr_t areaBase);
+ 	static	uint32				_ChunkIndexForAddress(
+ 									const MetaChunk* metaChunk, addr_t address);
+ 	static	addr_t				_ChunkAddress(const MetaChunk* metaChunk,
+@@ -217,9 +219,10 @@ private:
+ 									= ROUNDUP(sizeof(Area), B_PAGE_SIZE);
+ 
+ 	static	mutex				sLock;
+-	static	rw_lock				sAreaTableLock;
+ 	static	kernel_args*		sKernelArgs;
+ 	static	AreaTable			sAreaTable;
++									// protected by sLock
++	static	int32				sAreaBitmap[];
+ 	static	Area*				sFreeAreas;
+ 	static	int					sFreeAreaCount;
+ 	static	MetaChunkList		sFreeCompleteMetaChunks;
+diff --git a/src/system/kernel/slab/ObjectDepot.cpp b/src/system/kernel/slab/ObjectDepot.cpp
+index e6cd11ef5a..5a34f6f881 100644
+--- a/src/system/kernel/slab/ObjectDepot.cpp
++++ b/src/system/kernel/slab/ObjectDepot.cpp
+@@ -11,6 +11,7 @@
+ 
+ #include <algorithm>
+ 
++#include <arch/cpu.h>
+ #include <interrupts.h>
+ #include <slab/Slab.h>
+ #include <smp.h>
+@@ -39,17 +40,24 @@ public:
+ };
+ 
+ 
++/*!	The magazines of one CPU. Only code running on that CPU uses them, except
++	for object_depot_make_empty() and object_depot_contains_object(); the lock
++	is there for those. Each store has a cache line of its own, so allocating
++	and freeing normally doesn't write to anything another CPU uses.
++
++	The lock is acquired with interrupts disabled. While holding it, only the
++	depot's inner_lock may be acquired.
++*/
++struct CACHE_LINE_ALIGN depot_cpu_store {
++	spinlock		lock;
+ #if PARANOID_KERNEL_FREE
+-struct depot_cpu_store {
+ 	DepotMagazine*	obtain;
+ 	DepotMagazine*	store;
+-};
+ #else
+-struct depot_cpu_store {
+ 	DepotMagazine*	loaded;
+ 	DepotMagazine*	previous;
+-};
+ #endif
++};
+ 
+ 
+ RANGE_MARKER_FUNCTION_BEGIN(SlabObjectDepot)
+@@ -224,18 +232,20 @@ object_depot_init(object_depot* depot, size_t capacity, size_t maxCount,
+ 	depot->max_count = maxCount;
+ 	depot->magazine_capacity = capacity;
+ 
+-	rw_lock_init(&depot->outer_lock, "object depot");
+ 	B_INITIALIZE_SPINLOCK(&depot->inner_lock);
+ 
+ 	int cpuCount = smp_get_num_cpus();
+-	depot->stores = (depot_cpu_store*)slab_internal_alloc(
+-		sizeof(depot_cpu_store) * cpuCount, flags);
+-	if (depot->stores == NULL) {
+-		rw_lock_destroy(&depot->outer_lock);
++	depot->stores_buffer = slab_internal_alloc(
++		sizeof(depot_cpu_store) * cpuCount + CACHE_LINE_SIZE - 1, flags);
++	if (depot->stores_buffer == NULL)
+ 		return B_NO_MEMORY;
+-	}
++
++	// (the allocators don't align to cache lines)
++	depot->stores = (depot_cpu_store*)ROUNDUP((addr_t)depot->stores_buffer,
++		CACHE_LINE_SIZE);
+ 
+ 	for (int i = 0; i < cpuCount; i++) {
++		B_INITIALIZE_SPINLOCK(&depot->stores[i].lock);
+ #if PARANOID_KERNEL_FREE
+ 		depot->stores[i].obtain = NULL;
+ 		depot->stores[i].store = NULL;
+@@ -257,19 +267,17 @@ object_depot_destroy(object_depot* depot, uint32 flags)
+ {
+ 	object_depot_make_empty(depot, flags);
+ 
+-	slab_internal_free(depot->stores, flags);
+-
+-	rw_lock_destroy(&depot->outer_lock);
++	slab_internal_free(depot->stores_buffer, flags);
+ }
+ 
+ 
+ void*
+ object_depot_obtain(object_depot* depot)
+ {
+-	ReadLocker readLocker(depot->outer_lock);
+ 	InterruptsLocker interruptsLocker;
+ 
+ 	depot_cpu_store* store = object_depot_cpu(depot);
++	SpinLocker storeLocker(store->lock);
+ 
+ #if PARANOID_KERNEL_FREE
+ 	// When paranoid free is enabled, we want to defer object reuse,
+@@ -311,10 +319,10 @@ object_depot_obtain(object_depot* depot)
+ void
+ object_depot_store(object_depot* depot, void* object, uint32 flags)
+ {
+-	ReadLocker readLocker(depot->outer_lock);
+ 	InterruptsLocker interruptsLocker;
+ 
+ 	depot_cpu_store* store = object_depot_cpu(depot);
++	SpinLocker storeLocker(store->lock);
+ 
+ 	while (true) {
+ #if PARANOID_KERNEL_FREE
+@@ -339,20 +347,21 @@ object_depot_store(object_depot* depot, void* object, uint32 flags)
+ #endif
+ 			if (freeMagazine != NULL) {
+ 				// Free the magazine that didn't have space in the list
++				storeLocker.Unlock();
+ 				interruptsLocker.Unlock();
+-				readLocker.Unlock();
+ 
+ 				empty_magazine(depot, freeMagazine, flags);
+ 
+-				readLocker.Lock();
+ 				interruptsLocker.Lock();
+ 
++				// (we may be on another CPU now)
+ 				store = object_depot_cpu(depot);
++				storeLocker.SetTo(store->lock, false);
+ 			}
+ 		} else {
+ 			// allocate a new empty magazine
++			storeLocker.Unlock();
+ 			interruptsLocker.Unlock();
+-			readLocker.Unlock();
+ 
+ 			// Never wait for memory here: this frees an object, and the
+ 			// thread freeing may be the one memory waits for (the low
+@@ -367,11 +376,11 @@ object_depot_store(object_depot* depot, void* object, uint32 flags)
+ 				return;
+ 			}
+ 
+-			readLocker.Lock();
+ 			interruptsLocker.Lock();
+ 
+ 			push_empty_magazine(depot, magazine);
+ 			store = object_depot_cpu(depot);
++			storeLocker.SetTo(store->lock, false);
+ 		}
+ 	}
+ }
+@@ -380,8 +389,6 @@ object_depot_store(object_depot* depot, void* object, uint32 flags)
+ void
+ object_depot_make_empty(object_depot* depot, uint32 flags)
+ {
+-	WriteLocker writeLocker(depot->outer_lock);
+-
+ 	// collect the store magazines
+ 
+ 	slab_queue storeMagazines;
+@@ -390,6 +397,7 @@ object_depot_make_empty(object_depot* depot, uint32 flags)
+ 	int cpuCount = smp_get_num_cpus();
+ 	for (int i = 0; i < cpuCount; i++) {
+ 		depot_cpu_store& store = depot->stores[i];
++		InterruptsSpinLocker storeLocker(store.lock);
+ 
+ #if PARANOID_KERNEL_FREE
+ 		if (store.obtain != NULL) {
+@@ -416,13 +424,17 @@ object_depot_make_empty(object_depot* depot, uint32 flags)
+ 
+ 	// detach the depot's full and empty magazines
+ 
++	InterruptsSpinLocker innerLocker(depot->inner_lock);
++
+ 	slab_queue fullMagazines = depot->full;
+ 	depot->full.Init();
++	depot->full_count = 0;
+ 
+ 	slab_queue emptyMagazines = depot->empty;
+ 	depot->empty.Init();
++	depot->empty_count = 0;
+ 
+-	writeLocker.Unlock();
++	innerLocker.Unlock();
+ 
+ 	// free all magazines
+ 
+@@ -439,11 +451,9 @@ object_depot_make_empty(object_depot* depot, uint32 flags)
+ 
+ #if PARANOID_KERNEL_FREE
+ 
+-bool
+-object_depot_contains_object(object_depot* depot, void* object)
++static bool
++object_depot_contains_object_locked(object_depot* depot, void* object)
+ {
+-	WriteLocker writeLocker(depot->outer_lock);
+-
+ 	int cpuCount = smp_get_num_cpus();
+ 	for (int i = 0; i < cpuCount; i++) {
+ 		depot_cpu_store& store = depot->stores[i];
+@@ -468,6 +478,28 @@ object_depot_contains_object(object_depot* depot, void* object)
+ 	return false;
+ }
+ 
++
++bool
++object_depot_contains_object(object_depot* depot, void* object)
++{
++	// Magazines move between the stores and the depot, so lock everything.
++	// (No-one else holds more than one store's lock.)
++	InterruptsLocker interruptsLocker;
++
++	int cpuCount = smp_get_num_cpus();
++	for (int i = 0; i < cpuCount; i++)
++		acquire_spinlock(&depot->stores[i].lock);
++	acquire_spinlock(&depot->inner_lock);
++
++	bool contains = object_depot_contains_object_locked(depot, object);
++
++	release_spinlock(&depot->inner_lock);
++	for (int i = cpuCount - 1; i >= 0; i--)
++		release_spinlock(&depot->stores[i].lock);
++
++	return contains;
++}
++
+ #endif // PARANOID_KERNEL_FREE
+ 
+ 
+diff --git a/src/system/kernel/slab/ObjectDepot.h b/src/system/kernel/slab/ObjectDepot.h
+index ebfbddf3c6..64e46589a1 100644
+--- a/src/system/kernel/slab/ObjectDepot.h
++++ b/src/system/kernel/slab/ObjectDepot.h
+@@ -16,8 +16,8 @@
+ struct DepotMagazine;
+ 
+ typedef struct object_depot {
+-	rw_lock					outer_lock;
+ 	spinlock				inner_lock;
++								// protects the queues and their counts
+ 	slab_queue				full;
+ 	slab_queue				empty;
+ 	size_t					full_count;
+@@ -25,6 +25,8 @@ typedef struct object_depot {
+ 	size_t					max_count;
+ 	size_t					magazine_capacity;
+ 	struct depot_cpu_store*	stores;
++								// one per CPU, in stores_buffer
++	void*					stores_buffer;
+ 	void*					cookie;
+ 
+ 	void (*return_object)(struct object_depot* depot, void* cookie,
+-- 
+2.56.1.windows.2
+

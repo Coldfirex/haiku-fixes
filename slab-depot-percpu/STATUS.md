@@ -83,3 +83,8 @@ decay daemon) not taken (separate feature).
 - KDEBUG_LEVEL 1 and 0 (2026-12-30, G6 VM, x86_64): both kernels build. Not booted: with a lower level the locks have another layout, so
   the kernel would not match the level 2 add-ons.
 - New head 324cf614e5 on main e684a499df (2026-12-30): only the comment and the commit message differ from 4211c809ff.
+- Repeat on the G6 VMs (2026-12-30, slab folder = e684a499df plus this change, so with #2181, #2183, #2184, #2223, #2224): x86_64 and
+  x86_gcc2h, 5 min normal and 3 low-memory rounds each, lowest free memory 0 MB in every round; no panic, no failed stressor, checkfs clean.
+- Release path (PARANOID_KERNEL_MALLOC/FREE 0, x86_64, contains_object not in ObjectDepot.o): same test, same clean result.
+- READY since 2026-12-30: /code-review no important findings, dupcheck no duplicates (#2233 touches MemoryManager.cpp, merges cleanly), CI green.
+  Needs 2 approvals (high-risk path); DruSatori's approval was for 4211c809ff.
