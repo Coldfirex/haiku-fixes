@@ -1010,3 +1010,9 @@ cancelled the pipe. Not tried with #2393, which changes this driver.
 
 ## BFS: an attribute opened for writing without O_CREAT loses its type (claimed 2026-12-30 by perf-scaling, started, branch bfs-attr-open-type)
 Attribute::Open() never sets the type in the cookie, the first write stores garbage as the type. Details: bfs-attr-open-type/STATUS.md.
+
+## Disk device manager: deleting a partition unmounts a volume that is in use (CLAIMED 2026-12-30, owner kernel-slab-disk (alan-be), branch ddm-delete-mounted-partition)
+REPRODUCED 2026-12-30 on stock 4859 (x86_64, disk image, t575): deleting a primary partition, a logical partition, or an extended partition with a mounted
+logical one works while a program writes to the volume. The volume is unmounted by force, the writes fail with "Bad file descriptor", the partition is gone.
+_user_delete_child_partition() never checks for mounted volumes. DriveSetup only looks at the selected partition, so it allows this for an extended partition.
+No RenkuOS PR or issue found, Haiku has the same code. Draft #2351 changes the same file elsewhere.
