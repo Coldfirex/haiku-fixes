@@ -40,7 +40,7 @@ This was run on x86_64 and on 32-bit (x86_gcc2h). With this PR, 200 files were a
 
 - stress-ng revio, hdd and dentry with memory filled, 25 rounds each on x86_64 and 32-bit: no panic, and the volume could be unmounted. The contents of the files were not checked in these runs.
 - x86_64 VM, FAT16 volume, 6 programs that create, write, read back and remove files: 1 minute with normal memory, then 2 rounds of 10 minutes with 1 MB free at the lowest point. No hang and no wrong data. All 1860 files were correct before and after mounting again, and `fsck.fat` found nothing.
-- The same on a 32-bit VM with FAT32: running.
+- The same on a 32-bit VM with FAT32, 1 to 2 MB free at the lowest point: no hang and no wrong data, all 2234 files correct before and after mounting again, and `fsck.fat` found nothing.
 
 **Still missing:** the run on real hardware with a USB stick.
 

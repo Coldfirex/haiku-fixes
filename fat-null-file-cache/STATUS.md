@@ -102,6 +102,7 @@ Kernel b39e12e9, fat ff0c8c8b (this branch + #2056), loaded files checked. Only 
 G6VM 1, x86_64, FAT16 image file of 600 MB, 6 workers (create, write, read back, remove), memhog holds nearly all memory and swap:
 60 s normal and 2 x 600 s with 1 MB free at the lowest point: no hang, no panic, 0 bad, 1860 files correct before and after mounting
 again, fsck.fat -n without complaints. evidence/fsb-g6vm1-x86_64-with-2056.txt. This is the content check that was missing.
-Same on G6VM 11 (x86_gcc2h, FAT32): running.
+Same on G6VM 11 (x86_gcc2h, FAT32), 1 to 2 MB free: 0 bad, 2234 files correct before and after mounting again, fsck.fat -n without
+complaints. evidence/fsb-g6vm11-x86_gcc2h-with-2056.txt
 Duplicates checked again: no RenkuOS PR or issue; Haiku, R5OS and air/OS still store both results unchecked.
 Merges cleanly with main, #2056 and #2434. Still open: USB stick on real hardware (laptop, needs a stick that may be erased).
