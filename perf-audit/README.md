@@ -10,6 +10,18 @@ resolver cache (#1277). Every finding below was checked against all 1234 RenkuOS
 (open, merged, closed) on 2026-12-12 and against haiku/master: none fixes it, Haiku has the
 same code.
 
+## Where it stands (2026-12-31; newer than the tables and notes below)
+
+- Merged: F1 #1311, F2 #1312, F8 #1966, F9 #1403, F14 #1313, F18 #1464, F23 #1366, F24 #1370, F27 (cause of F26) #1465.
+- Merged by others: F18a #1034 (malloc pools), F16 #2359 (loopback delivered in the sending thread; not remeasured here).
+- Partly: F4, poll()/select() no longer write-lock the descriptor table (#2013); open/close of one team still share the lock.
+- Open PRs: #2055 (draft, kernel mutexes spin while the holder runs: the root cause below), #2180 (slab, per-CPU).
+- Next: port of air/OS's VM scaling work (F19, probably part of F5/F12/F17); F25 again, now that #978, #1105 and
+  #1274 are merged; then F13, F3, F11.
+- No fix yet: F6, F7, F20, F22, and the registrar's timer cost per message (F24).
+- Dropped or parked: F10 (low impact), F15 (not reproduced), F21 slot leak (#1345 closed unmerged), F25 priority floor
+  (starves niced threads), block cache dirty walk (measured, not worth a change).
+
 ## Method
 
 `bench/scal.c`: 31 operations, each worker on its own private objects (own file, own fd, own
@@ -378,6 +390,6 @@ WAITING bit makes every later locker go through the kernel's hand-off queue: a c
 0.96M/1.80M/3.38M/6.67M, atomic counter 0.99M/1.75M/3.25M/6.25M, rw_lock read 1.00M/1.05M/0.15M/0.41M,
 pthread_rwlock read 0.96M/0.87M/0.15M/0.39M (same design). With 200 ns: rw_lock 4.1M at 1 thread, 0.15M at 2.
 No RenkuOS PR touches libroot rw_lock (searched rw_lock, MultiLocker, rwlock, locks.h).
-Fix in progress (branch libroot-rwlock-reader-fast-path): port the kernel rw_lock counting (one atomic add for a
+Fixed: MERGED #1465 (branch libroot-rwlock-reader-fast-path): port the kernel rw_lock counting (one atomic add for a
 reader that meets no writer; writers and readers that meet one use the mutex and queue). Struct size unchanged,
 holder kept. pthread_rwlock has the same problem: separate item, after this.

@@ -367,9 +367,9 @@ on x86_64). Open work, in order:
   ML-DSA signature. SAVED FOR LATER (user 2026-12-12: "no, save for later"); plan in pqc-review/STATUS.
 
 ## Performance and scaling audit: open items (perf-audit/README.md)
-- F19 page allocator: thread page faults collapse (VM 109 pagechurn threads 479k -> 35k pages/s); measure on the 8-core laptop (bench/pagechurn.c), then decide on a per-CPU free-page cache.
+- F19: page faults of one team's threads collapse (laptop: 613k/s with 1 thread, ~165k/s total with 2-8). Measured: it is the page table lock of the address space, not the page allocator. Next: the air/OS VM port (see "Ports of air/OS kernel scaling fixes", item 3), not started.
 - F24 follow-up: registrar timer_thread cost per message (BList::IndexOf over all runners, EventQueue memmove per firing); limits 1000 runners x 10 ms even with #1370.
-- F25 (nice-19 hogs slow program start 15x): decided 2026-12-13 to record only (floor fix starves niced threads; #1274 does not cover it). When #978 or #1105 merges, rerun the shell-loop + forklat test with two nice-19 cspin (results/vm108-f25-sched-kernels.txt).
+- F25 (nice-19 hogs slow program start 15x): decided 2026-12-13 to record only (floor fix starves niced threads; #1274 does not cover it). #978, #1105 and #1274 are MERGED (checked 2026-12-31), so this is due: rerun the shell-loop + forklat test with two nice-19 cspin (results/vm108-f25-sched-kernels.txt).
 
 ## MediaPlayer: feature gaps vs VLC / mpv (saved 2026-12-14, user request)
 
