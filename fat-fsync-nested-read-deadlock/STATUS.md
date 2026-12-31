@@ -1,6 +1,6 @@
 # fat: fsync deadlocks on a nested read lock of the node
 
-Status: UNPARKED 2026-12-31 by perf-scaling. Fix rebased (branch fat-fsync-no-nested-read, 5c42933d89 on main ecae931f92); tests running on two G6 VMs.
+Status: UNPARKED 2026-12-31 by perf-scaling. Fix rebased (branch fat-fsync-no-nested-read, 622a51eb40 on main ecae931f92); tests running on two G6 VMs.
 
 ## Found
 2026-12-18 16:17, VM 109 (x86_gcc2, spinning disk), light FAT soak, control build (main 1bc93cc89c + #1615 +
@@ -56,3 +56,10 @@ panic. Evidence: evidence/kdl-g6vm-both-2026-12-31.txt.
   the same node lock.
 That build had #2434's FAT files; its change does not touch _dosfs_fsync() or dosfs_io(). Whether main alone hangs with
 growrace is the first step of the running test: main must hang, main + fix must pass, #2434 + fix must pass.
+Review 2026-12-31 (renkuos-code-reviewer, opus, of 5c42933d89): no blockers. Its one wording note is fixed (commit
+message, comment above _dosfs_fsync()); code unchanged since, so the running builds test the same code.
+
+Separate bug seen by that review, by reading only, not reproduced, not part of this fix: _dosfs_fsync() computes the
+first FAT sector as pm_fatblk / pm_BytesPerSec, but pm_fatblk is a block number, not a byte offset. The flushed range
+starts near sector 0 and misses the last sectors of the last FAT copy (as many as there are reserved sectors). Should
+be BLOCK_TO_SECTOR(). Duplicate check and test still to do.

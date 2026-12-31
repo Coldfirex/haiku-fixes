@@ -1,6 +1,6 @@
-From 5c42933d8940ff4db67764ac87fd8b878fca9438 Mon Sep 17 00:00:00 2001
+From 622a51eb40c0933e52353cd95d15a27b4006f22b Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
-Date: Thu, 31 Dec 2026 11:40:28 -0600
+Date: Thu, 31 Dec 2026 11:46:15 -0600
 Subject: [PATCH] fat: do not hold the node lock while fsync writes the file
  cache
 
@@ -17,20 +17,33 @@ Seen with several programs that write, resize and fsync the same files
 on a FAT volume, and with stress-ng --filerace, on x86_64 and x86_gcc2.
 
 Write the file cache back before taking the lock; dosfs_io() locks the
-node for each write itself. The callers that hold the node lock hold the
-write lock, which they can read-lock again.
+node for each write itself. The two callers that hold the write lock
+(dosfs_wstat() and dosfs_release_vnode()) do so only on a volume mounted
+with op sync, where the writes run in the calling thread, which may
+read-lock the node again.
 
 Assisted-by: Claude Opus 5.6
 Signed-off-by: Alan Shearer <sakison@gmail.com>
 ---
- .../kernel/file_systems/fat/kernel_interface.cpp     | 12 ++++++++----
- 1 file changed, 8 insertions(+), 4 deletions(-)
+ .../kernel/file_systems/fat/kernel_interface.cpp | 16 ++++++++++++----
+ 1 file changed, 12 insertions(+), 4 deletions(-)
 
 diff --git a/src/add-ons/kernel/file_systems/fat/kernel_interface.cpp b/src/add-ons/kernel/file_systems/fat/kernel_interface.cpp
-index 385f62cb0f..0ea08981cb 100644
+index 385f62cb0f..1c1a01bbd5 100644
 --- a/src/add-ons/kernel/file_systems/fat/kernel_interface.cpp
 +++ b/src/add-ons/kernel/file_systems/fat/kernel_interface.cpp
-@@ -1344,16 +1344,20 @@ _dosfs_fsync(struct vnode* bsdNode)
+@@ -1337,6 +1337,10 @@ dosfs_fsync(fs_volume* volume, fs_vnode* vnode, bool dataOnly)
+ }
+ 
+ 
++/*! The caller must not hold the node lock, except for the write lock on a volume
++	mounted with op sync: there the pages are written by the calling thread, which
++	may read-lock the node again.
++*/
+ static status_t
+ _dosfs_fsync(struct vnode* bsdNode)
+ {
+@@ -1344,16 +1348,20 @@ _dosfs_fsync(struct vnode* bsdNode)
  	msdosfsmount* fatVolume = reinterpret_cast<msdosfsmount*>(bsdVolume->mnt_data);
  	denode* fatNode = reinterpret_cast<denode*>(bsdNode->v_data);
  
