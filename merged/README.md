@@ -426,3 +426,4 @@ Move a folder here only after Gerrit status, or the RenkuOS PR, is **merged** (n
 | stress-ng-early-exit | [2050](https://github.com/RenkuOS/Source/pull/2050) | `8eda168d` | kernel/fifo: don't report a hang-up to a reader before any writer came |
 | debugger-team-deleted-lost | [2130](https://github.com/RenkuOS/Source/pull/2130) | `ed13035c` | kernel/debug: don't drop a team's deleted message on a full port |
 
+| bfs-check-pending-frees | [2226](https://github.com/RenkuOS/Source/pull/2226) | `3cb3fa6f` | bfs: fix the number of blocks checkfs says could be freed |
