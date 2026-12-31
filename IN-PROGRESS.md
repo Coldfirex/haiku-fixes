@@ -946,6 +946,20 @@ After the fix, both can report QUEUE FULL to the bus manager again. Searched: no
 Same area, by reading: `synchronize_cache()` / `periph_synchronize_cache()` in scsi_periph send a cache flush once and ignore the request to
 retry, so a flush refused as busy is lost. Fix it together with this. Known limit in the text of #2051 and #2052.
 
+## ciss, bce and mps: follow-ups from the reviews (2026-12-31, pr-watch; NOT CLAIMED, no code yet)
+#2052 (ciss) and #2053 (bce) merged 2026-12-31. The reviewers' optional points, first three read in our code, the rest as reported:
+- ciss: `ciss_flush_adapter()` relies on `ciss_prepare_flush()` having run in `ciss_set_scsi_bus()`. If `alloc_dpc()` fails there, the flush
+  at detach sends old buffer contents as the flush flag. Call `ciss_prepare_flush()` first in `ciss_flush_adapter()`, too. mps has no such buffer.
+- ciss: main has `register_kernel_shutdown_hook()` now (#1740). The adapter flush at shutdown is only sent when a file system flushes its disk,
+  so not with no volume mounted. Use the hook; the comment "Drivers are not told about a shutdown" is out of date.
+- mps (#2051, draft): the same hook should call `mps_ir_shutdown()`, which now only runs when the bus goes away, so RAID volumes
+  aren't marked clean at a system shutdown. Correct the comment there as well. Do it before the hardware run.
+- ciss: an internal command that times out during attach leaves its tag to the next attempt while the adapter still holds the old command.
+  mps only releases a request after an answer.
+- ciss: one command that is never answered waits forever while other I/O goes on, as in FreeBSD.
+- bce: limit resets in a row after a fatal attention, then stop the interface. Look into the dropped frames at full sending speed and
+  the one slow copy out (37 MB/s).
+
 ## xhci: a jump per transfer limits small transfers (receiving on USB network adapters)
 Owner usb-nic since 2026-12-29, branch `xhci-direct-trb`, PR #2589, ready for review since 2026-12-31, submitted/xhci-direct-trb/STATUS.md. Every transfer is a Link TRB on the ring to the
 TD's own memory and a Link TRB back, so the controller makes extra fetches over the bus for each one. Laptop, RTL8156B on the

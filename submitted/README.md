@@ -9,7 +9,6 @@ Not yet submitted: repo root. On hold: `../hold/`.
 |---|---|---|---|
 | copyright-2027 | [2613](https://github.com/RenkuOS/Source/pull/2613) | Copyright year bump to 2027 | 20 texts still named 2026 as the last year |
 | iwx-firmware-retry | [2594](https://github.com/RenkuOS/Source/pull/2594) | iaxwifi200: make the firmware start reliably after a quick restart | no Wi-Fi link after the card was switched off and on quickly (AX210) |
-| dhcp-deleted-address | [2591](https://github.com/RenkuOS/Source/pull/2591) | net_server: DHCP: work again after the address was deleted | no DHCP address until a restart after the address was deleted by hand |
 | net-server-saved-networks | [2568](https://github.com/RenkuOS/Source/pull/2568) | net_server: join the networks listed for an interface | wireless networks listed for an interface in the settings file were never joined |
 | xhci-direct-trb | [2589](https://github.com/RenkuOS/Source/pull/2589) | xhci: put single-TRB transfers directly on the ring | ready for review since 2026-12-31, on top of #2393 (merged) |
 | bfs-journal-ioerror | [1962](https://github.com/RenkuOS/Source/pull/1962) | bfs: fail fsync() and short log writes after a journal failure (follow-up to #1855) | after #1855 a failed journal still returned success from fsync(), a log write that stopped partway counted as written (stale blocks replayed), and "no space in log after sync" still panicked; stacked on #1855 + #1718 |

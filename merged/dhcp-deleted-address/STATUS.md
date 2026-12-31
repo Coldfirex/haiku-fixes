@@ -1,6 +1,6 @@
 # net_server: DHCP after the address was deleted
 
-PR: https://github.com/RenkuOS/Source/pull/2591 (opened ready for review 2026-12-31), branch dhcp-deleted-address, head e67b47a4b7, base 6550b3eb7a, owner "Network preferences audit" session.
+PR: https://github.com/RenkuOS/Source/pull/2591 (MERGED 2026-12-31, 1020c69c), branch dhcp-deleted-address, head e67b47a4b7, base 6550b3eb7a, owner "Network preferences audit" session.
 
 ## Checked for duplicates (2026-12-31)
 
