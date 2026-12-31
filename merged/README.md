@@ -427,3 +427,4 @@ Move a folder here only after Gerrit status, or the RenkuOS PR, is **merged** (n
 | debugger-team-deleted-lost | [2130](https://github.com/RenkuOS/Source/pull/2130) | `ed13035c` | kernel/debug: don't drop a team's deleted message on a full port |
 
 | bfs-check-pending-frees | [2226](https://github.com/RenkuOS/Source/pull/2226) | `3cb3fa6f` | bfs: fix the number of blocks checkfs says could be freed |
+| net-server-disabled | [2562](https://github.com/RenkuOS/Source/pull/2562) | `121518c8` | net_server: leave disabled interfaces down |

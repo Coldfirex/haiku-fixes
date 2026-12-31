@@ -1016,3 +1016,14 @@ No RenkuOS PR or issue found, Haiku has the same code. Draft #2351 changes the s
 PR #2567 (225c7bdb13), tests done (t576 on G6VM 3 and 11, t577 on the laptop). Forks: R5OS has the same check with the same error code since 2026-12-26 (55569f232c, found only after coding, credited in the PR); air/OS and Haiku do not.
 Results: main deletes mounted partitions, the fixed kernel answers B_BUSY; mount/delete race never both on the fixed kernel (200 rounds on each VM, 1000 on the laptop; main 137 and 128 of 200 on the VMs), 0 panics. Laptop: no run without the fix (test script mistake); 26 "still referenced" unmount messages in the first 6 s of the race, cause not known. Not tested: GPT.
 Reviews of 225c7bdb13: renkuos-code-reviewer (opus) no blockers, /code-review high no findings in the change, dupcheck only own draft #2351 (other functions). Own commit kept with credit to R5OS (user, 2026-12-30), ready for review since then.
+
+## net_server: no DHCP address after the automatic one was deleted by hand (CLAIMED 2026-12-31 by "Network preferences audit", branch dhcp-deleted-address)
+After `ifconfig --delete <interface> inet <address>`, DHCP gets no address until a restart. Reproduced on stock hrev60072+4281 (built 2026-12-25), x86_64,
+virtio-net: 2 of 2 rounds without an address, although the capture shows an unanswered DHCPOFFER for each DISCOVER. The offers are sent to the machine's own
+hardware address, and ipv4 accepts those only while the interface has an unconfigured IPv4 entry; deleting the address removes the entry. With an empty
+entry added by hand, the address came after 6 s (2 of 2). Fix: the DHCP client adds the empty entry. Haiku and AirOS have the same code. Not the same as #2579.
+
+## iaxwifi200: firmware sometimes doesn't start when the card is switched off and on quickly (CLAIMED 2026-12-31 by "Network preferences audit", no code yet)
+Laptop with an AX210, stock driver of hrev60072+4281: "could not load firmware" (timeout after 1 s), the interface then stays without a link. Seen 3 times.
+Cause not known. By reading: the driver tries once and waits 1 s; Linux waits 2 s and tries up to 3 times. OpenBSD 1.230 (in Haiku) has no retry either.
+Next: a test driver that logs what the card reports at that point. Separate from the driver update in TODO.md.

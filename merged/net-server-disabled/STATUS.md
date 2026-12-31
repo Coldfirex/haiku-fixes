@@ -1,6 +1,6 @@
 # net_server: disabled interfaces
 
-PR: https://github.com/RenkuOS/Source/pull/2562 (opened ready for review 2026-12-30), branch net-server-disabled, head 1cbe079fb6, base 710fed6998, owner "Network preferences audit" session.
+PR: https://github.com/RenkuOS/Source/pull/2562 (MERGED 2026-12-31, merge 121518c814), branch net-server-disabled, head 1cbe079fb6, base 710fed6998, owner "Network preferences audit" session.
 
 ## Checked for duplicates (2026-12-30)
 
