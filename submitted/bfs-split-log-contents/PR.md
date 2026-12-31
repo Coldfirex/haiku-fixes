@@ -36,6 +36,8 @@ On 2026-12-30, on x86_64 and x86_gcc2h VMs and on a laptop (x86_64). The checksu
 
 There were no panics. The checks also pass without this change, because the wrong contents only matter when the log is replayed.
 
+After two small review notes were fixed (`!=` with an ASSERT in the search for the run, and both lists kept in step when memory runs out), the stress run was repeated with the current version on both VMs on 2026-12-31: 48 of 48 checks right on each, no panics, and 0 of 1087143 (x86_64) and 0 of 1158279 (x86_gcc2h) blocks in split entries with contents of the next entry. The case where memory runs out was checked by reading only. The laptop run and the 40 rounds below are from before these two changes.
+
 **Log failure and replay:** 40 short rounds in which the log runs out of space, so the volume becomes read-only; then unmount, mount (which replays the log) and `checkfs`. These builds have #1855 and #2535, without which this case panics:
 
 | Rounds in which `checkfs` stopped with an error | without this change | with this change |
@@ -48,3 +50,4 @@ In most of the damaged rounds, `checkfs` could not open an inode. The older file
 **Not tested:** a real power loss, and the replay on the laptop.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
+

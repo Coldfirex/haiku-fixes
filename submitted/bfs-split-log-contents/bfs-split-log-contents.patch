@@ -1,4 +1,4 @@
-From 25ebbaa686894ac8c278774c55e0d29a95e30024 Mon Sep 17 00:00:00 2001
+From 5f49d863c94b09707422813826c3f37d013f3c34 Mon Sep 17 00:00:00 2001
 From: R5 Operating System
  <232583956+r5-operating-system@users.noreply.github.com>
 Date: Wed, 30 Dec 2026 13:18:11 -0600
@@ -25,11 +25,11 @@ Ported-from-license: MIT
 Assisted-by: Claude Opus 5.6
 Signed-off-by: Alan Shearer <sakison@gmail.com>
 ---
- .../kernel/file_systems/bfs/Journal.cpp       | 96 +++++++++++--------
- 1 file changed, 56 insertions(+), 40 deletions(-)
+ .../kernel/file_systems/bfs/Journal.cpp       | 99 +++++++++++--------
+ 1 file changed, 59 insertions(+), 40 deletions(-)
 
 diff --git a/src/add-ons/kernel/file_systems/bfs/Journal.cpp b/src/add-ons/kernel/file_systems/bfs/Journal.cpp
-index 6b661fac9fc..6321ae38fa8 100644
+index 6b661fac9fc..7a7e3edae9a 100644
 --- a/src/add-ons/kernel/file_systems/bfs/Journal.cpp
 +++ b/src/add-ons/kernel/file_systems/bfs/Journal.cpp
 @@ -1,5 +1,6 @@
@@ -71,7 +71,7 @@ index 6b661fac9fc..6321ae38fa8 100644
  }
  
  
-@@ -371,7 +379,16 @@ RunArrays::_AddArray()
+@@ -371,7 +379,17 @@ RunArrays::_AddArray()
  	if (array == NULL)
  		return B_NO_MEMORY;
  
@@ -84,11 +84,12 @@ index 6b661fac9fc..6321ae38fa8 100644
 +	}
 +
  	if (fArrays.Push(array) != B_OK) {
-+		// the destructor frees data
++		fData.Pop(&data);
++		free(data);
  		free(array);
  		return B_NO_MEMORY;
  	}
-@@ -382,8 +399,11 @@ RunArrays::_AddArray()
+@@ -382,8 +400,11 @@ RunArrays::_AddArray()
  }
  
  
@@ -101,14 +102,16 @@ index 6b661fac9fc..6321ae38fa8 100644
  {
  	Volume* volume = fJournal->GetVolume();
  	block_run run = volume->ToBlockRun(blockNumber);
-@@ -402,6 +422,16 @@ RunArrays::Insert(off_t blockNumber)
+@@ -402,6 +423,18 @@ RunArrays::Insert(off_t blockNumber)
  			return B_NO_MEMORY;
  	}
  
 +	// The runs of an array are sorted, and their data is in the same order
 +	int32 index = 0;
-+	while (!(fLastArray->RunAt(index) == run))
++	while (fLastArray->RunAt(index) != run) {
 +		index++;
++		ASSERT(index < fLastArray->CountRuns());
++	}
 +
 +	const void** lastData = DataAt(CountArrays() - 1);
 +	memmove(&lastData[index + 1], &lastData[index],
@@ -118,7 +121,7 @@ index 6b661fac9fc..6321ae38fa8 100644
  	return B_OK;
  }
  
-@@ -986,12 +1016,18 @@ Journal::_WriteLogEntry(bool* _flushed, bool* _moreFrees)
+@@ -986,12 +1019,18 @@ Journal::_WriteLogEntry(bool* _flushed, bool* _moreFrees)
  
  	RunArrays runArrays(this);
  
@@ -139,7 +142,7 @@ index 6b661fac9fc..6321ae38fa8 100644
  		if (status < B_OK) {
  			FATAL(("filling log entry failed!"));
  			return status;
-@@ -1044,36 +1080,26 @@ Journal::_WriteLogEntry(bool* _flushed, bool* _moreFrees)
+@@ -1044,36 +1083,26 @@ Journal::_WriteLogEntry(bool* _flushed, bool* _moreFrees)
  
  		add_to_iovec(vecs, index, maxVecs, (void*)array, fVolume->BlockSize());
  
@@ -192,7 +195,7 @@ index 6b661fac9fc..6321ae38fa8 100644
  		}
  
  		// write back the rest of the log entry
-@@ -1084,16 +1110,6 @@ Journal::_WriteLogEntry(bool* _flushed, bool* _moreFrees)
+@@ -1084,16 +1113,6 @@ Journal::_WriteLogEntry(bool* _flushed, bool* _moreFrees)
  				FATAL(("could not write log area: %s!\n", strerror(errno)));
  		}
  
