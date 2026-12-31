@@ -70,9 +70,13 @@ decay daemon) not taken (separate feature).
   the slow ending is in every kernel at random, stock and base too (20 to 36 s), port 20 to 50 s; the two slowest runs (50 s) were on the
   port, 16 runs are too few to call that a difference. Bogo ops per run about 12150 (base) vs 12550 (port), +3 %.
   The slow socket teardown is a separate, older problem (on the list).
-- DL380 G6 VMs (2026-12-30), build hrev60072+4859 (d3639d9006, has #2181, #2183, #2184, #2223, #2224): stock kernel, then the same
+- DL380 G6 VMs (2026-12-30), build hrev60072+4859 (d3639d9006; of the related fixes it has only #2183, NOT #2181, #2184, #2223, #2224): stock kernel, then the same
   source with this change (merge without conflicts). evidence/g6-x86_64.txt (4 vCPUs, 2 GB) and g6-x86_gcc2h.txt (2 vCPUs, 1.5 GB).
   Each: sdpbench, 5 min mixed stress-ng (poll, pipe, fork, sock, open, dentry, hdd, --verify), then 10 min rounds of it with memory
   nearly full: 1 round on stock, 3 with the change. With the change the lowest free memory was 0 MB in all three rounds on 64-bit and
   2, 0 and 0 MB on 32-bit. No panic, no failed stressor, checkfs exit 0, 0 not allocated, 0 already set, on both VMs and both kernels.
   Speed there is NOT evidence: one run each on nested VMs that share a host. The laptop A/B is the speed evidence.
+- Correction (2026-12-30): the line above first said that build had all five related fixes. It has only #2183. Being repeated with the slab
+  folder of current main (e684a499df) plus this change.
+- Final review (2026-12-30): no code defect. Text fixes: only the count of full magazines limits anything, and what then went back object by
+  object were overflowing magazines, not every free; the comment on depot_cpu_store promised more than the layout gives.
