@@ -1010,3 +1010,7 @@ Reviews of 225c7bdb13: renkuos-code-reviewer (opus) no blockers, /code-review hi
 ## AHCI: a 36-byte INQUIRY returns an error (CLAIMED 2026-12-31, owner kernel-slab-disk (alan-be), branch ahci-short-inquiry)
 AHCIPort::ScsiInquiry() accepts buffers from 36 bytes on, but always copies its whole 96-byte answer, so a shorter request ends with a data overrun error, and the allocation length of the command is ignored. By reading, not reproduced yet.
 Not fixed on main 1c39f8ddef, Haiku a1f50dbbec, air/OS or R5OS; no RenkuOS PR or issue (checked 2026-12-31). Open #2409 touches the driver elsewhere.
+
+## Copyright year 2027 in packages, boot menu, libbe and DriveSetup (CLAIMED 2026-12-31 by "Network preferences audit", branch copyright-2027)
+20 files, one line each: 17 package_infos, text_menu.cpp, libbe_version.rdef, DriveSetup.rdef. About this system needs no change: its Haiku line takes the year from the clock, the RenkuOS line says "2026-present" (#1814).
+No RenkuOS PR or issue for it (checked 2026-12-31). Source file headers are left alone.
