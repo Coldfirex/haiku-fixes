@@ -1,0 +1,49 @@
+From e67b47a4b78bd5836ebd0be03384129c7817b30b Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Thu, 31 Dec 2026 00:33:36 -0600
+Subject: [PATCH] net_server: DHCP: work again after the address was deleted
+
+The replies of a DHCP server are usually sent to the address it offers.
+The stack accepts such a packet only while the interface has an IPv4
+address entry that is not configured yet, see ipv4_receive_data() and
+Interface::FirstUnconfiguredForFamily(). The entry is there after an
+interface was added, but SIOCDIFADDR removes it with the address.
+
+So after "ifconfig --delete <interface> inet <address>", those
+DHCPOFFERs were dropped, and the interface got no address until the
+next restart. Add an empty entry before asking when there is none,
+unless the interface itself is gone.
+
+Assisted-by: Claude Opus 5.6
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/servers/net/DHCPClient.cpp | 13 +++++++++++++
+ 1 file changed, 13 insertions(+)
+
+diff --git a/src/servers/net/DHCPClient.cpp b/src/servers/net/DHCPClient.cpp
+index f6e619118e..44d83fe36d 100644
+--- a/src/servers/net/DHCPClient.cpp
++++ b/src/servers/net/DHCPClient.cpp
+@@ -728,6 +728,19 @@ DHCPClient::_Negotiate()
+ 		return errno;
+ 	}
+ 
++	// The replies are usually sent to the address the server offers. The stack
++	// accepts them only while the interface has an unconfigured IPv4 address,
++	// which is gone when the last address was deleted. An interface that
++	// was removed must not come back, though.
++	BNetworkInterface interface(Device());
++	if (interface.Exists() && interface.FindFirstAddress(AF_INET) < 0) {
++		status_t status = interface.AddAddress(BNetworkInterfaceAddress());
++		if (status != B_OK) {
++			syslog(LOG_ERR, "%s: Could not add an empty address: %s\n",
++				Device(), strerror(status));
++		}
++	}
++
+ 	status_t status = B_OK;
+ 	while (state != BOUND && fNegotiateThread != -1) {
+ 		status = _StateTransition(socket, state);
+-- 
+2.56.1.windows.2
+

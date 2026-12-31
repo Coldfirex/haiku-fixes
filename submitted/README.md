@@ -7,6 +7,7 @@ Not yet submitted: repo root. On hold: `../hold/`.
 
 | Folder | RenkuOS PR | Subject | Notes |
 |---|---|---|---|
+| dhcp-deleted-address | [2591](https://github.com/RenkuOS/Source/pull/2591) | net_server: DHCP: work again after the address was deleted | no DHCP address until a restart after the address was deleted by hand |
 | net-server-saved-networks | [2568](https://github.com/RenkuOS/Source/pull/2568) | net_server: join the networks listed for an interface | wireless networks listed for an interface in the settings file were never joined |
 | network-prefs-hostname | [2561](https://github.com/RenkuOS/Source/pull/2561) | Network preferences: check the hostname, and support Revert | any text was saved as the hostname, errors were not reported, and Revert did nothing |
 | network-prefs-revert | [2529](https://github.com/RenkuOS/Source/pull/2529) | Network preferences: keep the settings of services that are turned off | turning a service off and on, or Revert, replaced its port and arguments by the defaults |
