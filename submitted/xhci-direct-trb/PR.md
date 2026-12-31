@@ -2,9 +2,7 @@
 
 This speeds up receiving with USB network adapters on controllers that are slow to fetch from memory. On the USB-C port of my laptop, which has a USB controller behind a Thunderbolt chip, a Realtek RTL8156B adapter now receives 825 to 865 Mbit/s over TCP instead of 366 to 499.
 
-This is a draft until #2393 is merged and this is rebased.
-
-It builds on #2393 and has to go in after it. Until then, the commits of that PR show up here as well, and together they are over the 1000 line limit of the policy check. This change alone is about 200 lines. Only the last two belong to this one:
+It builds on #2393, which is merged now. There are two commits:
 
 - **xhci: keep the ring empty until its dequeue pointer is set.** When transfers are cancelled, the driver empties the ring and then moves the controller's dequeue pointer to its start, without holding the endpoint's lock. An endpoint that was still starting may only really stop during that command. Until then it could report an event for an old transfer, which then ended a new one that had not run, or it could run a new transfer that was about to be cancelled. New transfers now stay off the ring until the pointer is set, and events are ignored. They are cancelled with the others, as was already the case for those queued while the endpoint is being stopped.
 - **xhci: put transfers of a single TRB directly on the ring.** Each transfer was a Link TRB on the ring to a separate piece of memory, and a Link TRB back. The controller has to fetch both for every transfer. A bulk or interrupt transfer with only one TRB now takes the place of the Link TRB on the ring. The Event Data TRB after it stays the same.
@@ -18,7 +16,7 @@ Linux also puts the TRBs of bulk transfers directly on the ring (`xhci_queue_bul
 - Bay Trail controllers, the VL805 and the controllers with the prefetch quirk keep the Link TRBs. They are known to use or report TRBs that are out of date, and here the same ones are written again for each transfer.
 - Control and isochronous transfers, and those with more than one TRB, still use Link TRBs. So does a transfer whose Event Data TRB is at the start of the ring.
 - The TRBs of a finished bulk or interrupt transfer are now cleared, so that the controller can't find an old one next to a new transfer.
-- #548 changes `CancelQueuedTransfers()` and `_LinkDescriptorForPipe()` as well, and conflicts with this and with #2393. #1521, #2420 and #2525 change other parts of xhci.
+- #548 changes `CancelQueuedTransfers()` and `_LinkDescriptorForPipe()` as well, and conflicts with this. #1521, #2420 and #2525 change other parts of xhci.
 
 ## Revert plan
 

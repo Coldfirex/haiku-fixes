@@ -1,6 +1,6 @@
 # usb_ecm: real link state and gigabit speed
 
-PR: https://github.com/RenkuOS/Source/pull/2393 (ready for review since 2026-12-29), branch usb-ecm-link-state, head d87ccb89b6 (ten commits, rebased on #2006 on 2026-12-30).
+PR: https://github.com/RenkuOS/Source/pull/2393 (MERGED 2026-12-31, a98cb382), branch usb-ecm-link-state, head d87ccb89b6 (ten commits, rebased on #2006 on 2026-12-30).
 
 ## Checked for duplicates (2026-12-28)
 

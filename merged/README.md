@@ -435,3 +435,4 @@ Move a folder here only after Gerrit status, or the RenkuOS PR, is **merged** (n
 | fat-null-file-cache | [2563](https://github.com/RenkuOS/Source/pull/2563) | `4c0121a7` | fat: no panic when a file cache can't be created |
 | network-prefs-hostname | [2561](https://github.com/RenkuOS/Source/pull/2561) | `1c39f8dd` | Network preferences: check the hostname, and support Revert |
 | network-prefs-revert | [2529](https://github.com/RenkuOS/Source/pull/2529) | `72fde7bc` | Network preferences: keep the settings of services that are turned off |
+| usb-ecm-link-state | [2393](https://github.com/RenkuOS/Source/pull/2393) | `a98cb382` | usb_ecm: report the real link state and run at gigabit speed |

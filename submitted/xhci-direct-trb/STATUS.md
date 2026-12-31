@@ -1,8 +1,8 @@
 # xhci: transfers of one TRB directly on the ring
 
-PR: https://github.com/RenkuOS/Source/pull/2589 (DRAFT since 2026-12-31), branch xhci-direct-trb, head fd1cccb611, two commits on top of #2393 (d87ccb89b6). Owner usb-nic.
+PR: https://github.com/RenkuOS/Source/pull/2589 (ready for review since 2026-12-31), branch xhci-direct-trb, head cb41e8c853, two commits on main ecae931f92. Owner usb-nic.
 
-Merge after #2393.
+#2393, which it builds on, is merged. The rebase changed nothing in the two commits, and the USB code is the same as in the version tested (fd1cccb611). All CI checks passed.
 
 ## Checked for duplicates (2026-12-31)
 
@@ -21,6 +21,6 @@ usb bus manager). #1521, #2420 and #2525 merge without conflicts in xhci. Linux 
 
 ## Open
 
-- After #2393 is merged: rebase, check the build, and mark it ready.
+- Reviews.
 
-An earlier test build, switched while running: ../usb-ecm-link-state/evidence/laptop-usb-c-direct.txt.
+An earlier test build, switched while running: ../../merged/usb-ecm-link-state/evidence/laptop-usb-c-direct.txt.

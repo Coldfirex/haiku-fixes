@@ -910,14 +910,10 @@ Checked 2026-12-27 (forks only after the first draft of the fix): no fix in Haik
 or RenkuOS PRs and issues (pr-watch searched too). A dry run on stock 4281 also shows: renaming a mounted image unmounts it by force; a new image with the name of a deleted
 one can't be mounted (R5OS #6180 fixes that, not part of this).
 
-## usb_ecm: link always reported up, DHCP runs without a cable, slow at gigabit (PR #2393, READY 2026-12-29, claimed 2026-12-28, owner usb-nic, branch usb-ecm-link-state)
-User report, laptop, Realtek RTL8156 (0bda:8156) adapter. Ten commits in usb_ecm and xhci. Speed went from
-93/92 to 897-944/763-841 Mbit/s (send/receive). All VM, laptop and hands-on tests passed; waiting for reviews. Details:
-submitted/usb-ecm-link-state/STATUS.md.
-Seen on the way, not claimed, cause not known: on the USB-C port of the Dell XPS 15 9560, an adapter plugged in while running is not
-noticed (the port's USB controller is missing until a restart). It also receives slowly there, see #2589.
-Seen on the way, not claimed: DHCP needs about 80 s after link up on the laptop, because the first requests get no answer and
-DHCPClient.cpp then waits 60 s (fixed by #2441); why they get no answer is not known.
+## USB network adapter on the Dell XPS 15 9560: leftovers (NOT CLAIMED, causes not known)
+The usb_ecm and xhci fixes are merged as #2393, see merged/usb-ecm-link-state/STATUS.md; the speed on the USB-C port is #2589, see below.
+- On the USB-C port, an adapter plugged in while running is not noticed (the port's USB controller is missing until a restart).
+- The first DHCP requests after link up get no answer. The wait of 60 s after that is fixed by #2441 (merged).
 
 ## Kernel crash when a program is started while memory is short (found 2026-12-28)
 Owner perf-scaling (4b00da), branch elf-user-image-fault, PR #2382, ready for review since 2026-12-29, kernel-elf-load-page-fault/STATUS.md. `elf_load_user_image()` clears, reads and relocates the mapped runtime_loader with plain memory
@@ -951,14 +947,14 @@ Same area, by reading: `synchronize_cache()` / `periph_synchronize_cache()` in s
 retry, so a flush refused as busy is lost. Fix it together with this. Known limit in the text of #2051 and #2052.
 
 ## xhci: a jump per transfer limits small transfers (receiving on USB network adapters)
-Owner usb-nic since 2026-12-29, branch `xhci-direct-trb`, draft PR #2589, submitted/xhci-direct-trb/STATUS.md. Every transfer is a Link TRB on the ring to the
+Owner usb-nic since 2026-12-29, branch `xhci-direct-trb`, PR #2589, ready for review since 2026-12-31, submitted/xhci-direct-trb/STATUS.md. Every transfer is a Link TRB on the ring to the
 TD's own memory and a Link TRB back, so the controller makes extra fetches over the bus for each one. Laptop, RTL8156B on the
 USB-C port (controller behind a Thunderbolt chip), all in one boot, switched while running: jumping 233-329 Mbit/s received by
 TCP, directly on the ring 730-862. At fixed rates: 7-8 % of full-size frames missed at 940 Mbit/s against 0-0.1 %. A longer
 read queue (60) and a shorter interrupt delay alone made no difference. On USB-A (chipset controller) no clear difference: 791-874 jumping, 765-899 direct,
 at most 0.1 % of full-size frames missed either way at fixed rates. So it is the USB-C port behind Thunderbolt that gains.
-Done: the real change, VM tests on 64 and 32-bit, a USB-C stick on the laptop (no faster, no harm), the network adapter on the laptop (USB-C 825-865 Mbit/s received instead of 366-499, USB-A no clear difference). Open: rebase after #2393 is merged, then mark it ready.
-Evidence: submitted/usb-ecm-link-state/evidence/laptop-usb-c-direct.txt and laptop-usb-a-direct.txt
+Done: the real change, VM tests on 64 and 32-bit, a USB-C stick on the laptop (no faster, no harm), the network adapter on the laptop (USB-C 825-865 Mbit/s received instead of 366-499, USB-A no clear difference). Rebased on main after #2393 was merged. Open: reviews.
+Evidence: merged/usb-ecm-link-state/evidence/laptop-usb-c-direct.txt and laptop-usb-a-direct.txt
 
 ## BFS: parts of an attribute lost when it changes between the inode and a file of its own (claimed by perf-scaling 2026-12-30, branch bfs-attr-partial-write, PR #2527 ready for review 2026-12-30)
 Both on hrev60072+4281, x86_64, test bfs-attr-write-lock/evidence/attrgrow.c:
@@ -992,8 +988,8 @@ round a bulk pipe still had a transfer queued (`cancel queued transfers (1)` ins
 Cause not known. Idea to check, by reading only: `ECMDevice::Read()` checks fRemoved and then queues a transfer, which can happen after Removed() has
 cancelled the pipe.
 **Compared 2026-12-31 (usb-nic), x86_gcc2:** stock went wrong in 14 of 249 rounds where the adapter came up (9 times all networking stopped answering, already
-while the adapter was still plugged in; 5 times the interface stayed), #2393 in 0 of 209. So #2393 should take care of this; the cause is still not traced.
-Separate and on both builds: after about 48 rounds in one boot the adapter no longer comes up (not looked into). submitted/usb-ecm-link-state/evidence/unplug-32bit.txt
+while the adapter was still plugged in; 5 times the interface stayed), #2393 (merged 2026-12-31) in 0 of 209. So #2393 should take care of this; the cause is still not traced.
+Separate and on both builds: after about 48 rounds in one boot the adapter no longer comes up (not looked into). merged/usb-ecm-link-state/evidence/unplug-32bit.txt
 
 ## BFS: an attribute opened for writing without O_CREAT loses its type (claimed 2026-12-30 by perf-scaling, started, branch bfs-attr-open-type)
 Attribute::Open() never sets the type in the cookie, the first write stores garbage as the type. Details: bfs-attr-open-type/STATUS.md.
