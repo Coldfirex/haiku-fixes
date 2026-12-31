@@ -1032,3 +1032,6 @@ once with the stock one. What followed the last two was not checked. A changed n
 round a bulk pipe still had a transfer queued (`cancel queued transfers (1)` instead of `(0)`).
 Cause not known. Idea to check, by reading only: `ECMDevice::Read()` checks fRemoved and then queues a transfer, which can happen after Removed() has
 cancelled the pipe. Not tried with #2393, which changes this driver.
+
+## BFS: an attribute opened for writing without O_CREAT loses its type (claimed 2026-12-30 by perf-scaling, started, branch bfs-attr-open-type)
+Attribute::Open() never sets the type in the cookie, the first write stores garbage as the type. Details: bfs-attr-open-type/STATUS.md.
