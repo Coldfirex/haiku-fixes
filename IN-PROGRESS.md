@@ -1026,6 +1026,10 @@ Cause: GET_REAL_FUNCTION in src/libs/posix_error_mapper/posix_error_mapper.h is 
 with a lock. A thread started by a constructor and the constructor itself can then wait for each other.
 Proof: a small program with the same pattern hung 3 of 3 with a delay that lines the two threads up; with a plain static
 pointer without the guard it finished 150 of 150.
-Fix idea: plain static pointer, looked up again if NULL (harmless if two threads do it). It is a static library, so programs
+Second way to hang (found in review, reproduced 20 of 20 with main on x86_64, x86 and gcc2, in programs and shared libraries): the constructor waits for the thread itself, or for a mutex it holds, while the first wrapper call of that thread waits in dlsym(). Fix 6ea492eee9: all lookups run before the constructors of the program (priority 100, gcc2: section .ctors.65435), unguarded pointer as fallback; all hang tests pass on the three compilers. It is a static library, so programs
 such as QEMU need a rebuild to get the fix. haiku/haiku has the macro too, last checked by its commit list (no change since
 2026-04-27). GitHub search found no report or PR; A web search of Haiku's bug tracker found nothing. Tested on x86_64 and 32-bit (gcc2 and x86), reviews still to do. Other packages using it: not checked.
+
+## runtime_loader: crash when a preloaded add-on calls dlsym() in a constructor (CLAIMED 2026-12-31, owner HP iLO session, branch runtime-loader-preload-dlsym)
+LD_PRELOAD_ADDONS add-ons are initialized before the program is loaded, so dlsym(RTLD_DEFAULT) passes gProgramImage == NULL to find_undefined_symbol_global(), which reads image->flags. Found by the review of PR 2618, whose early lookups make every preloaded library that contains the error mapper hit it (reproduced on 32-bit, gcc2 and x86: 5 of 5 crash; 0 of 5 with the old mapper, where the library does not call it in a constructor). Fix: a NULL check, written, not tested yet. PR 2618 stays a draft until this is tested.
+Not fixed on main ecae931f92 or in Haiku; no RenkuOS PR or issue found (checked 2026-12-31). R5OS and air/OS not checked yet. Open PRs 2587 and 2265 touch the loader elsewhere.
