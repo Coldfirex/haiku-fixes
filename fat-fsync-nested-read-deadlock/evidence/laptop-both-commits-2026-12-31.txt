@@ -1,0 +1,140 @@
+Laptop (x86_64, NVMe), build 4281 + #2056 + file cache part of #1772 + both commits; kernel md5 d6e5621c, FAT driver md5 1987a410
+
+== sync
+settings: 
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+mount 0
+== syncrace 900 s 15:34:02
+syncrace exit 0 after 900 s
+900 s, 2927 kills
+syncrace: 2927 kills
+sync0: size 50331514 read 50331514 wrong 0
+sync1: size 50331454 read 50331454 wrong 0
+sync2: size 50331565 read 50331565 wrong 0
+sync3: size 50331534 read 50331534 wrong 0
+syncrace: good
+unmount 0 (try 1)
+mount 0
+total 196616
+drwxr-xr-x 1 user root     4096 Dec 31 15:34 .
+drwxr-xr-x 1 user root     4096 Dec 31  1979 ..
+-rw-r--r-- 1 user root 50331514 Dec 31 15:45 sync0
+-rw-r--r-- 1 user root 50331454 Dec 31 15:40 sync1
+-rw-r--r-- 1 user root 50331565 Dec 31 15:39 sync2
+-rw-r--r-- 1 user root 50331534 Dec 31 15:48 sync3
+unmount: unmounting failed: Device/File/Resource busy
+unmount 1, try 1, in use by:
+unmount 0 (try 2)
+AT-END
+
+== cut
+settings: op_sync_mode 2
+Unregistered file disk device with ID 2.
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+mount 0
+== cutsync 300 s 15:53:51
+cutsync exit 0 after 300 s
+260 s, 509405 fsync calls, 0 failed
+270 s, 527295 fsync calls, 0 failed
+280 s, 546165 fsync calls, 0 failed
+290 s, 569524 fsync calls, 0 failed
+300 s, 588381 fsync calls, 0 failed
+cutsync: 588381 fsync calls, 0 failed, first error: none
+cutsync: good
+unmount 0 (try 1)
+mount 0
+total 8
+drwxr-xr-x 1 user root 4096 Dec 31 15:53 .
+drwxr-xr-x 1 user root 4096 Dec 31  1979 ..
+-rw-r--r-- 1 user root    0 Dec 31 15:58 cut
+unmount 0 (try 1)
+AT-END
+
+== low
+kernel d6e5621c fat 1987a410
+Unregistered file disk device with ID 3.
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+mount 0
+== normal memory 15:58:58
+worker 0: files 1570 (over 64 KB 166), directories 4, refused 0, kept 299, bad 0
+worker 2: files 1363 (over 64 KB 141), directories 4, refused 0, kept 299, bad 0
+worker 5: files 1491 (over 64 KB 150), directories 4, refused 0, kept 298, bad 0
+worker 4: files 1290 (over 64 KB 107), directories 4, refused 0, kept 294, bad 0
+worker 3: files 1790 (over 64 KB 169), directories 5, refused 0, kept 299, bad 0
+worker 1: files 1400 (over 64 KB 127), directories 4, refused 0, kept 297, bad 0
+FATSTRESS workers 6 failed 0
+== low memory 1 16:03:59
+worker 1: files 2911 (over 64 KB 286), directories 8, refused 0, kept 300, bad 0
+worker 3: files 3072 (over 64 KB 284), directories 8, refused 0, kept 300, bad 0
+worker 4: files 2346 (over 64 KB 211), directories 6, refused 0, kept 300, bad 0
+worker 2: files 2377 (over 64 KB 211), directories 6, refused 0, kept 300, bad 0
+worker 0: files 2915 (over 64 KB 277), directories 8, refused 0, kept 300, bad 0
+worker 5: files 3119 (over 64 KB 308), directories 8, refused 0, kept 300, bad 0
+FATSTRESS workers 6 failed 0
+memhog: lowest free MB 4, took 31037 MB, refused 0 times
+== low memory 2 16:16:00
+worker 4: files 2804 (over 64 KB 234), directories 8, refused 40, kept 297, bad 0
+worker 3: files 2490 (over 64 KB 196), directories 7, refused 36, kept 297, bad 0
+worker 2: files 2657 (over 64 KB 212), directories 7, refused 40, kept 292, bad 0
+worker 5: files 3171 (over 64 KB 266), directories 9, refused 59, kept 288, bad 0
+worker 1: files 2783 (over 64 KB 239), directories 8, refused 41, kept 295, bad 0
+worker 0: files 3030 (over 64 KB 250), directories 8, refused 46, kept 297, bad 0
+FATSTRESS workers 6 failed 0
+memhog: lowest free MB 1, took 31493 MB, refused 0 times
+== 16:28:01 all files, still mounted
+VERIFY files 5352 bad 0
+unmount 0 (try 1)
+mount 0
+== 16:28:07 all files after mounting again
+VERIFY files 5352 bad 0
+     I/O Size:   64.0 KiB (65536 byte)
+   Block Size:   16.0 KiB (16384 byte)
+  Used Blocks:  599.6 MiB (38374 blocks)
+  Free Blocks:  240.0 KiB (15 blocks)
+   Used Nodes: 0
+   Free Nodes: 9223372036854775807
+unmount 0 (try 1)
+-rw-r--r-- 1 user root 117819391 Dec 31 16:28 /boot/home/at/fat.img.gz
+AT-END
+
+== fsck.fat -n -v (Linux) on the image after the low memory test
+39fc758f
+fsck.fat 4.2 (2021-01-31)
+Checking we can access the last sector of the filesystem
+Boot sector contents:
+System ID "Haiku   "
+Media byte 0xf8 (hard disk)
+       512 bytes per logical sector
+     16384 bytes per cluster
+         1 reserved sector
+First FAT starts at byte 512 (sector 1)
+         2 FATs, 16 bit entries
+     76800 bytes per FAT (= 150 sectors)
+Root directory starts at byte 154112 (sector 301)
+       512 root directory entries
+Data area starts at byte 170496 (sector 333)
+     38389 data clusters (628965376 bytes)
+1 sectors/track, 1 heads
+         0 hidden sectors
+   1228800 sectors total
+Checking for unused clusters.
+lap: 5471 files, 38374/38389 clusters
+fsck exit 0
+
+== checkfs of the boot volume after the tests
+16:28:27
+        629515 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	11462157 blocks could be freed
+	files		565564
+	directories	54018
+	attributes	6269
+	attr. dirs	3617
+	indices		47
+	direct block runs		623745 (56.87 GiB)
+	indirect block runs		2157 (in 119 array blocks, 52.80 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+checkfs exit 0
+16:29:52
+CK-END

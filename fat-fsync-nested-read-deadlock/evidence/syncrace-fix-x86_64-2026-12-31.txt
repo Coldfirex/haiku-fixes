@@ -20,3 +20,52 @@ drwxr-xr-x 1 user root     4096 Jan  1  1980 ..
 -rw-r--r-- 1 user root 50328973 Dec 31 19:08 sync3
 unmount 0
 AT-END
+
+Both commits (FAT driver md5 70d3fc13), op sync:
+settings: op_sync_mode 2
+mount 0
+== syncrace 600 s 22:00:00
+syncrace exit 0 after 600 s
+594 s, 1802 kills
+syncrace: 1820 kills
+sync0: size 50328675 read 50328675 wrong 0
+sync1: size 50331454 read 50331454 wrong 0
+sync2: size 50330436 read 50330436 wrong 0
+sync3: size 50326669 read 50326669 wrong 0
+syncrace: good
+unmount 0
+mount 0
+total 196608
+drwxr-xr-x 1 user root     4096 Dec 31 22:00 .
+drwxr-xr-x 1 user root     4096 Jan  1  1980 ..
+-rw-r--r-- 1 user root 50328675 Dec 31 22:01 sync0
+-rw-r--r-- 1 user root 50331454 Dec 31 22:07 sync1
+-rw-r--r-- 1 user root 50330436 Dec 31 22:06 sync2
+-rw-r--r-- 1 user root 50326669 Dec 31 22:01 sync3
+unmount 0
+AT-END
+
+Both commits, no op sync:
+settings: 
+Unregistered file disk device with ID 1.
+mount 0
+== syncrace 600 s 22:10:15
+syncrace exit 0 after 600 s
+600 s, 1808 kills
+syncrace: 1808 kills
+sync0: size 50331036 read 50331036 wrong 0
+sync1: size 50331454 read 50331454 wrong 0
+sync2: size 50330436 read 50330436 wrong 0
+sync3: size 50328478 read 50328478 wrong 0
+syncrace: good
+unmount 0
+mount 0
+total 196612
+drwxr-xr-x 1 user root     4096 Dec 31 22:10 .
+drwxr-xr-x 1 user root     4096 Jan  1  1980 ..
+-rw-r--r-- 1 user root 50331036 Dec 31 22:10 sync0
+-rw-r--r-- 1 user root 50331454 Dec 31 22:17 sync1
+-rw-r--r-- 1 user root 50330436 Dec 31 22:17 sync2
+-rw-r--r-- 1 user root 50328478 Dec 31 22:10 sync3
+unmount 0
+AT-END

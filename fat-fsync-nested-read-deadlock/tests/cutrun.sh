@@ -10,4 +10,5 @@ mkdir $M/r; echo "== $R $S s $(date +%T)"; $W/$R $M/r $S 6 > $W/sr-$L.out 2>&1 &
 t=0; while kill -0 $g 2>/dev/null; do sleep 5; t=$((t + 5))
 	[ $t -gt $((S + 120)) ] && { echo "HUNG: $R has not ended after $t s; its last line: $(tail -n 1 $W/sr-$L.out)"; ps -a | grep "^$R"; echo AT-END; sync & exit; }; done
 wait $g; echo "$R exit $? after $t s"; tail -n 7 $W/sr-$L.out
-unmount $M; echo "unmount $?"; mount -t fat $I $M; echo "mount $?"; ls -la $M/r; unmount $M; echo "unmount $?"; rm -f $D/dos; echo AT-END
+sums() { (cd $M/r && md5sum *); }; a=$(sums)
+unmount $M; echo "unmount $?"; mount -t fat $I $M; echo "mount $?"; ls -la $M/r; b=$(sums); echo "$b"; [ -n "$b" ] && [ "$a" = "$b" ] && echo "same contents after mounting again: $(echo "$b" | wc -l) files" || { echo "BAD: contents differ after mounting again, before:"; echo "$a"; }; unmount $M; echo "unmount $?"; rm -f $D/dos; echo AT-END

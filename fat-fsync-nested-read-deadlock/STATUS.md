@@ -72,7 +72,7 @@ must hang with the lock state above, main + fix must finish 900 s, #2434 + fix m
 ## Results 2026-12-31
 - x86_64 (G6 VM, build 4859 + main's FAT driver): syncrace stuck in the first second. Thread 379 _dosfs_fsync() ->
   file_cache_sync() -> dosfs_io() waits for a read lock, 382 dosfs_write() waits for the write lock.
-- x86_64 with only the fix: 900 s, 2731 kills, contents right, readable after mounting again.
+- x86_64 with only the fix: 900 s, 2731 kills, contents right; after mounting again the files were only listed, not compared.
 - x86_gcc2 with only the fix: growrace 900 s, 1048 kills, good. syncrace on main and with the fix: running.
 
 ## Second commit, 2026-12-31 (6c4e3a2b6a)
@@ -90,4 +90,11 @@ left). Test: tests/cutsync.c, run by tests/cutrun.sh with `op_sync_mode 2` in th
 - Test script mistake: mkfs leaves an image file registered as a disk. A new image file of the same name is then not
   the one that gets used, and the mount fails ("Invalid Argument"). cutrun.sh now unregisters it first
   (`diskimage unregister`). Not related to this fix.
-- Still running: cutsync without op sync, syncrace with both commits, 32-bit, laptop cutsync and low memory.
+  - cutsync, op sync, x86_gcc2: main stuck; first commit 300 s, 65279 calls, 9 failed (Invalid Argument).
+  - both commits, x86_64: cutsync without op sync 300 s, 29677 calls, 0 failed; syncrace 600 s with op sync (1820 kills)
+    and without (1808 kills), contents right, no panics.
+  - laptop, both commits + #2056: cutsync with op sync 300 s, 588381 calls, 0 failed; low memory test 2 x 10 min (lowest
+    free 4 and 1 MB), 5352 files right, also after mounting again; fsck.fat no errors; no panics.
+- Correction: until 16:34 cutrun.sh and syncrun.sh only listed the files after mounting again. cutrun.sh now compares
+  the md5 of every file before and after; first used for the x86_gcc2 runs with both commits.
+- Still running: x86_gcc2 with both commits.
