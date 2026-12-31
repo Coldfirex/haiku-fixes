@@ -7,6 +7,7 @@ Not yet submitted: repo root. On hold: `../hold/`.
 
 | Folder | RenkuOS PR | Subject | Notes |
 |---|---|---|---|
+| time-prefs-clock-fixes | [2667](https://github.com/RenkuOS/Source/pull/2667) | Time: don't set a wrong time on Revert, February 29 and the minute hand | draft until CI has passed; Revert was off by the zone offset, Feb 29 + another year set 1970 |
 | unittester-exit-status | [2622](https://github.com/RenkuOS/Source/pull/2622) | UnitTester: Report failed tests in the exit status | exit status was always 0; a test add-on that failed to load was reported as OK or crashed |
 | fs-test-scripts-device | [2623](https://github.com/RenkuOS/Source/pull/2623) | tests: FAT and ext2 scripts: take the device as an argument | formatted a fixed disk without asking; printed PASSED when fsx failed |
 | copyright-2027 | [2613](https://github.com/RenkuOS/Source/pull/2613) | Copyright year bump to 2027 | 20 texts still named 2026 as the last year |

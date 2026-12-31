@@ -1,0 +1,165 @@
+From d349254a5b81b38938a2073a3176d2dc04072251 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Thu, 31 Dec 2026 16:12:21 -0600
+Subject: [PATCH 3/3] Time: set the right time on Revert
+
+Revert always set the clock to the time from when the application was
+started plus the time since then, even if only a time zone or network
+setting was reverted. This also undid corrections made by others, and
+lost up to a second or more.
+
+It also did so before the time zone and the "Hardware clock set to"
+setting were restored. Restoring them can make the kernel adjust the
+clock, so it was then off by hours.
+
+Only set the clock if it was changed in the application, do it after the
+time zone settings were restored, and use the time in microseconds.
+
+Assisted-by: Claude Opus 5.6
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/preferences/time/DateTimeView.cpp | 51 ++++++++++-----------------
+ src/preferences/time/DateTimeView.h   |  6 ++--
+ src/preferences/time/TimeWindow.cpp   |  8 +++--
+ 3 files changed, 28 insertions(+), 37 deletions(-)
+
+diff --git a/src/preferences/time/DateTimeView.cpp b/src/preferences/time/DateTimeView.cpp
+index 529bacb0df..297cbf5fb2 100644
+--- a/src/preferences/time/DateTimeView.cpp
++++ b/src/preferences/time/DateTimeView.cpp
+@@ -51,12 +51,11 @@ DateTimeView::DateTimeView(const char* name)
+ 	:
+ 	BGroupView(name, B_HORIZONTAL, 5),
+ 	fInitialized(false),
++	fTimeChanged(false),
++	fTimeAtStart(real_time_clock_usecs()),
+ 	fSystemTimeAtStart(system_time())
+ {
+ 	_InitView();
+-
+-	// record the current time to enable revert.
+-	time(&fTimeAtStart);
+ }
+ 
+ 
+@@ -132,12 +131,14 @@ DateTimeView::MessageReceived(BMessage* message)
+ bool
+ DateTimeView::CheckCanRevert()
+ {
+-	// check for changed time
+-	time_t unchangedNow = fTimeAtStart + _PrefletUptime();
+-	time_t changedNow;
+-	time(&changedNow);
++	return fTimeChanged;
++}
++
+ 
+-	return changedNow != unchangedNow;
++void
++DateTimeView::SetTimeChanged()
++{
++	fTimeChanged = true;
+ }
+ 
+ 
+@@ -156,31 +157,15 @@ DateTimeView::ResetDate()
+ void
+ DateTimeView::_Revert()
+ {
+-	// Set the clock and calendar as they were at launch time +
+-	// time elapsed since application launch.
+-
+-	time_t timeNow = fTimeAtStart + _PrefletUptime();
+-	struct tm result;
+-	struct tm* timeInfo;
+-	timeInfo = localtime_r(&timeNow, &result);
+-
+-	BDateTime dateTime = BDateTime::CurrentDateTime(B_LOCAL_TIME);
+-	BTime time = dateTime.Time();
+-	BDate date = dateTime.Date();
+-	time.SetTime(timeInfo->tm_hour, timeInfo->tm_min, timeInfo->tm_sec % 60);
+-	date.SetDate(timeInfo->tm_year + 1900, timeInfo->tm_mon + 1,
+-		timeInfo->tm_mday);
+-	dateTime.SetTime(time);
+-	dateTime.SetDate(date);
+-
+-	set_real_time_clock(dateTime.Time_t());
+-}
+-
+-
+-time_t
+-DateTimeView::_PrefletUptime() const
+-{
+-	return (time_t)((system_time() - fSystemTimeAtStart) / 1000000);
++	// Leave the clock alone if it was not set here. It may have been
++	// corrected from the network in the meantime.
++	if (!fTimeChanged)
++		return;
++
++	// Set the clock to the time at launch + the time elapsed since then.
++	_kern_set_real_time_clock(fTimeAtStart + system_time()
++		- fSystemTimeAtStart);
++	fTimeChanged = false;
+ }
+ 
+ 
+diff --git a/src/preferences/time/DateTimeView.h b/src/preferences/time/DateTimeView.h
+index 266b7da854..e576aa4146 100644
+--- a/src/preferences/time/DateTimeView.h
++++ b/src/preferences/time/DateTimeView.h
+@@ -38,13 +38,13 @@ public:
+ 	virtual	void 				MessageReceived(BMessage* message);
+ 
+ 			bool				CheckCanRevert();
++			void				SetTimeChanged();
+ 			void				ResetDate();
+ 
+ private:
+ 			void 				_InitView();
+ 			void 				_UpdateDateTime(BMessage* message);
+ 			void				_Revert();
+-			time_t				_PrefletUptime() const;
+ 
+ 			DateEdit*			fDateEdit;
+ 			TimeEdit*			fTimeEdit;
+@@ -53,7 +53,9 @@ private:
+ 
+ 			bool				fInitialized;
+ 
+-			time_t				fTimeAtStart;
++			bool				fTimeChanged;
++
++			bigtime_t			fTimeAtStart;
+ 			bigtime_t			fSystemTimeAtStart;
+ };
+ 
+diff --git a/src/preferences/time/TimeWindow.cpp b/src/preferences/time/TimeWindow.cpp
+index 998ce6e768..0b3b55767e 100644
+--- a/src/preferences/time/TimeWindow.cpp
++++ b/src/preferences/time/TimeWindow.cpp
+@@ -68,7 +68,9 @@ TTimeWindow::MessageReceived(BMessage* message)
+ {
+ 	switch(message->what) {
+ 		case H_USER_CHANGE:
+-			if (!fBaseView->ChangeTime(message))
++			if (fBaseView->ChangeTime(message))
++				fDateTimeView->SetTimeChanged();
++			else
+ 				fDateTimeView->ResetDate();
+ 			// To make sure no old time message is in the queue
+ 			_SendTimeChangeFinished();
+@@ -87,8 +89,10 @@ TTimeWindow::MessageReceived(BMessage* message)
+ 		}
+ 
+ 		case kMsgRevert:
+-			fDateTimeView->MessageReceived(message);
++			// The time zone view has to be first: restoring its settings can
++			// make the kernel adjust the clock.
+ 			fTimeZoneView->MessageReceived(message);
++			fDateTimeView->MessageReceived(message);
+ 			fNetworkTimeView->MessageReceived(message);
+ 			fClockView->MessageReceived(message);
+ 			fRevertButton->SetEnabled(false);
+-- 
+2.56.1.windows.2
+

@@ -1,0 +1,153 @@
+From 86bc1b180d76121b3ce7d4d79aac79fccc3b636a Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Thu, 31 Dec 2026 16:12:07 -0600
+Subject: [PATCH 2/3] Time: don't set the clock to 1970 for invalid dates
+
+Changing the year on February 29 to a year without that day gave an
+invalid date. BDateTime::Time_t() returns -1 for it, and the clock was
+set to that.
+
+Use February 28 then, like when the month is changed. Don't go to years
+before 1970, either. If there still is no valid time, for example after
+2037 with a 32-bit time_t, leave the clock alone and show the current
+date again.
+
+Assisted-by: Claude Opus 5.6
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/kits/shared/DateTimeEdit.cpp      | 13 ++++++++++++-
+ src/preferences/time/BaseView.cpp     | 16 +++++++++++++---
+ src/preferences/time/BaseView.h       |  2 +-
+ src/preferences/time/DateTimeView.cpp | 12 ++++++++++++
+ src/preferences/time/DateTimeView.h   |  1 +
+ src/preferences/time/TimeWindow.cpp   |  3 ++-
+ 6 files changed, 41 insertions(+), 6 deletions(-)
+
+diff --git a/src/kits/shared/DateTimeEdit.cpp b/src/kits/shared/DateTimeEdit.cpp
+index d987e42387..fc4a9eb2b6 100644
+--- a/src/kits/shared/DateTimeEdit.cpp
++++ b/src/kits/shared/DateTimeEdit.cpp
+@@ -660,8 +660,19 @@ DateEdit::_CheckRange()
+ 		}
+ 
+ 		case B_DATE_ELEMENT_YEAR:
+-			fDate.SetDate(value, fDate.Month(), fDate.Day());
++		{
++			// the system clock can't be set to an earlier date
++			if (value < 1970)
++				value = 1970;
++
++			// February 29 only exists in leap years
++			int32 day = fDate.Day();
++			fDate.SetDate(value, fDate.Month(), 1);
++			if (day > fDate.DaysInMonth())
++				day = fDate.DaysInMonth();
++			fDate.SetDate(value, fDate.Month(), day);
+ 			break;
++		}
+ 
+ 		default:
+ 			return;
+diff --git a/src/preferences/time/BaseView.cpp b/src/preferences/time/BaseView.cpp
+index 23a2b851b5..cf8eaeb36a 100644
+--- a/src/preferences/time/BaseView.cpp
++++ b/src/preferences/time/BaseView.cpp
+@@ -46,12 +46,15 @@ TTimeBaseView::AttachedToWindow()
+ }
+ 
+ 
+-void
++/*!	Sets the system clock as told by the message.
++	Returns whether the clock was set.
++*/
++bool
+ TTimeBaseView::ChangeTime(BMessage* message)
+ {
+ 	bool isTime;
+ 	if (message->FindBool("time", &isTime) != B_OK)
+-		return;
++		return false;
+ 
+ 	BDateTime dateTime = BDateTime::CurrentDateTime(B_LOCAL_TIME);
+ 
+@@ -89,7 +92,14 @@ TTimeBaseView::ChangeTime(BMessage* message)
+ 		dateTime.SetDate(date);
+ 	}
+ 
+-	set_real_time_clock(dateTime.Time_t());
++	time_t newTime = dateTime.Time_t();
++	if (newTime < 0) {
++		// before 1970, or a date that time_t can't hold
++		return false;
++	}
++
++	set_real_time_clock(newTime);
++	return true;
+ }
+ 
+ 
+diff --git a/src/preferences/time/BaseView.h b/src/preferences/time/BaseView.h
+index 9d58a2566b..2c4938db18 100644
+--- a/src/preferences/time/BaseView.h
++++ b/src/preferences/time/BaseView.h
+@@ -22,7 +22,7 @@ public:
+ 	virtual	void			 	Pulse();
+ 	virtual	void				AttachedToWindow();
+ 
+-			void				ChangeTime(BMessage* message);
++			bool				ChangeTime(BMessage* message);
+ 
+ private:
+ 			void				_SendNotices();
+diff --git a/src/preferences/time/DateTimeView.cpp b/src/preferences/time/DateTimeView.cpp
+index e1ef87d941..529bacb0df 100644
+--- a/src/preferences/time/DateTimeView.cpp
++++ b/src/preferences/time/DateTimeView.cpp
+@@ -141,6 +141,18 @@ DateTimeView::CheckCanRevert()
+ }
+ 
+ 
++/*!	Shows the current date again, after a date was entered that the clock
++	can't be set to.
++*/
++void
++DateTimeView::ResetDate()
++{
++	BDate date = BDate::CurrentDate(B_LOCAL_TIME);
++	fDateEdit->SetDate(date.Year(), date.Month(), date.Day());
++	fCalendarView->SetDate(date);
++}
++
++
+ void
+ DateTimeView::_Revert()
+ {
+diff --git a/src/preferences/time/DateTimeView.h b/src/preferences/time/DateTimeView.h
+index 8b13458c5a..266b7da854 100644
+--- a/src/preferences/time/DateTimeView.h
++++ b/src/preferences/time/DateTimeView.h
+@@ -38,6 +38,7 @@ public:
+ 	virtual	void 				MessageReceived(BMessage* message);
+ 
+ 			bool				CheckCanRevert();
++			void				ResetDate();
+ 
+ private:
+ 			void 				_InitView();
+diff --git a/src/preferences/time/TimeWindow.cpp b/src/preferences/time/TimeWindow.cpp
+index da5c718861..998ce6e768 100644
+--- a/src/preferences/time/TimeWindow.cpp
++++ b/src/preferences/time/TimeWindow.cpp
+@@ -68,7 +68,8 @@ TTimeWindow::MessageReceived(BMessage* message)
+ {
+ 	switch(message->what) {
+ 		case H_USER_CHANGE:
+-			fBaseView->ChangeTime(message);
++			if (!fBaseView->ChangeTime(message))
++				fDateTimeView->ResetDate();
+ 			// To make sure no old time message is in the queue
+ 			_SendTimeChangeFinished();
+ 			_SetRevertStatus();
+-- 
+2.56.1.windows.2
+

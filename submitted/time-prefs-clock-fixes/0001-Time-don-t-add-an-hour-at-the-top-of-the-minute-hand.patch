@@ -1,0 +1,34 @@
+From 2371dd759b7060f955a4960754ec7f15eb2daf0f Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Thu, 31 Dec 2026 16:12:05 -0600
+Subject: [PATCH 1/3] Time: don't add an hour at the top of the minute hand
+
+Dragging the minute hand to just left of 12 rounded the minutes up to 60,
+which moved the clock an hour ahead. At 23:30 this set 00:00 of the same
+day, almost a day back.
+
+Round to the nearest minute instead, and use minute 0 there.
+
+Assisted-by: Claude Opus 5.6
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/preferences/time/AnalogClock.cpp | 3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+
+diff --git a/src/preferences/time/AnalogClock.cpp b/src/preferences/time/AnalogClock.cpp
+index e48c40bdfb..a9c1079122 100644
+--- a/src/preferences/time/AnalogClock.cpp
++++ b/src/preferences/time/AnalogClock.cpp
+@@ -392,7 +392,8 @@ TAnalogClock::SetMinuteHand(BPoint point)
+ 
+ 	float pointPhi = _GetPhi(point);
+ 	float minutesExact = 30.0 * pointPhi / M_PI;
+-	fMinutes = int32(ceilf(minutesExact));
++	fMinutes = int32(roundf(minutesExact)) % 60;
++		// just left of 12 is minute 0, too, not minute 60
+ 
+ 	SetTime(fHours, fMinutes, fSeconds);
+ }
+-- 
+2.56.1.windows.2
+
