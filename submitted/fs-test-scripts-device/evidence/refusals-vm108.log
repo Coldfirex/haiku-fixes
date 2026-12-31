@@ -1,0 +1,59 @@
+/boot/home/ut/final/stub/mkfs.fat
+/boot/home/ut/final/stub/mkfs.ext3
+/boot/home/ut/final/stub/pkgman
+--- fat_test: no argument
+Usage: fat_test.sh <device>
+Formats <device> several times, ALL DATA ON IT IS LOST.
+Example: fat_test.sh /dev/disk/ata/1/master/raw
+rc 1
+--- fat_test: missing device
+Usage: fat_test.sh <device>
+Formats <device> several times, ALL DATA ON IT IS LOST.
+Example: fat_test.sh /dev/disk/ata/1/master/raw
+rc 1
+--- fat_test: boot disk (raw)
+/dev/disk/scsi/1/0/0/raw is in use, unmount its volumes first.
+rc 1
+--- fat_test: boot partition
+/dev/disk/scsi/1/0/0/1 is in use, unmount its volumes first.
+rc 1
+--- fat_test: free scratch disk, mkfs fails
+STUB pkgman install -y cmd:fstorture cmd:fsx cmd:fsck.fat cmd:mkfs.fat
+Run run_fsx_combined_parallel with bs=1024
+STUB mkfs -q -t fat /dev/disk/scsi/0/0/0/raw TESTVOL
+mkfs fail
+rc 1
+--- extents_test: no argument
+Usage: extents_test.sh <device>
+Formats <device> several times, ALL DATA ON IT IS LOST.
+Example: extents_test.sh /dev/disk/ata/1/master/raw
+rc 1
+--- extents_test: missing device
+Usage: extents_test.sh <device>
+Formats <device> several times, ALL DATA ON IT IS LOST.
+Example: extents_test.sh /dev/disk/ata/1/master/raw
+rc 1
+--- extents_test: boot disk (raw)
+/dev/disk/scsi/1/0/0/raw is in use, unmount its volumes first.
+rc 1
+--- extents_test: boot partition
+/dev/disk/scsi/1/0/0/1 is in use, unmount its volumes first.
+rc 1
+--- extents_test: free scratch disk, mkfs fails
+STUB pkgman install -y cmd:fstorture cmd:fsx cmd:e2fsck
+Run run_fsx_combined_parallel with bs=1024 and features -O huge_file -O dir_nlink -O extent ...
+STUB mkfs.ext3 -b 1024 -O huge_file -O dir_nlink -O extent -F /dev/disk/scsi/0/0/0/raw
+mkfs.ext3 fail
+rc 1
+--- fat_test: //dev spelling of the boot disk
+/dev/disk/scsi/1/0/0/raw is in use, unmount its volumes first.
+rc 1
+--- fat_test: relative
+/dev/disk/scsi/1/0/0/raw is in use, unmount its volumes first.
+rc 1
+--- extents_test: //dev spelling of the boot disk
+/dev/disk/scsi/1/0/0/raw is in use, unmount its volumes first.
+rc 1
+--- extents_test: relative
+/dev/disk/scsi/1/0/0/raw is in use, unmount its volumes first.
+rc 1

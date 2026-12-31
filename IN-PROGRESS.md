@@ -1044,8 +1044,14 @@ such as QEMU need a rebuild to get the fix. haiku/haiku has the macro too, last 
 LD_PRELOAD_ADDONS add-ons are initialized before the program is loaded, so dlsym(RTLD_DEFAULT) passes gProgramImage == NULL to find_undefined_symbol_global(), which reads image->flags. Found by the review of PR 2618, whose early lookups make every preloaded library that contains the error mapper hit it (reproduced on 32-bit, gcc2 and x86: 5 of 5 crash; 0 of 5 with the old mapper, where the library does not call it in a constructor). Fix: a NULL check, 392a081ff5. Tested on x86_64, gcc2 and x86 VMs and on the laptop (stock 5 of 5 crashed, fixed 0 of 5; laptop stress 214,790 starts, none failed); reviews done, CI passed. Has to be merged before PR 2618.
 Not fixed on main ecae931f92 or in Haiku; no RenkuOS PR or issue found (checked 2026-12-31). R5OS and air/OS have the same bug. Open PRs 2587 and 2265 touch the loader elsewhere.
 
-## UnitTester: exit status and add-ons that fail to load (CLAIMED 2026-12-31, owner Unit Tests session, branch unittester-exit-status)
-BTestShell::Run() (src/tools/cppunit/TestShell.cpp) returns 0 also when tests fail, when no tests are installed and for an unknown test name, so no script can use the result. LoadSuitesFrom() calls the getTestSuite pointer after load_add_on() failed: uninitialised for the first library, the previous library's function after that. By reading, not reproduced yet. haiku/haiku has the same code; air/OS differs elsewhere in the file only; R5OS not checked. Open PR 2203 (idumych) adds an unload_add_on() in the same function, no overlap in lines.
+## UnitTester: exit status and add-ons that fail to load (PR 2622 open for review, owner Unit Tests session, branch unittester-exit-status)
+Reproduced and fixed, see submitted/unittester-exit-status.
 
-## fat_test.sh and extents_test.sh format a fixed disk (CLAIMED 2026-12-31, owner Unit Tests session, branch fs-test-scripts-device)
-Both scripts under src/tests/add-ons/kernel/file_systems format /dev/disk/ata/1/master/raw without asking, and ignore the exit status of mkfs, mount, fsx and fstorture. fat_test.sh never uses its block size. Plan: device as a required argument, refuse a disk with a mounted volume, check every status, pass the cluster size. haiku/haiku and air/OS have the same scripts. Open PR 2450 (12akakor) adds run_append() to fat_test.sh: keep TEST_DEV, TEST_MP and the lines around "# main()" so both merge.
+## fat_test.sh and extents_test.sh format a fixed disk (PR 2623 open for review, owner Unit Tests session, branch fs-test-scripts-device)
+Fixed, see submitted/fs-test-scripts-device. The block size in fat_test.sh is still only printed.
+
+## Found while testing PRs 2622 and 2623 (no owner, no fix started, stock 4281, 2026-12-31)
+- fat: files with a name shorter than 8 characters and no extension cannot be executed. support.cpp:1489 on main 1020c69c17 compares 3 bytes with a string of two spaces (cause by reading; the "Permission denied" for a file named fsx was seen on x86_64 and gcc2).
+- ext2: e2fsck finds wrong i_blocks counts after extents_test.sh with the real fsx, x86_64 and gcc2. Not checked whether the open ext2 PRs (2342, 2344, 2347, 2394, 2402) cover it.
+- HaikuPorts e2fsprogs: mkfs.ext3 does not start, the installed libuuid lacks the versioned uuid_generate. Works with the libuuid of util_linux.
+- Shared Kit suite: 3 tests fail on main (x86_64). Support Kit suite: stops in debugger() in ArchivableTest::Instantiate_PlainArchivable_ReturnsNull. Neither compiles with gcc2 (support: DateTimeTest.cpp:83 and 95, UrlTest.cpp:793).

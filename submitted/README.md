@@ -7,6 +7,8 @@ Not yet submitted: repo root. On hold: `../hold/`.
 
 | Folder | RenkuOS PR | Subject | Notes |
 |---|---|---|---|
+| unittester-exit-status | [2622](https://github.com/RenkuOS/Source/pull/2622) | UnitTester: Report failed tests in the exit status | exit status was always 0; a test add-on that failed to load was reported as OK or crashed |
+| fs-test-scripts-device | [2623](https://github.com/RenkuOS/Source/pull/2623) | tests: FAT and ext2 scripts: take the device as an argument | formatted a fixed disk without asking; printed PASSED when fsx failed |
 | copyright-2027 | [2613](https://github.com/RenkuOS/Source/pull/2613) | Copyright year bump to 2027 | 20 texts still named 2026 as the last year |
 | iwx-firmware-retry | [2594](https://github.com/RenkuOS/Source/pull/2594) | iaxwifi200: make the firmware start reliably after a quick restart | no Wi-Fi link after the card was switched off and on quickly (AX210) |
 | net-server-saved-networks | [2568](https://github.com/RenkuOS/Source/pull/2568) | net_server: join the networks listed for an interface | wireless networks listed for an interface in the settings file were never joined |
