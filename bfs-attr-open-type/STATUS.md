@@ -4,4 +4,6 @@ Branch bfs-attr-open-type, e032a29807, one commit. Attribute::Open() doesn't set
 Reproduced on stock hrev60072+4859 with attrtype.c: x86_64 (G6VM 1) and x86_gcc2h (G6VM 12), type wrong 600 of 600 times each (small, large, and large that stays in its own file).
 Duplicates checked 2026-12-30: no RenkuOS PR or issue; same code in Haiku, R5OS and air/OS. Merges cleanly with main and #2527.
 Reviewed by the agent 2026-12-30: no code defect; PR text corrected, third test case added.
-Next: runs with the fix on both VMs (running), /code-review, real hardware, then ready.
+With the fix 2026-12-30: type right 600 of 600 times on x86_64 and x86_gcc2h, 60 s attribute load without errors, checkfs -c clean (evidence/). `/code-review` found nothing. CI green.
+The first VM runs panicked in another test program (writes in pieces); that is the panic #2458 fixes, stock has it too, and the test base is older than that merge.
+Next: real hardware (laptop, running), dupcheck, then ready.

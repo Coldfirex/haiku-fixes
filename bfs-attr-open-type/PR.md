@@ -1,4 +1,4 @@
-Draft: the runs with the fix are still going.
+Draft: the run on real hardware is still going.
 
 Writing to an existing BFS attribute can destroy its type.
 
@@ -29,10 +29,12 @@ A test program writes an attribute, opens it again without `O_CREAT`, writes to 
 
 | VM | without the fix (hrev60072+4859) | with the fix |
 |---|---|---|
-| x86_64 | type wrong 600 of 600 times | running |
-| x86_gcc2h | type wrong 600 of 600 times | running |
+| x86_64 | type wrong 600 of 600 times | right 600 of 600 times |
+| x86_gcc2h | type wrong 600 of 600 times | right 600 of 600 times |
 
-**Still missing:** the runs with the fix, a short load that writes and reads attributes, `checkfs`, and a run on real hardware.
+With the fix, a 60 second load that writes a string and an int32 attribute to a file and reads the string back found nothing wrong on either VM (1,171 and 1,414 rounds). `checkfs -c` on the boot volume found no errors after it. `/code-review` found nothing.
+
+**Still missing:** a run on real hardware (laptop, NVMe), started 2026-12-30.
 
 Assisted-by: Claude Opus 5.6
 
