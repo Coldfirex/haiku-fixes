@@ -34,11 +34,11 @@ On hrev60072+4281 (built 2026-12-25) in QEMU, x86_64 and x86_gcc2h. The results 
 
 - **The cases in the table,** and a listed network with a saved password, with `net_server` unchanged, with only the loop corrected, and with this change.
 - **The final code** was run again with all of these, and with a listed MAC address whose access point has another name now (not joined), a listed WEP network that is not saved (skipped), and a saved WEP network that is not listed (requested as before). An earlier version of this change failed the first two.
-- **The real `wpa_supplicant`,** with an open listed network that is found only after the start: with only the loop corrected, it opened its "Connect to a WiFi network" dialog. With this change it was not started and there was no dialog, as `net_server` joins an open network itself if the `wpa_supplicant` is not running. The simulated card then refused that join.
+- **The real `wpa_supplicant`,** with an open listed network that is found only after the start: with only the loop corrected, it opened its "Connect to a WiFi network" dialog. With this change there was no dialog, but the `wpa_supplicant` did not get to run either: `net_server` first tries to join an open network itself, the simulated card refused that, and it returned before starting the `wpa_supplicant`. By reading, with a real card it would start it and pass on the request with the authentication mode "none"; that step was not tested.
 
 ## Known limits
 
-- Not tested: a real wireless card, the scan hint, arm64 and riscv64.
+- Not tested: a real wireless card, this change together with the real `wpa_supplicant`, the scan hint, arm64 and riscv64.
 - The MAC address is a preference: if that access point is not in range, but the network is also saved, it is joined through any access point, as every saved network is.
 - If the settings of a missing device are given to another one at boot, the networks listed there are not used for it.
 - An interface that is connected already stays on its network when the list is changed.
