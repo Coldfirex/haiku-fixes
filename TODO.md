@@ -337,3 +337,6 @@ On main 0d8af98018, src/add-ons/kernel/file_systems/ext2:
   tolerance had been added on purpose in 732f5f0f87.
 Reproduce first, then check open PRs by janos-szenfner and upstream.
 - ext4: volumes with more than 2^32 blocks (16 TB with 4 KB blocks): `blockGroup * BlocksPerGroup()` in BlockAllocator.cpp:130 is a 32-bit multiplication, so allocations return wrong block numbers. Found by reading 2026-12-27 (bfs-reset), not tested.
+
+## BFS: formatting leaves a journal and its thread behind (found 2026-12-30, bfs-reset, nobody works on it)
+Volume::Initialize() creates the journal, but nothing deletes it: ~Volume() does not, and bfs_initialize() just returns. Each format leaves the Journal object, its semaphore and a sleeping "bfs log flusher" thread (still in main 710fed69985, by reading). SEEN in kernel debugger thread lists on VMs 108 and 109: one more such thread per formatted disk (7 after 7 rounds), none of them belonging to a mounted volume. The thread keeps a pointer to the journal, whose volume is gone; it only sleeps, so no crash is known. Fix idea: shut the journal down and delete it in Initialize() on success and on every error path. Related, but different: #2057 (failed mounts), #2425 (order at unmount). Other systems not checked.

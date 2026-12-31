@@ -28,3 +28,13 @@ in 40 rounds (x86_gcc2h, evidence/): without the fix of the log contents 26 of
 40. Round 39 without it hit the ASSERT that #2401 is about. stress-ng filerace never ends its
 cleanup when the volume is read-only (unlink fails, it tries again): kill it.
 Still open: C, real hardware, final review.
+
+2026-12-30, C done (x86_64 and x86_gcc2h, disk pulled during cp -r, main
+710fed69985 with #1855 and #1916 in all builds): without this change 8 of 20
+rounds panic with the log full, with it and #2401 0 of 24. A repeat with
+stack traces gave the same numbers. Hanging unmounts in both builds came from
+the old usb_disk of the installed system (fixed on main by becb01cb01e, see
+IN-PROGRESS.md). With usb_disk of main: 28 rounds, 0 panics, 0 hanging
+unmounts, log full in 12 rounds, all 28 disks fine after plugging in again
+(evidence/*-usb-pull-main-usb_disk.txt).
+Still open: real hardware, final review, #1855 merged first.
