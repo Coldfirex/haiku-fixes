@@ -1080,7 +1080,9 @@ Deskbar item also opens the main window; processor picture cut off with 2 CPUs; 
 unset values when settings or CPU data cannot be read.
 Not in scope: window flags (#1770), scaling (#1242, draft, same files).
 Checked and not a bug: settings window use after free on quit (the app waits for the window's lock first).
-Tested before/after on x86_64, x86_gcc2h, the laptop and VirtualBox 2026-12-31; review running.
+Tested before/after on x86_64 and x86_gcc2h (final version), the laptop and VirtualBox (first version) 2026-12-31.
+Two reviews found that starting Pulse did nothing while only About or the settings of the item were open, and that a
+running Pulse overwrote the mode chosen in the item; both reproduced and fixed. Waiting for CI, then ready for review.
 
 ## Time preferences: clock set wrong by Revert, Feb 29 and the minute hand (user request, 2026-12-31)
 CLAIMED 2026-12-31 by "Audit - Time Preferences", RenkuOS branch time-prefs-clock-fixes (first of three small PRs).
