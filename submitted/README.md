@@ -7,6 +7,7 @@ Not yet submitted: repo root. On hold: `../hold/`.
 
 | Folder | RenkuOS PR | Subject | Notes |
 |---|---|---|---|
+| net-server-saved-networks | [2568](https://github.com/RenkuOS/Source/pull/2568) | net_server: join the networks listed for an interface | wireless networks listed for an interface in the settings file were never joined |
 | net-server-disabled | [2562](https://github.com/RenkuOS/Source/pull/2562) | net_server: leave disabled interfaces down | a disabled interface came up again at every boot, and a plugged-in network adapter ignored its saved settings |
 | network-prefs-hostname | [2561](https://github.com/RenkuOS/Source/pull/2561) | Network preferences: check the hostname, and support Revert | any text was saved as the hostname, errors were not reported, and Revert did nothing |
 | network-prefs-revert | [2529](https://github.com/RenkuOS/Source/pull/2529) | Network preferences: keep the settings of services that are turned off | turning a service off and on, or Revert, replaced its port and arguments by the defaults |

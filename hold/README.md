@@ -13,7 +13,7 @@ Not merged. Do not `gerrit.sh` these. `work.sh` should ignore this tree.
 | virtio-scsi-controller-get-driver | get_parent_node / get_driver NULL in ctor |
 | virtio-net-interrupt-uninit | queue_setup_interrupt always returns B_OK |
 | virtio-rx-freelist | RX re-queue after dequeue is not B_BUSY |
-| net-server-interface-network | interfaces network block; users write wireless_networks |
+| net-server-interface-network | replaced by submitted/net-server-saved-networks (#2568) |
 | processcontroller-scheduler-settings | only with the power_daemon scheduler policy; alone it loses the saved mode |
 | acpi-battery-source-log | a discharging rate of 0 is reported as not charging, so it can log "on AC" while on battery; skip rate-0 readings first |
 | webpositive-self-signed-cert | investigated only; the fix is a HaikuWebKit patch (RenkuOSPorts), not RenkuOS/Source |

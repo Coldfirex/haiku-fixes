@@ -944,10 +944,6 @@ The same branch also gets a second commit: on 32 bit, reads and writes in files 
 **PR #2404, ready for review since 2026-12-29, see squashfs-user-buffer/STATUS.md.**
 Same bug as in ntfs above: `squashfs_read_pages()` can get the caller's buffer, and `Inode::ReadAt()`/`Volume::ReadData()` write to it with plain memset()/memcpy(), the latter with the volume locked. Second commit: `Inode::ReadAt()` converts the number of bytes left to `size_t`, so files larger than 4 GiB are cut short on 32 bit. Found by reading on main f8d514a376, both reproduced since. No PR or issue found; upstream Haiku has no squashfs.
 
-## net_server: `network` in the interfaces file (found 2026-12-29 reviewing #2486; CLAIMED 2026-12-30 by "Network preferences audit", branch net-server-saved-networks; older patch in hold/net-server-interface-network)
-The loop that joins the saved networks reads `name` and `mac` from the interface message instead of the network message. By reading, not reproduced.
-The `disabled` half is done: #2562, submitted/net-server-disabled.
-
 ## ifconfig cannot add an interface again after deleting it (found 2026-12-29 by "Network preferences audit"; NOT CLAIMED, cause not known)
 On hrev60072+4281, x86_64 and x86_gcc2h, ipro1000 in QEMU: after `ifconfig --delete /dev/net/ipro1000/0`, the command
 `ifconfig /dev/net/ipro1000/0 inet 10.77.0.15 255.255.255.0 up` fails with "Could not add interface: General system error". The device is

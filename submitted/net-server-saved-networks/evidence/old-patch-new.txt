@@ -1,0 +1,216 @@
+old = main, patch = only the loop corrected, new = an earlier version of the change. In the last case of each part (real wpa_supplicant), the dialog seen with "new" is the one that "patch" had opened, so that line says nothing about "new"; see final.txt.
+######## x86_64
+hrev60072+4281 Dec 25 2026 11:5
+old: _GetAutoJoinNetworks 0, simulated IsWireless 1
+patch: _GetAutoJoinNetworks 0, simulated IsWireless 1
+new: _GetAutoJoinNetworks 2, simulated IsWireless 1
+8bc69f21dee6dba926269beec8d06921  out/new/net_server
+6bd6f6943c5db45da55a89c3c4586326  out/old/net_server
+cc0a56115d05ca2042a142a294409d00  out/patch/net_server
+BUILD OK
+test interface: /dev/net/ipro1000/0
+## later, old
+  running: /boot/home/nsd/out/old/net_server, log lines: scan 0
+  RESULT no join request
+  log       1 /dev/net/ipro1000/0: joining network "(null)" failed: Invalid Argument
+## later, patch
+  running: /boot/home/nsd/out/patch/net_server, log lines: scan 0
+  RESULT JOIN "Home" no-address mode missing:0 password none at-start -> ASKS THE USER
+## later, new
+  running: /boot/home/nsd/out/new/net_server, log lines: scan 0
+  RESULT JOIN "Home" 02:00:00:00:00:01 mode 0 password none automatic
+## two, old
+  running: /boot/home/nsd/out/old/net_server, log lines: scan 0
+  RESULT no join request
+  log       2 /dev/net/ipro1000/0: joining network "(null)" failed: Invalid Argument
+## two, patch
+  running: /boot/home/nsd/out/patch/net_server, log lines: scan 0
+  RESULT JOIN "First" 02:00:00:00:00:01 mode 0 password none at-start
+  RESULT JOIN "Second" 02:00:00:00:00:02 mode 0 password none at-start
+## two, new
+  running: /boot/home/nsd/out/new/net_server, log lines: scan 0
+  RESULT JOIN "First" 02:00:00:00:00:01 mode 0 password none automatic
+## order, old
+  running: /boot/home/nsd/out/old/net_server, log lines: scan 0
+  RESULT JOIN "Other" 02:00:00:00:00:02 mode 0 password none automatic
+  log       1 /dev/net/ipro1000/0: joining network "(null)" failed: Invalid Argument
+## order, patch
+  running: /boot/home/nsd/out/patch/net_server, log lines: scan 0
+  RESULT JOIN "Home" 02:00:00:00:00:01 mode 0 password none at-start
+  RESULT JOIN "Other" 02:00:00:00:00:02 mode 0 password none automatic
+## order, new
+  running: /boot/home/nsd/out/new/net_server, log lines: scan 0
+  RESULT JOIN "Home" 02:00:00:00:00:01 mode 0 password none automatic
+## password, old
+  running: /boot/home/nsd/out/old/net_server, log lines: scan 0
+  RESULT JOIN "Other" 02:00:00:00:00:02 mode 0 password none automatic
+  log       1 /dev/net/ipro1000/0: joining network "(null)" failed: Invalid Argument
+## password, patch
+  running: /boot/home/nsd/out/patch/net_server, log lines: scan 0
+  RESULT JOIN "Home" 02:00:00:00:00:01 mode 3 password secret12 at-start
+  RESULT JOIN "Other" 02:00:00:00:00:02 mode 0 password none automatic
+## password, new
+  running: /boot/home/nsd/out/new/net_server, log lines: scan 0
+  RESULT JOIN "Home" 02:00:00:00:00:01 mode 3 password secret12 automatic
+## mac, old
+  running: /boot/home/nsd/out/old/net_server, log lines: scan 0
+  RESULT JOIN "Home" 02:00:00:00:00:01 mode 3 password secret12 automatic
+  log       1 /dev/net/ipro1000/0: joining network "(null)" failed: Invalid Argument
+## mac, patch
+  running: /boot/home/nsd/out/patch/net_server, log lines: scan 0
+  RESULT JOIN "Home" 02:00:00:00:00:02 mode 3 password none at-start -> asks unless in the keystore
+  RESULT JOIN "Home" 02:00:00:00:00:01 mode 3 password secret12 automatic
+## mac, new
+  running: /boot/home/nsd/out/new/net_server, log lines: scan 0
+  RESULT JOIN "Home" 02:00:00:00:00:02 mode 3 password secret12 automatic
+## nopassword, old
+  running: /boot/home/nsd/out/old/net_server, log lines: scan 0
+  RESULT JOIN "Other" 02:00:00:00:00:02 mode 0 password none automatic
+  log       1 /dev/net/ipro1000/0: joining network "(null)" failed: Invalid Argument
+## nopassword, patch
+  running: /boot/home/nsd/out/patch/net_server, log lines: scan 0
+  RESULT JOIN "Locked" 02:00:00:00:00:01 mode 3 password none at-start -> asks unless in the keystore
+  RESULT JOIN "Other" 02:00:00:00:00:02 mode 0 password none automatic
+## nopassword, new
+  running: /boot/home/nsd/out/new/net_server, log lines: scan 0
+  RESULT JOIN "Other" 02:00:00:00:00:02 mode 0 password none automatic
+## away, old
+  running: /boot/home/nsd/out/old/net_server, log lines: scan 0
+  RESULT JOIN "Other" 02:00:00:00:00:02 mode 0 password none automatic
+  log       1 /dev/net/ipro1000/0: joining network "(null)" failed: Invalid Argument
+## away, patch
+  running: /boot/home/nsd/out/patch/net_server, log lines: scan 0
+  RESULT JOIN "Home" no-address mode missing:0 password none at-start -> ASKS THE USER
+  RESULT JOIN "Other" 02:00:00:00:00:02 mode 0 password none automatic
+## away, new
+  running: /boot/home/nsd/out/new/net_server, log lines: scan 0
+  RESULT JOIN "Other" 02:00:00:00:00:02 mode 0 password none automatic
+## noblock, old
+  running: /boot/home/nsd/out/old/net_server, log lines: scan 0
+  RESULT JOIN "Other" 02:00:00:00:00:02 mode 0 password none automatic
+## noblock, patch
+  running: /boot/home/nsd/out/patch/net_server, log lines: scan 0
+  RESULT JOIN "Other" 02:00:00:00:00:02 mode 0 password none automatic
+## noblock, new
+  running: /boot/home/nsd/out/new/net_server, log lines: scan 0
+  RESULT JOIN "Other" 02:00:00:00:00:02 mode 0 password none automatic
+## real wpa_supplicant, later, patch
+  running: /boot/home/nsd/out/patch/net_server, log lines: scan 0
+  REAL /boot/system/bin/wpa_supplicant                     2406        3    0    0 
+  REAL wpa_supplicant                         2406     wait   10       22       12 
+  REAL wpa_supplicant thread                  2412     wait   10        0        0 
+  REAL w>Connect to a WiFi network            2414     wait   15        2        1 
+## real wpa_supplicant, later, new
+  running: /boot/home/nsd/out/new/net_server, log lines: scan 0
+  REAL /boot/system/bin/wpa_supplicant                     2406        3    0    0 
+  REAL wpa_supplicant                         2406     wait   10       22       12 
+  REAL wpa_supplicant thread                  2412     wait   10        0        0 
+  REAL w>Connect to a WiFi network            2414     wait   15        4        2 
+######## x86_gcc2
+hrev60072+4281 Dec 25 2026 11:5
+old: _GetAutoJoinNetworks 0, simulated IsWireless 1
+patch: _GetAutoJoinNetworks 0, simulated IsWireless 1
+new: _GetAutoJoinNetworks 1, simulated IsWireless 1
+537a3f4ee99b803e01faaab719f28df4  out/new/net_server
+f404b086e8ebf440eaa572ee36c44efb  out/old/net_server
+2777f90777b56a0d64f61f3975ec4ef4  out/patch/net_server
+BUILD OK
+test interface: /dev/net/ipro1000/0
+## later, old
+  running: /boot/home/nsd/out/old/net_server, log lines: scan 0
+  RESULT no join request
+  log       1 /dev/net/ipro1000/0: joining network "(null)" failed: Invalid Argument
+## later, patch
+  running: /boot/home/nsd/out/patch/net_server, log lines: scan 0
+  RESULT JOIN "Home" no-address mode missing:0 password none at-start -> ASKS THE USER
+## later, new
+  running: /boot/home/nsd/out/new/net_server, log lines: scan 0
+  RESULT JOIN "Home" 02:00:00:00:00:01 mode 0 password none automatic
+## two, old
+  running: /boot/home/nsd/out/old/net_server, log lines: scan 0
+  RESULT no join request
+  log       2 /dev/net/ipro1000/0: joining network "(null)" failed: Invalid Argument
+## two, patch
+  running: /boot/home/nsd/out/patch/net_server, log lines: scan 0
+  RESULT JOIN "First" 02:00:00:00:00:01 mode 0 password none at-start
+  RESULT JOIN "Second" 02:00:00:00:00:02 mode 0 password none at-start
+## two, new
+  running: /boot/home/nsd/out/new/net_server, log lines: scan 0
+  RESULT JOIN "First" 02:00:00:00:00:01 mode 0 password none automatic
+## order, old
+  running: /boot/home/nsd/out/old/net_server, log lines: scan 0
+  RESULT JOIN "Other" 02:00:00:00:00:02 mode 0 password none automatic
+  log       1 /dev/net/ipro1000/0: joining network "(null)" failed: Invalid Argument
+## order, patch
+  running: /boot/home/nsd/out/patch/net_server, log lines: scan 0
+  RESULT JOIN "Home" 02:00:00:00:00:01 mode 0 password none at-start
+  RESULT JOIN "Other" 02:00:00:00:00:02 mode 0 password none automatic
+## order, new
+  running: /boot/home/nsd/out/new/net_server, log lines: scan 0
+  RESULT JOIN "Home" 02:00:00:00:00:01 mode 0 password none automatic
+## password, old
+  running: /boot/home/nsd/out/old/net_server, log lines: scan 0
+  RESULT JOIN "Other" 02:00:00:00:00:02 mode 0 password none automatic
+  log       1 /dev/net/ipro1000/0: joining network "(null)" failed: Invalid Argument
+## password, patch
+  running: /boot/home/nsd/out/patch/net_server, log lines: scan 0
+  RESULT JOIN "Home" 02:00:00:00:00:01 mode 3 password secret12 at-start
+  RESULT JOIN "Other" 02:00:00:00:00:02 mode 0 password none automatic
+## password, new
+  running: /boot/home/nsd/out/new/net_server, log lines: scan 0
+  RESULT JOIN "Home" 02:00:00:00:00:01 mode 3 password secret12 automatic
+## mac, old
+  running: /boot/home/nsd/out/old/net_server, log lines: scan 0
+  RESULT JOIN "Home" 02:00:00:00:00:01 mode 3 password secret12 automatic
+  log       1 /dev/net/ipro1000/0: joining network "(null)" failed: Invalid Argument
+## mac, patch
+  running: /boot/home/nsd/out/patch/net_server, log lines: scan 0
+  RESULT JOIN "Home" 02:00:00:00:00:02 mode 3 password none at-start -> asks unless in the keystore
+  RESULT JOIN "Home" 02:00:00:00:00:01 mode 3 password secret12 automatic
+## mac, new
+  running: /boot/home/nsd/out/new/net_server, log lines: scan 0
+  RESULT JOIN "Home" 02:00:00:00:00:02 mode 3 password secret12 automatic
+## nopassword, old
+  running: /boot/home/nsd/out/old/net_server, log lines: scan 0
+  RESULT JOIN "Other" 02:00:00:00:00:02 mode 0 password none automatic
+  log       1 /dev/net/ipro1000/0: joining network "(null)" failed: Invalid Argument
+## nopassword, patch
+  running: /boot/home/nsd/out/patch/net_server, log lines: scan 0
+  RESULT JOIN "Locked" 02:00:00:00:00:01 mode 3 password none at-start -> asks unless in the keystore
+  RESULT JOIN "Other" 02:00:00:00:00:02 mode 0 password none automatic
+## nopassword, new
+  running: /boot/home/nsd/out/new/net_server, log lines: scan 0
+  RESULT JOIN "Other" 02:00:00:00:00:02 mode 0 password none automatic
+## away, old
+  running: /boot/home/nsd/out/old/net_server, log lines: scan 0
+  RESULT JOIN "Other" 02:00:00:00:00:02 mode 0 password none automatic
+  log       1 /dev/net/ipro1000/0: joining network "(null)" failed: Invalid Argument
+## away, patch
+  running: /boot/home/nsd/out/patch/net_server, log lines: scan 0
+  RESULT JOIN "Home" no-address mode missing:0 password none at-start -> ASKS THE USER
+  RESULT JOIN "Other" 02:00:00:00:00:02 mode 0 password none automatic
+## away, new
+  running: /boot/home/nsd/out/new/net_server, log lines: scan 0
+  RESULT JOIN "Other" 02:00:00:00:00:02 mode 0 password none automatic
+## noblock, old
+  running: /boot/home/nsd/out/old/net_server, log lines: scan 0
+  RESULT JOIN "Other" 02:00:00:00:00:02 mode 0 password none automatic
+## noblock, patch
+  running: /boot/home/nsd/out/patch/net_server, log lines: scan 0
+  RESULT JOIN "Other" 02:00:00:00:00:02 mode 0 password none automatic
+## noblock, new
+  running: /boot/home/nsd/out/new/net_server, log lines: scan 0
+  RESULT JOIN "Other" 02:00:00:00:00:02 mode 0 password none automatic
+## real wpa_supplicant, later, patch
+  running: /boot/home/nsd/out/patch/net_server, log lines: scan 0
+  REAL /boot/system/bin/wpa_supplicant                     2390        3    0    0 
+  REAL wpa_supplicant                         2390     wait   10        6       12 
+  REAL wpa_supplicant thread                  2396     wait   10        0        0 
+  REAL w>Connect to a WiFi network            2398     wait   15        1        0 
+## real wpa_supplicant, later, new
+  running: /boot/home/nsd/out/new/net_server, log lines: scan 0
+  REAL /boot/system/bin/wpa_supplicant                     2390        3    0    0 
+  REAL wpa_supplicant                         2390     wait   10        6       12 
+  REAL wpa_supplicant thread                  2396     wait   10        0        0 
+  REAL w>Connect to a WiFi network            2398     wait   15        1        1 
+ALLDONE

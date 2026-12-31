@@ -23,5 +23,5 @@ Review: merged agent, no blockers; re-reviewed after each change to the code.
 ## Open
 
 - Known limits are in the PR.
-- The `network` half of the finding (reads `name` and `mac` from the wrong message) is not part of this, see hold/net-server-interface-network.
+- The `network` half of the finding (reads `name` and `mac` from the wrong message) is not part of this, see submitted/net-server-saved-networks (#2568).
 - The usb_ecm lockup is in IN-PROGRESS.md.
