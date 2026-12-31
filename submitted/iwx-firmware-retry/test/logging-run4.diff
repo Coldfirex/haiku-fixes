@@ -1,0 +1,242 @@
+--- a/if_iwx.c (main)
++++ b/if_iwx.c (run 4, logging)
+@@ -532,6 +532,52 @@
+ void	iwx_radiotap_attach(struct iwx_softc *);
+ #endif
+ 
++/* TEST ONLY: what happens around a firmware start. */
++static int fwt_starts, fwt_fails, fwt_stops, fwt_loading;
++static int fwt_irqs, fwt_irqs_alive;
++static uint32_t fwt_fh_seen, fwt_hw_seen;
++static bigtime_t fwt_stop_time, fwt_kick_time, fwt_alive_time;
++
++static uint16_t
++fwt_rx_status(struct iwx_softc *sc)
++{
++	bus_dmamap_sync(sc->sc_dmat, sc->rxq.stat_dma.map,
++	    0, sc->rxq.stat_dma.size, BUS_DMASYNC_POSTREAD);
++	return le16toh(*(uint16_t *)sc->rxq.stat_dma.vaddr);
++}
++
++static void
++fwt_dump(struct iwx_softc *sc, const char *when)
++{
++	printf("FWT %s: irqs %d alive %d seen fh %08x hw %08x, uc intr %d ok %d, "
++	    "rx status %u cur %d\n", when, fwt_irqs, fwt_irqs_alive, fwt_fh_seen,
++	    fwt_hw_seen, sc->sc_uc.uc_intr, sc->sc_uc.uc_ok, fwt_rx_status(sc),
++	    sc->rxq.cur);
++	printf("FWT %s: causes fh %08x hw %08x, masks fh %08x hw %08x, "
++	    "automask %08x, soft masks %08x %08x\n", when,
++	    IWX_READ(sc, IWX_CSR_MSIX_FH_INT_CAUSES_AD),
++	    IWX_READ(sc, IWX_CSR_MSIX_HW_INT_CAUSES_AD),
++	    IWX_READ(sc, IWX_CSR_MSIX_FH_INT_MASK_AD),
++	    IWX_READ(sc, IWX_CSR_MSIX_HW_INT_MASK_AD),
++	    IWX_READ(sc, IWX_CSR_MSIX_AUTOMASK_ST_AD),
++	    sc->sc_fh_mask, sc->sc_hw_mask);
++	printf("FWT %s: if_config %08x reset %08x gp_cntrl %08x boot %08x "
++	    "pci cmd/status %08x flags %x\n", when,
++	    IWX_READ(sc, IWX_CSR_HW_IF_CONFIG_REG), IWX_READ(sc, IWX_CSR_RESET),
++	    IWX_READ(sc, IWX_CSR_GP_CNTRL),
++	    IWX_READ(sc, IWX_CSR_CTXT_INFO_BOOT_CTRL),
++	    pci_conf_read(sc->sc_pct, sc->sc_pcitag, PCI_COMMAND_STATUS_REG),
++	    sc->sc_flags);
++	if (iwx_nic_lock(sc)) {
++		printf("FWT %s: load status %08x init run %08x cpu1 %08x cpu2 %08x\n",
++		    when, iwx_read_umac_prph(sc, IWX_UREG_UCODE_LOAD_STATUS),
++		    iwx_read_umac_prph(sc, IWX_UREG_CPU_INIT_RUN),
++		    iwx_read_umac_prph(sc, IWX_UMAG_SB_CPU_1_STATUS),
++		    iwx_read_umac_prph(sc, IWX_UMAG_SB_CPU_2_STATUS));
++		iwx_nic_unlock(sc);
++	}
++}
++
+ uint8_t
+ iwx_lookup_cmd_ver(struct iwx_softc *sc, uint8_t grp, uint8_t cmd)
+ {
+@@ -2667,6 +2713,43 @@
+ 	return 0;
+ }
+ 
++/* TEST ONLY: ask the firmware to stop before the device is reset. */
++static void
++fwt_reset_handshake(struct iwx_softc *sc)
++{
++	bigtime_t start;
++	uint32_t hw = 0;
++	int i, capa;
++
++	capa = isset(sc->sc_enabled_capa, IWX_UCODE_TLV_CAPA_FW_RESET_HANDSHAKE) != 0;
++	if (!sc->sc_msix || !sc->sc_uc.uc_ok || !capa
++	    || sc->sc_device_family != IWX_DEVICE_FAMILY_AX210) {
++		printf("FWT handshake skipped: msix %d ok %d capa %d family %d\n",
++		    sc->sc_msix, sc->sc_uc.uc_ok, capa, sc->sc_device_family);
++		return;
++	}
++	sc->sc_uc.uc_ok = 0;
++	if (!iwx_nic_lock(sc)) {
++		printf("FWT handshake: no nic lock\n");
++		return;
++	}
++	IWX_WRITE(sc, IWX_CSR_MSIX_HW_INT_CAUSES_AD,
++	    IWX_MSIX_HW_INT_CAUSES_REG_RESET_DONE);
++	start = system_time();
++	iwx_write_umac_prph(sc, IWX_UREG_DOORBELL_TO_ISR6,
++	    IWX_UREG_DOORBELL_TO_ISR6_RESET_HANDSHAKE);
++	iwx_nic_unlock(sc);
++	for (i = 0; i < 2000; i++) {
++		hw = IWX_READ(sc, IWX_CSR_MSIX_HW_INT_CAUSES_AD);
++		if (hw & IWX_MSIX_HW_INT_CAUSES_REG_RESET_DONE)
++			break;
++		DELAY(100);
++	}
++	printf("FWT handshake %s after %lld us, hw %08x\n", i < 2000 ? "done"
++	    : "TIMEOUT", (long long)(system_time() - start), hw);
++	IWX_WRITE(sc, IWX_CSR_MSIX_HW_INT_CAUSES_AD, hw);
++}
++
+ void
+ iwx_stop_device(struct iwx_softc *sc)
+ {
+@@ -2675,6 +2758,7 @@
+ 	int i;
+ 
+ 	iwx_disable_interrupts(sc);
++	fwt_reset_handshake(sc);
+ 	sc->sc_flags &= ~IWX_FLAG_USE_ICT;
+ 
+ 	iwx_disable_rx_dma(sc);
+@@ -2728,6 +2812,11 @@
+ 	iwx_dma_contig_free(&sc->pnvm_dma);
+ 	for (i = 0; i < sc->pnvm_segs; i++)
+ 		iwx_dma_contig_free(&sc->pnvm_seg_dma[i]);
++	fwt_stops++;
++	fwt_stop_time = system_time();
++	printf("FWT stopped %d: rx status %u, reset %08x, pnvm segs %d size %d\n",
++	    fwt_stops, fwt_rx_status(sc), IWX_READ(sc, IWX_CSR_RESET), sc->pnvm_segs,
++	    (int)sc->pnvm_size);
+ }
+ 
+ void
+@@ -3983,13 +4072,25 @@
+ iwx_load_firmware(struct iwx_softc *sc)
+ {
+ 	struct iwx_fw_sects *fws;
+-	int err;
++	int err, more;
+ 
+ 	splassert(IPL_NET);
+ 
+ 	sc->sc_uc.uc_intr = 0;
+ 	sc->sc_uc.uc_ok = 0;
+ 
++	fwt_starts++;
++	fwt_irqs = fwt_irqs_alive = 0;
++	fwt_fh_seen = fwt_hw_seen = 0;
++	fwt_alive_time = 0;
++	fwt_loading = 1;
++	fwt_kick_time = system_time();
++	printf("FWT start %d: %lld us after stop %d, rx status %u cur %d, reset %08x "
++	    "gp_cntrl %08x automask %08x\n", fwt_starts,
++	    (long long)(fwt_kick_time - fwt_stop_time), fwt_stops, fwt_rx_status(sc),
++	    sc->rxq.cur, IWX_READ(sc, IWX_CSR_RESET), IWX_READ(sc, IWX_CSR_GP_CNTRL),
++	    IWX_READ(sc, IWX_CSR_MSIX_AUTOMASK_ST_AD));
++
+ 	fws = &sc->sc_fw.fw_sects[IWX_UCODE_TYPE_REGULAR];
+ 	if (sc->sc_device_family >= IWX_DEVICE_FAMILY_AX210)
+ 		err = iwx_ctxt_info_gen3_init(sc, fws);
+@@ -4001,9 +4102,46 @@
+ 	}
+ 
+ 	/* wait for the firmware to load */
+-	err = tsleep_nsec(&sc->sc_uc, 0, "iwxuc", SEC_TO_NSEC(1));
++	err = EWOULDBLOCK;
++	for (more = 0; more < 50 && err == EWOULDBLOCK; more++) {
++		err = tsleep_nsec(&sc->sc_uc, 0, "iwxuc", MSEC_TO_NSEC(20));
++		if (sc->sc_uc.uc_intr)
++			err = 0;
++		if (err == EWOULDBLOCK && ((fwt_hw_seen
++		    | IWX_READ(sc, IWX_CSR_MSIX_HW_INT_CAUSES_AD))
++		    & (IWX_MSIX_HW_INT_CAUSES_REG_SW_ERR
++		    | IWX_MSIX_HW_INT_CAUSES_REG_SW_ERR_V2
++		    | IWX_MSIX_HW_INT_CAUSES_REG_HW_ERR)) != 0)
++			break;
++	}
+ 	if (err || !sc->sc_uc.uc_ok) {
++		printf("FWT error seen %lld us after the start, wait %d\n",
++		    (long long)(system_time() - fwt_kick_time), more);
+ 		printf("%s: could not load firmware, %d\n", DEVNAME(sc), err);
++		fwt_fails++;
++		printf("FWT FAIL %d in start %d\n", fwt_fails, fwt_starts);
++		fwt_dump(sc, "at once");
++		tsleep_nsec(&sc->sc_uc, 0, "iwxuc2", MSEC_TO_NSEC(50));
++		printf("FWT log addresses lmac %08x umac %08x tlv %x\n",
++		    sc->sc_uc.uc_lmac_error_event_table[0],
++		    sc->sc_uc.uc_umac_error_event_table,
++		    sc->sc_uc.error_event_table_tlv_status);
++		iwx_nic_error(sc);
++		printf("FWT umac log\n");
++		iwx_nic_umac_error(sc);
++		printf("FWT late answer: %s, wait %d, alive after %lld us\n",
++		    sc->sc_uc.uc_intr ? "yes" : "no", more, fwt_alive_time == 0 ? -1LL
++		    : (long long)(fwt_alive_time - fwt_kick_time));
++		fwt_dump(sc, "after the logs");
++		sc->sc_uc.uc_ok = 0;
++		err = EWOULDBLOCK;
++	} else {
++		printf("FWT ok %d: alive after %lld us, irqs %d fh %08x hw %08x\n", fwt_starts,
++		    (long long)(fwt_alive_time - fwt_kick_time), fwt_irqs, fwt_fh_seen,
++		    fwt_hw_seen);
++	}
++	fwt_loading = 0;
++	if (err || !sc->sc_uc.uc_ok) {
+ 		iwx_ctxt_info_free_paging(sc);
+ 	}
+ 
+@@ -9747,6 +9885,17 @@
+ 
+ 	err = iwx_init_hw(sc);
+ 	if (err) {
++		int tries;
++		for (tries = 1; err && tries <= 3 && generation == sc->sc_generation;
++		    tries++) {
++			iwx_stop_device(sc);
++			err = iwx_start_hw(sc);
++			if (err == 0)
++				err = iwx_init_hw(sc);
++			printf("FWT retry %d: %d\n", tries, err);
++		}
++	}
++	if (err) {
+ 		if (generation == sc->sc_generation)
+ 			iwx_stop_device(sc);
+ 		return err;
+@@ -9910,6 +10059,7 @@
+ 
+ 	rw_assert_wrlock(&sc->ioctl_rwl);
+ 
++	printf("FWT stop: state %d flags %x\n", ic->ic_state, sc->sc_flags);
+ 	sc->sc_flags |= IWX_FLAG_SHUTDOWN; /* Disallow new tasks. */
+ 
+ 	/* Cancel scheduled tasks and let any stale tasks finish up. */
+@@ -10474,6 +10624,7 @@
+ 			break;
+ 
+ 		case IWX_ALIVE: {
++			fwt_alive_time = system_time();
+ 			struct iwx_alive_resp_v4 *resp4;
+ 			struct iwx_alive_resp_v5 *resp5;
+ 			struct iwx_alive_resp_v6 *resp6;
+@@ -10990,6 +11141,13 @@
+ 
+ 	inta_fh = IWX_READ(sc, IWX_CSR_MSIX_FH_INT_CAUSES_AD);
+ 	inta_hw = IWX_READ(sc, IWX_CSR_MSIX_HW_INT_CAUSES_AD);
++	if (fwt_loading) {
++		fwt_irqs++;
++		fwt_fh_seen |= inta_fh;
++		fwt_hw_seen |= inta_hw;
++		if (inta_hw & IWX_MSIX_HW_INT_CAUSES_REG_ALIVE)
++			fwt_irqs_alive++;
++	}
+ 	IWX_WRITE(sc, IWX_CSR_MSIX_FH_INT_CAUSES_AD, inta_fh);
+ 	IWX_WRITE(sc, IWX_CSR_MSIX_HW_INT_CAUSES_AD, inta_hw);
+ 	inta_fh &= sc->sc_fh_mask;

@@ -1,0 +1,214 @@
+From 12f320ca0533152d3d4dcbdf90bc8864de8afd4d Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Thu, 31 Dec 2026 03:56:11 -0600
+Subject: [PATCH 1/2] iaxwifi200: tell the firmware before resetting the device
+
+The driver reset the device while its firmware was running. When the
+firmware was started again a few milliseconds later, as happens when an
+access point doesn't answer, it sometimes crashed while starting. The
+driver then gave up, and bringing the interface up failed.
+
+AX210 firmware can be told about the reset first. Do so when the
+firmware supports it, and wait up to 200 ms for its answer, like Linux
+does. An AX210 answers after about 1.5 ms.
+
+Assisted-by: Claude Opus 5.6
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../network/wlan/iaxwifi200/dev/pci/if_iwx.c  | 42 +++++++++++++++++++
+ 1 file changed, 42 insertions(+)
+
+diff --git a/src/add-ons/kernel/drivers/network/wlan/iaxwifi200/dev/pci/if_iwx.c b/src/add-ons/kernel/drivers/network/wlan/iaxwifi200/dev/pci/if_iwx.c
+index 9f37170cc5..37bb12a70e 100644
+--- a/src/add-ons/kernel/drivers/network/wlan/iaxwifi200/dev/pci/if_iwx.c
++++ b/src/add-ons/kernel/drivers/network/wlan/iaxwifi200/dev/pci/if_iwx.c
+@@ -301,6 +301,7 @@ int	iwx_force_power_gating(struct iwx_softc *);
+ void	iwx_apm_config(struct iwx_softc *);
+ int	iwx_apm_init(struct iwx_softc *);
+ void	iwx_apm_stop(struct iwx_softc *);
++void	iwx_fw_reset_handshake(struct iwx_softc *);
+ int	iwx_allow_mcast(struct iwx_softc *);
+ void	iwx_init_msix_hw(struct iwx_softc *);
+ void	iwx_conf_msix_hw(struct iwx_softc *, int);
+@@ -2667,6 +2668,43 @@ iwx_start_hw(struct iwx_softc *sc)
+ 	return 0;
+ }
+ 
++/*
++ * Tell the firmware that the device is about to be reset, and wait until it is
++ * ready. When running firmware is reset without this, it sometimes crashes the
++ * next time it is started.
++ */
++void
++iwx_fw_reset_handshake(struct iwx_softc *sc)
++{
++	if (!sc->sc_msix || !sc->sc_uc.uc_ok ||
++	    (sc->sc_flags & IWX_FLAG_HW_ERR) ||
++	    sc->sc_device_family != IWX_DEVICE_FAMILY_AX210 ||
++	    !isset(sc->sc_enabled_capa, IWX_UCODE_TLV_CAPA_FW_RESET_HANDSHAKE))
++		return;
++
++	sc->sc_uc.uc_ok = 0;
++
++	if (!iwx_nic_lock(sc))
++		return;
++
++	IWX_WRITE(sc, IWX_CSR_MSIX_HW_INT_CAUSES_AD,
++	    IWX_MSIX_HW_INT_CAUSES_REG_RESET_DONE);
++	iwx_write_umac_prph(sc, IWX_UREG_DOORBELL_TO_ISR6,
++	    IWX_UREG_DOORBELL_TO_ISR6_RESET_HANDSHAKE);
++	iwx_nic_unlock(sc);
++
++	/* The interrupt is masked, so poll for the answer. */
++	if (!iwx_poll_bit(sc, IWX_CSR_MSIX_HW_INT_CAUSES_AD,
++	    IWX_MSIX_HW_INT_CAUSES_REG_RESET_DONE,
++	    IWX_MSIX_HW_INT_CAUSES_REG_RESET_DONE, 200000)) {
++		printf("%s: timeout waiting for firmware reset handshake\n",
++		    DEVNAME(sc));
++	}
++
++	IWX_WRITE(sc, IWX_CSR_MSIX_HW_INT_CAUSES_AD,
++	    IWX_MSIX_HW_INT_CAUSES_REG_RESET_DONE);
++}
++
+ void
+ iwx_stop_device(struct iwx_softc *sc)
+ {
+@@ -2675,6 +2713,7 @@ iwx_stop_device(struct iwx_softc *sc)
+ 	int i;
+ 
+ 	iwx_disable_interrupts(sc);
++	iwx_fw_reset_handshake(sc);
+ 	sc->sc_flags &= ~IWX_FLAG_USE_ICT;
+ 
+ 	iwx_disable_rx_dma(sc);
+@@ -4004,6 +4043,8 @@ iwx_load_firmware(struct iwx_softc *sc)
+ 	err = tsleep_nsec(&sc->sc_uc, 0, "iwxuc", SEC_TO_NSEC(1));
+ 	if (err || !sc->sc_uc.uc_ok) {
+ 		printf("%s: could not load firmware, %d\n", DEVNAME(sc), err);
++		/* It may have answered just too late; it is reset without asking. */
++		sc->sc_uc.uc_ok = 0;
+ 		iwx_ctxt_info_free_paging(sc);
+ 	}
+ 
+@@ -11014,6 +11055,7 @@ iwx_intr_msix(void *arg)
+ 			iwx_dump_driver_status(sc);
+ 		}
+ 		printf("%s: fatal firmware error\n", DEVNAME(sc));
++		sc->sc_uc.uc_ok = 0;
+ 		if ((sc->sc_flags & IWX_FLAG_SHUTDOWN) == 0)
+ 			task_add(systq, &sc->init_task);
+ 		return 1;
+-- 
+2.56.1.windows.2
+
+
+From a2088eab7f0a4d9a2009a74d85ae73b4ac067a87 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Thu, 31 Dec 2026 01:13:29 -0600
+Subject: [PATCH 2/2] iaxwifi200: start the firmware again when it doesn't come
+ up
+
+When the firmware didn't report back after it was started, the driver
+gave up, and bringing the interface up failed.
+
+Reset the device and start the firmware again, up to three times in all.
+Linux does the same. For this, iwx_load_firmware() now returns the
+timeout instead of EINVAL.
+
+An error interrupt during the start no longer schedules a restart of the
+interface, as that would take it down again after a successful retry. If
+all three starts fail, the interface stays down until it is brought up
+again. Before, such an interrupt made the driver try again without limit.
+
+Assisted-by: Claude Opus 5.6
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../network/wlan/iaxwifi200/dev/pci/if_iwx.c  | 36 ++++++++++++++-----
+ 1 file changed, 28 insertions(+), 8 deletions(-)
+
+diff --git a/src/add-ons/kernel/drivers/network/wlan/iaxwifi200/dev/pci/if_iwx.c b/src/add-ons/kernel/drivers/network/wlan/iaxwifi200/dev/pci/if_iwx.c
+index 37bb12a70e..9767028211 100644
+--- a/src/add-ons/kernel/drivers/network/wlan/iaxwifi200/dev/pci/if_iwx.c
++++ b/src/add-ons/kernel/drivers/network/wlan/iaxwifi200/dev/pci/if_iwx.c
+@@ -139,6 +139,9 @@
+ #define DEVNAME(_s)	((_s)->sc_dev.dv_xname)
+ #endif
+ 
++/* How often to start the firmware before giving up; Linux does the same. */
++#define IWX_MAX_FW_START_TRIES	3
++
+ #define IC2IFP(_ic_) (&(_ic_)->ic_if)
+ 
+ #define le16_to_cpup(_a_) (le16toh(*(const uint16_t *)(_a_)))
+@@ -4043,7 +4046,7 @@ iwx_load_firmware(struct iwx_softc *sc)
+ 	err = tsleep_nsec(&sc->sc_uc, 0, "iwxuc", SEC_TO_NSEC(1));
+ 	if (err || !sc->sc_uc.uc_ok) {
+ 		printf("%s: could not load firmware, %d\n", DEVNAME(sc), err);
+-		/* It may have answered just too late; it is reset without asking. */
++		/* A late answer doesn't count, the device is reset. */
+ 		sc->sc_uc.uc_ok = 0;
+ 		iwx_ctxt_info_free_paging(sc);
+ 	}
+@@ -4051,10 +4054,10 @@ iwx_load_firmware(struct iwx_softc *sc)
+ 	iwx_dma_contig_free(&sc->iml_dma);
+ 	iwx_ctxt_info_free_fw_img(sc);
+ 
+-	if (!sc->sc_uc.uc_ok)
+-		return EINVAL;
++	if (err)
++		return err;
+ 
+-	return err;
++	return sc->sc_uc.uc_ok ? 0 : EINVAL;
+ }
+ 
+ int
+@@ -4434,13 +4437,28 @@ iwx_send_dqa_cmd(struct iwx_softc *sc)
+ int
+ iwx_load_ucode_wait_alive(struct iwx_softc *sc)
+ {
+-	int err;
++	int err, tries;
+ 
+ 	err = iwx_read_firmware(sc);
+ 	if (err)
+ 		return err;
+ 
+-	err = iwx_start_fw(sc);
++	/*
++	 * Sometimes the firmware fails to start and never reports back.
++	 * Resetting the device and starting it again helps.
++	 */
++	for (tries = 1; ; tries++) {
++		err = iwx_start_fw(sc);
++		if (err != EWOULDBLOCK || tries == IWX_MAX_FW_START_TRIES)
++			break;
++
++		printf("%s: firmware did not start, trying again\n",
++		    DEVNAME(sc));
++		iwx_stop_device(sc);
++		err = iwx_start_hw(sc);
++		if (err)
++			break;
++	}
+ 	if (err)
+ 		return err;
+ 
+@@ -11055,9 +11073,11 @@ iwx_intr_msix(void *arg)
+ 			iwx_dump_driver_status(sc);
+ 		}
+ 		printf("%s: fatal firmware error\n", DEVNAME(sc));
+-		sc->sc_uc.uc_ok = 0;
+-		if ((sc->sc_flags & IWX_FLAG_SHUTDOWN) == 0)
++		/* iwx_load_ucode_wait_alive() handles failed starts. */
++		if (sc->sc_uc.uc_ok &&
++		    (sc->sc_flags & IWX_FLAG_SHUTDOWN) == 0)
+ 			task_add(systq, &sc->init_task);
++		sc->sc_uc.uc_ok = 0;
+ 		return 1;
+ 	}
+ 
+-- 
+2.56.1.windows.2
+
