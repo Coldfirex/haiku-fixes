@@ -1011,7 +1011,7 @@ Not fixed on main 1c39f8ddef, Haiku a1f50dbbec, air/OS or R5OS; no RenkuOS PR or
 20 files, one line each: 17 package_infos, text_menu.cpp, libbe_version.rdef, DriveSetup.rdef. About this system needs no change: its Haiku line takes the year from the clock, the RenkuOS line says "2026-present" (#1814).
 No RenkuOS PR or issue for it (checked 2026-12-31). Source file headers are left alone.
 
-## libposix_error_mapper: a program can hang while it starts (found 2026-12-31, cause proven, draft PR 2618)
+## libposix_error_mapper: a program can hang while it starts (found 2026-12-31, cause proven, PR 2618 open for review)
 Owner HP iLO session, branch error-mapper-dlsym-deadlock (Coldfirex fork). Seen as QEMU 8.2.2 hanging at its start on hrev60072+4859, x86_64 (two VM starts; then 1 hang in about
 3,700 starts of `qemu-system-x86_64 -machine none -accel tcg`, no NVMM). Stacks of the hung process:
 - Main thread: in runtime_loader init_dependencies() (holds the loader's recursive lock), QEMU constructor rcu_init_complete()
@@ -1024,11 +1024,11 @@ Proof: a small program with the same pattern hung 3 of 3 with a delay that lines
 pointer without the guard it finished 150 of 150.
 Second way to hang (found in review, reproduced 20 of 20 with main on x86_64, x86 and gcc2, in programs and shared libraries): the constructor waits for the thread itself, or for a mutex it holds, while the first wrapper call of that thread waits in dlsym(). Fix 6ea492eee9: all lookups run before the constructors of the program (priority 100, gcc2: section .ctors.65435), unguarded pointer as fallback; all hang tests pass on the three compilers. It is a static library, so programs
 such as QEMU need a rebuild to get the fix. haiku/haiku has the macro too, last checked by its commit list (no change since
-2026-04-27). GitHub search found no report or PR; A web search of Haiku's bug tracker found nothing. Tested on x86_64 and 32-bit (gcc2 and x86), reviews still to do. Other packages using it: not checked.
+2026-04-27). GitHub search found no report or PR; A web search of Haiku's bug tracker found nothing. Tested on x86_64 and 32-bit (gcc2 and x86), reviews done, CI passed, ready for review since 2026-12-31. PR 2621 has to be merged first. R5OS and air/OS have the same macro. Other packages using it: not checked.
 
-## runtime_loader: crash when a preloaded add-on calls dlsym() in a constructor (CLAIMED 2026-12-31, owner HP iLO session, branch runtime-loader-preload-dlsym)
-LD_PRELOAD_ADDONS add-ons are initialized before the program is loaded, so dlsym(RTLD_DEFAULT) passes gProgramImage == NULL to find_undefined_symbol_global(), which reads image->flags. Found by the review of PR 2618, whose early lookups make every preloaded library that contains the error mapper hit it (reproduced on 32-bit, gcc2 and x86: 5 of 5 crash; 0 of 5 with the old mapper, where the library does not call it in a constructor). Fix: a NULL check, written, not tested yet. PR 2618 stays a draft until this is tested.
-Not fixed on main ecae931f92 or in Haiku; no RenkuOS PR or issue found (checked 2026-12-31). R5OS and air/OS not checked yet. Open PRs 2587 and 2265 touch the loader elsewhere.
+## runtime_loader: crash when a preloaded add-on calls dlsym() in a constructor (PR 2621 open for review, owner HP iLO session, branch runtime-loader-preload-dlsym)
+LD_PRELOAD_ADDONS add-ons are initialized before the program is loaded, so dlsym(RTLD_DEFAULT) passes gProgramImage == NULL to find_undefined_symbol_global(), which reads image->flags. Found by the review of PR 2618, whose early lookups make every preloaded library that contains the error mapper hit it (reproduced on 32-bit, gcc2 and x86: 5 of 5 crash; 0 of 5 with the old mapper, where the library does not call it in a constructor). Fix: a NULL check, 392a081ff5. Tested on x86_64, gcc2 and x86 VMs and on the laptop (stock 5 of 5 crashed, fixed 0 of 5; laptop stress 214,790 starts, none failed); reviews done, CI passed. Has to be merged before PR 2618.
+Not fixed on main ecae931f92 or in Haiku; no RenkuOS PR or issue found (checked 2026-12-31). R5OS and air/OS have the same bug. Open PRs 2587 and 2265 touch the loader elsewhere.
 
 ## UnitTester: exit status and add-ons that fail to load (CLAIMED 2026-12-31, owner Unit Tests session, branch unittester-exit-status)
 BTestShell::Run() (src/tools/cppunit/TestShell.cpp) returns 0 also when tests fail, when no tests are installed and for an unknown test name, so no script can use the result. LoadSuitesFrom() calls the getTestSuite pointer after load_add_on() failed: uninitialised for the first library, the previous library's function after that. By reading, not reproduced yet. haiku/haiku has the same code; air/OS differs elsewhere in the file only; R5OS not checked. Open PR 2203 (idumych) adds an unload_add_on() in the same function, no overlap in lines.
