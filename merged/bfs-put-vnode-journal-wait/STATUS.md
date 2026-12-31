@@ -153,3 +153,6 @@ network. Not known: which change, an older bug, or the disk. Next: the log and t
 ## 2026-12-29: laptop crash was not this change; PR ready for review
 The panic was an old ntfs bug (SMAP violation in ntfs_attr_pwrite() when memory is low), reproduced on the unmodified nightly in a VM. More in IN-PROGRESS.md, branch ntfs-user-buffer-io.
 #2249 (5fbe0f4353) was marked ready and DruSatori asked to look again. 5fbe0f4353 only splits the check for spawn and resume errors compared with 5977ed638d, which ran on the laptop. dupcheck: no duplicate.
+
+## 2026-12-30: #2249 merged as 5abe569346 by KevinAdams05
+One limit stays: other commands still wait for minutes while a huge file is written back to a slow disk; the cause is not known.

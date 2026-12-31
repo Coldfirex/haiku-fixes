@@ -23,7 +23,7 @@ RenkuOS: #899/#900 fixed the same panic for removing folders, nothing for files.
 - Code reviewer: no open findings on bb03b89d71; b5f76c6eb2 only rewords one comment. /code-review high on b5f76c6eb2: no important findings.
 
 ## 2026-12-29: laptop run stopped, no result
-The x86_64 laptop went down about 5 minutes into the ntfs low memory test, with one test kernel that contains #2272, #2383, #2249, #2382, #2351, #2287, and #1853. Cause not known yet. The PR stays a draft until it is (more in bfs-put-vnode-journal-wait/STATUS.md).
+The x86_64 laptop went down about 5 minutes into the ntfs low memory test, with one test kernel that contains #2272, #2383, #2249, #2382, #2351, #2287, and #1853. Cause not known yet. The PR stays a draft until it is (more in merged/bfs-put-vnode-journal-wait/STATUS.md).
 
 ## 2026-12-29: stress run with memory short, x86_64 VM
 Threads write, replace, move, remove, read, and list the same files (evidence/stress.c, stress.sh). In the low memory rounds 0 to 3 MB are free. The builds also had #2272, #2382, #1853, and log lines for tests.

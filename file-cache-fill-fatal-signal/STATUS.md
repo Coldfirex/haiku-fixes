@@ -14,3 +14,8 @@ O_NOCACHE on x86_gcc2h: done 2026-12-29, passed (evidence/nocache-x86_gcc2h-with
 
 Large attributes: done 2026-12-30 on hrev60072+4859 with #2458 on x86_64 and x86_gcc2h, passed (evidence/bfs-attr-*). Signals end the fill in 0.05 to 7.41 s instead of 21 to 123 s. /code-review of head 7b46cec682 (2026-12-29): no problems in the change.
 Review 2026-12-29 (own agent, does not count as an approval): no blockers in the code; its corrections to figures and texts are applied.
+
+## 2026-12-30: review by DruSatori (automated, PASS, one minor note), answered, no code change
+Note: dosfs_create() with O_TRUNC waits for the size lock while it holds the directory lock. Can't happen: file_create_vnode() always
+passes O_EXCL to create(), so an existing file returns B_FILE_EXISTS before the size lock; open(O_CREAT | O_TRUNC) goes through
+dosfs_open(), without the directory lock. By reading, no separate test. Head still 7b46cec682, approval asked for, 2 needed.
