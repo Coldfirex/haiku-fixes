@@ -1079,3 +1079,11 @@ Owner pulse-audit (session "Audit - Pulse"), RenkuOS branch pulse-audit-fixes. S
 Deskbar item also opens the main window; processor picture cut off with 2 CPUs; Deskbar item overwrites newer settings;
 settings window use after free on quit; unset values when settings or CPU data cannot be read.
 Not in scope: window flags (#1770), scaling (#1242, draft, same files).
+
+## Time preferences: clock set wrong by Revert, Feb 29 and the minute hand (user request, 2026-12-31)
+CLAIMED 2026-12-31 by "Audit - Time Preferences", RenkuOS branch time-prefs-clock-fixes (first of three small PRs).
+Reproduced on stock hrev60072+4859, x86_64: Revert after a GMT/local or zone change leaves the clock off by the zone
+offset (or the difference of the two), and Revert of anything resets the clock to launch time + uptime. Also on 32-bit:
+changing the year on Feb 29 sets 1970, dragging the minute hand to just left of 12 adds an hour (23:30 becomes 00:00 of
+the same day). Files: src/preferences/time (BaseView, DateTimeView, TimeWindow, AnalogClock), shared DateTimeEdit.cpp.
+Next, same owner: the Time zone tab (selection jumps back in GMT mode, Revert button, hidden times), then network time.
