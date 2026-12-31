@@ -24,3 +24,4 @@ dosfs_open(), without the directory lock. By reading, no separate test. Head sti
 ea81efd861 = 7b46cec682 plus rw_lock_destroy() of the new lock in the error paths of _dosfs_read_vnode() and dosfs_create(). Own review of the
 two lines: no blockers (does not count as an approval). Retest on hrev60072+4859 with #2625 (and #2056 on x86_64): passed on x86_64 and
 x86_gcc2h, fsck.fat -n of both images clean, see evidence/fat-retest-*. Tests: growrace.c, fatstress.c, memhog.c, run by fz.sh.
+CI of ea81efd861 green on 2026-12-31, approvals asked for (2 needed).
