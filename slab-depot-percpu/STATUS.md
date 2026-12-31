@@ -80,3 +80,6 @@ decay daemon) not taken (separate feature).
   folder of current main (e684a499df) plus this change.
 - Final review (2026-12-30): no code defect. Text fixes: only the count of full magazines limits anything, and what then went back object by
   object were overflowing magazines, not every free; the comment on depot_cpu_store promised more than the layout gives.
+- KDEBUG_LEVEL 1 and 0 (2026-12-30, G6 VM, x86_64): both kernels build. Not booted: with a lower level the locks have another layout, so
+  the kernel would not match the level 2 add-ons.
+- New head 324cf614e5 on main e684a499df (2026-12-30): only the comment and the commit message differ from 4211c809ff.
