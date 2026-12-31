@@ -37,11 +37,10 @@ One commit, no ABI or on-disk change: revert it to go back to the depot reader l
 
 - **Low-memory stress, x86_64 (4 processors, 2 GB) and x86_gcc2h (2 processors, 1.5 GB):** VMs with build hrev60072+4859, its slab folder replaced by the one of this branch (current main plus this change). A mix of stress-ng's poll, pipe, fork, sock, open, dentry and hdd tests with `--verify` ran for 5 minutes with normal memory, then three times for about 10 minutes while another program took all memory down to 0 MB free. No panic, no failed test, and checkfs found no errors.
 - **Without the paranoid checks:** builds with a lower debug level use a different path in `ObjectDepot.cpp`. The same test passed on x86_64 with `PARANOID_KERNEL_MALLOC` and `PARANOID_KERNEL_FREE` set to 0.
-
 - **Real hardware:** the laptop from the speed table, x86_64, booted twice with this change (the version before the comment was corrected, on an older main). No panic, and checkfs found no errors before or after.
 - **Debug levels:** the x86_64 kernel also builds with `HAIKU_KDEBUG_LEVEL` 1 and 0. Those two were only built, not booted.
 
-Not tested: arm64 and riscv64 on a running system.
+Not tested: riscv64, and arm64 beyond the CI boot test.
 
 Assisted-by: Claude Opus 5.6
 

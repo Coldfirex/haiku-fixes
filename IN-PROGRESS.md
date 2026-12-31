@@ -720,7 +720,7 @@ Fixes CLAIMED 2026-12-25 by nvmm-audit (branches in my worktrees, drafts once co
 CLAIMED 2026-12-25 by perf-scaling (4b00da), branch slab-depot-percpu (port of airos-works/haiku ea7797773e,
 jmgasper, 2026-12-24). Includes the depot full/empty count reset found by slab-audit. Touches slab/MemoryManager.cpp/.h
 and ObjectDepot.cpp/.h. Stacks on / rebases onto nvmm-audit's slab-audit F1-F4 (they land first). Status:
-slab-depot-percpu/STATUS. Draft PR #2180 (opened 2026-12-25).
+slab-depot-percpu/STATUS. PR #2180, ready for review since 2026-12-30.
 
 ## FAT: a new file reads back as zeros or another file's data (found 2026-12-25)
 CLAIMED 2026-12-25 by perf-scaling (4b00da), branch fat-dirbuf-test (TEST ONLY so far). stress-ng dentry --verify next to
