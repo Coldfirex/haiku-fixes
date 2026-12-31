@@ -1,6 +1,6 @@
 # fat: fsync deadlocks on a nested read lock of the node
 
-Status: DRAFT PR RenkuOS #2625 (branch fat-fsync-no-nested-read, two commits). Reviews done; last tests running.
+Status: READY, RenkuOS PR #2625 (branch fat-fsync-no-nested-read, 6c4e3a2b6a), waiting for 2 approvals. All tests and reviews done.
 
 ## Found
 2026-12-18 16:17, VM 109 (x86_gcc2, spinning disk), light FAT soak, control build (main 1bc93cc89c + #1615 +
@@ -97,4 +97,5 @@ left). Test: tests/cutsync.c, run by tests/cutrun.sh with `op_sync_mode 2` in th
     free 4 and 1 MB), 5352 files right, also after mounting again; fsck.fat no errors; no panics.
 - Correction: until 16:34 cutrun.sh and syncrun.sh only listed the files after mounting again. cutrun.sh now compares
   the md5 of every file before and after; first used for the x86_gcc2 runs with both commits.
-- Still running: x86_gcc2 with both commits.
+- x86_gcc2, both commits: cutsync 600 s with op sync (160246 calls) and 300 s without (34770), 0 failed; syncrace 600 s
+  with op sync (1838 kills) and without (1843), contents right and md5 the same after mounting again; no panics.

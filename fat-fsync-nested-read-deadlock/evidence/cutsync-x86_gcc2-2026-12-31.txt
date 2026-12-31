@@ -1,0 +1,76 @@
+x86_gcc2 VM, build 4859, op sync volume, FAT driver of main (md5 285298e6): stuck
+settings: op_sync_mode 2
+mount 0
+== cutsync 180 s 21:54:15
+HUNG: cutsync has not ended after 305 s; its last line: 
+cutsync                                 395     wait   10        0       14 
+cutsync                                 397     wait   10        0        8 
+cutsync                                 398     wait   10        0        3 
+cutsync                                 399     wait   10        0        2 
+AT-END
+
+First commit only (md5 0a9b1dd4): fsync() fails
+settings: op_sync_mode 2
+mount 0
+== cutsync 300 s 22:07:59
+cutsync exit 1 after 300 s
+260 s, 58000 fsync calls, 6 failed
+270 s, 60069 fsync calls, 8 failed
+280 s, 61918 fsync calls, 9 failed
+290 s, 63399 fsync calls, 9 failed
+300 s, 65279 fsync calls, 9 failed
+cutsync: 65279 fsync calls, 9 failed, first error: Invalid Argument
+cutsync: BAD
+unmount 0
+mount 0
+total 8
+drwxr-xr-x 1 user root 4096 Dec 31 22:07 .
+drwxr-xr-x 1 user root 4096 Jan  1  1980 ..
+-rw-r--r-- 1 user root    0 Dec 31 22:12 cut
+unmount 0
+AT-END
+
+Both commits (md5 60b32060), op sync:
+settings: op_sync_mode 2
+mount 0
+== cutsync 600 s 22:25:44
+cutsync exit 0 after 600 s
+560 s, 149425 fsync calls, 0 failed
+570 s, 151572 fsync calls, 0 failed
+580 s, 154561 fsync calls, 0 failed
+590 s, 157680 fsync calls, 0 failed
+600 s, 160246 fsync calls, 0 failed
+cutsync: 160246 fsync calls, 0 failed, first error: none
+cutsync: good
+unmount 0
+mount 0
+total 8
+drwxr-xr-x 1 user root 4096 Dec 31 22:25 .
+drwxr-xr-x 1 user root 4096 Jan  1  1980 ..
+-rw-r--r-- 1 user root    0 Dec 31 22:35 cut
+unmount 0
+AT-END
+
+Both commits, no op sync:
+settings: 
+Unregistered file disk device with ID 1.
+mount 0
+== cutsync 300 s 22:36:04
+cutsync exit 0 after 300 s
+260 s, 29695 fsync calls, 0 failed
+270 s, 30794 fsync calls, 0 failed
+280 s, 31965 fsync calls, 0 failed
+290 s, 33236 fsync calls, 0 failed
+300 s, 34770 fsync calls, 0 failed
+cutsync: 34770 fsync calls, 0 failed, first error: none
+cutsync: good
+unmount 0
+mount 0
+total 8
+drwxr-xr-x 1 user root 4096 Dec 31 22:36 .
+drwxr-xr-x 1 user root 4096 Jan  1  1980 ..
+-rw-r--r-- 1 user root    0 Dec 31 22:41 cut
+d41d8cd98f00b204e9800998ecf8427e  cut
+same contents after mounting again: 1 files
+unmount 0
+AT-END

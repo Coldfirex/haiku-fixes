@@ -20,3 +20,62 @@ drwxr-xr-x 1 user root     4096 Jan  1  1980 ..
 -rw-r--r-- 1 user root 50330299 Dec 31 20:28 sync3
 unmount 0
 AT-END
+
+Both commits (FAT driver md5 60b32060), op sync:
+settings: op_sync_mode 2
+mount 0
+== syncrace 600 s 22:42:17
+syncrace exit 0 after 600 s
+600 s, 1838 kills
+syncrace: 1838 kills
+sync0: size 50328675 read 50328675 wrong 0
+sync1: size 50331454 read 50331454 wrong 0
+sync2: size 50330436 read 50330436 wrong 0
+sync3: size 50328478 read 50328478 wrong 0
+syncrace: good
+unmount 0
+mount 0
+total 196610
+drwxr-xr-x 1 user root     4096 Dec 31 22:42 .
+drwxr-xr-x 1 user root     4096 Jan  1  1980 ..
+-rw-r--r-- 1 user root 50328675 Dec 31 22:43 sync0
+-rw-r--r-- 1 user root 50331454 Dec 31 22:49 sync1
+-rw-r--r-- 1 user root 50330436 Dec 31 22:49 sync2
+-rw-r--r-- 1 user root 50328478 Dec 31 22:42 sync3
+47b273bca3b735074c8a18280dbd64cd  sync0
+1d765562d9ce39f09d7cfcd0a65be964  sync1
+7bed8ede603b807af8fa90f2e215e271  sync2
+8094cfcaa4bd0b206a059cdedefb760f  sync3
+same contents after mounting again: 4 files
+unmount 0
+AT-END
+
+Both commits, no op sync:
+settings: 
+Unregistered file disk device with ID 1.
+mount 0
+== syncrace 600 s 22:52:38
+syncrace exit 0 after 600 s
+592 s, 1820 kills
+syncrace: 1843 kills
+sync0: size 50331036 read 50331036 wrong 0
+sync1: size 50331454 read 50331454 wrong 0
+sync2: size 50330436 read 50330436 wrong 0
+sync3: size 50331309 read 50331309 wrong 0
+syncrace: good
+unmount 0
+mount 0
+total 196615
+drwxr-xr-x 1 user root     4096 Dec 31 22:52 .
+drwxr-xr-x 1 user root     4096 Jan  1  1980 ..
+-rw-r--r-- 1 user root 50331036 Dec 31 22:53 sync0
+-rw-r--r-- 1 user root 50331454 Dec 31 22:59 sync1
+-rw-r--r-- 1 user root 50330436 Dec 31 22:59 sync2
+-rw-r--r-- 1 user root 50331309 Dec 31 22:57 sync3
+83aa02f335792cc6a6ed580d2b0fb352  sync0
+4938890caff9f6080baf5cec273cf14c  sync1
+c40567c699ec90fd2e9772f2ca3e5ab5  sync2
+0199fa868d4fb6647354f66baedd29eb  sync3
+same contents after mounting again: 4 files
+unmount 0
+AT-END
