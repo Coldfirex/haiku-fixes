@@ -1072,3 +1072,10 @@ order into large sparse files (BFS + file cache under network load; see ticket 1
 Before coding: check RenkuOS PRs, Haiku, forks for an existing test.
 Checked 2026-12-31: RenkuOS PRs and issues, and the tests on main (3f9a96ad18): no such test. The nearest are
 src/tests/system/network/tcp_parallel_upload_test.c and select_test_big.c. Haiku and the forks not searched yet.
+
+## Pulse: empty CPU bars and audit fixes (user request, 2026-12-31)
+Owner pulse-audit (session "Audit - Pulse"), RenkuOS branch pulse-audit-fixes. Scope: bars stay empty below 5 % load;
+--deskbar does not add the Deskbar item; Deskbar mode leaves the window open and reopens it later; "About" from the
+Deskbar item also opens the main window; processor picture cut off with 2 CPUs; Deskbar item overwrites newer settings;
+settings window use after free on quit; unset values when settings or CPU data cannot be read.
+Not in scope: window flags (#1770), scaling (#1242, draft, same files).
