@@ -1,0 +1,157 @@
+x86_64 VM, build 4859, op sync volume, FAT driver of main (md5 2c6637e4): cutsync runs into the same deadlock
+settings: op_sync_mode 2
+mount 0
+== cutsync 180 s 21:11:19
+HUNG: cutsync has not ended after 305 s; its last line: 
+cutsync                                 424     wait   10        0       13 
+cutsync                                 426     wait   10        0       15 
+cutsync                                 427     wait   10        0       30 
+cutsync                                 428     wait   10        0       28 
+AT-END
+
+Kernel debugger, stacks of its processes:
+
+kdebug> 
+## help threads
+help threads
+debugger command for "threads" and aliases:
+ calling             		Show all threads that have a specific address in their call chain
+ ready               		List all ready threads
+ realtime            		List all realtime threads
+ running             		List all running threads
+ threads             		List all threads
+ waiting             		List all waiting threads (optionally for a specific semaphore)
+kdebug> 
+## bt 424
+bt 424
+stack trace for thread 424 "cutsync"
+    kernel stack: 0xffffffff814d0000 to 0xffffffff814d5000
+      user stack: 0x00007ffd312fa000 to 0x00007ffd352fa000
+frame                       caller             <image>:function + offset
+ 0 ffffffff814d46d0 (+ 144) ffffffff800ab420   <kernel_x86_64> reschedule(int) + 0x690
+ 1 ffffffff814d4700 (+  48) ffffffff80095336   <kernel_x86_64> thread_block + 0xc6
+ 2 ffffffff814d4750 (+  80) ffffffff800a4e88   <kernel_x86_64> rw_lock_wait(rw_lock*, bool, BPrivate::AutoLocker<spinlock, BPrivate::InterruptsSpinLocking>&) + 0x88
+ 3 ffffffff814d4790 (+  64) ffffffff800a57ae   <kernel_x86_64> _rw_lock_read_lock + 0x7e
+ 4 ffffffff814d48b0 (+ 288) ffffffff85d53283   </boot/system/add-ons/kernel/file_systems/fat> dosfs_write_pages(fs_volume*, fs_vnode*, void*, long, iovec const*, unsigned long, unsigned long*) + 0x1f3
+ 5 ffffffff814d48e0 (+  48) ffffffff8012c197   <kernel_x86_64> VnodeIO::IO(long, void*, unsigned long*) + 0x57
+ 6 ffffffff814d4950 (+ 112) ffffffff80113c17   <kernel_x86_64> synchronous_io(IORequest*, DoIO&) + 0x67
+ 7 ffffffff814d49a0 (+  80) ffffffff80128f68   <kernel_x86_64> vfs_vnode_io + 0x78
+ 8 ffffffff814d4b10 (+ 368) ffffffff80129b06   <kernel_x86_64> vfs_write_pages + 0xa6
+ 9 ffffffff814d4b30 (+  32) ffffffff8005fa24   <kernel_x86_64> VMVnodeCache::Write(long, generic_io_vec const*, unsigned long, unsigned int, unsigned long*) + 0x24
+10 ffffffff814d4b60 (+  48) ffffffff8015e6be   <kernel_x86_64> PageWriteTransfer::Schedule(unsigned int) + 0x5e
+11 ffffffff814d4e70 (+ 784) ffffffff8015f176   <kernel_x86_64> vm_page_write_modified_page_range + 0x476
+12 ffffffff814d4e90 (+  32) ffffffff8016b767   <kernel_x86_64> VMCache::WriteModified() + 0x27
+13 ffffffff814d4ef0 (+  96) ffffffff85d534b7   </boot/system/add-ons/kernel/file_systems/fat> _dosfs_fsync(vnode*) + 0x67
+14 ffffffff814d4f20 (+  48) ffffffff8011493f   <kernel_x86_64> common_sync(int, bool, bool) + 0x3f
+15 ffffffff814d4f30 (+  16) ffffffff80174c08   <kernel_x86_64> x86_64_syscall_entry + 0x10a
+user iframe at 0xffffffff814d4f30 (end = 0xffffffff814d4ff8)
+ rax 0x77                  rbx 0x3                   rcx 0x201e9b0afac
+ rdx 0x6b36c4f7            rsi 0x0                   rdi 0x3
+ rbp 0x7ffd352f98f0         r8 0x20                   r9 0x98b58967c0
+ r10 0x0                   r11 0x202                 r12 0xa
+ r13 0x6b36c4f7            r14 0x0                   r15 0x6b36c5ab
+ rip 0x201e9b0afac         rsp 0x7ffd352f98d8     rflags 0x202
+ vector: 0x63, error code: 0x0
+16 00007ffd352f98f0 (+   0) 00000201e9b0afac   </boot/system/lib/libroot.so> _kern_fsync + 0x0c
+17 00007ffd352f9af0 (+ 512) 000001bb057bbbeb   </boot/home/at/cutsync> main + 0xeb
+18 00007ffd352f9b20 (+  48) 000001bb057bbece   </boot/home/at/cutsync> _start + 0x3e
+19 00007ffd352f9b50 (+  48) 000000c41ce15f25   </boot/system/runtime_loader> runtime_loader + 0x115
+20 0000000000000000 (+   0) 00007fffff050258   <commpage> commpage_thread_exit + 0x00
+kdebug> 
+## bt 426
+bt 426
+stack trace for thread 426 "cutsync"
+    kernel stack: 0xffffffff8155c000 to 0xffffffff81561000
+      user stack: 0x00007ffd312fa000 to 0x00007ffd352fa000
+frame                       caller             <image>:function + offset
+ 0 ffffffff81560620 (+ 144) ffffffff800ab420   <kernel_x86_64> reschedule(int) + 0x690
+ 1 ffffffff81560650 (+  48) ffffffff80095336   <kernel_x86_64> thread_block + 0xc6
+ 2 ffffffff815606a0 (+  80) ffffffff800a4e88   <kernel_x86_64> rw_lock_wait(rw_lock*, bool, BPrivate::AutoLocker<spinlock, BPrivate::InterruptsSpinLocking>&) + 0x88
+ 3 ffffffff815606e0 (+  64) ffffffff800a57ae   <kernel_x86_64> _rw_lock_read_lock + 0x7e
+ 4 ffffffff81560800 (+ 288) ffffffff85d53283   </boot/system/add-ons/kernel/file_systems/fat> dosfs_write_pages(fs_volume*, fs_vnode*, void*, long, iovec const*, unsigned long, unsigned long*) + 0x1f3
+ 5 ffffffff81560830 (+  48) ffffffff8012c197   <kernel_x86_64> VnodeIO::IO(long, void*, unsigned long*) + 0x57
+ 6 ffffffff815608a0 (+ 112) ffffffff80113c17   <kernel_x86_64> synchronous_io(IORequest*, DoIO&) + 0x67
+ 7 ffffffff815608f0 (+  80) ffffffff80128f68   <kernel_x86_64> vfs_vnode_io + 0x78
+ 8 ffffffff81560a60 (+ 368) ffffffff80129b06   <kernel_x86_64> vfs_write_pages + 0xa6
+ 9 ffffffff81560a80 (+  32) ffffffff8005fa24   <kernel_x86_64> VMVnodeCache::Write(long, generic_io_vec const*, unsigned long, unsigned int, unsigned long*) + 0x24
+10 ffffffff81560ab0 (+  48) ffffffff8015e6be   <kernel_x86_64> PageWriteTransfer::Schedule(unsigned int) + 0x5e
+11 ffffffff81560dc0 (+ 784) ffffffff8015f176   <kernel_x86_64> vm_page_write_modified_page_range + 0x476
+12 ffffffff81560de0 (+  32) ffffffff8016b767   <kernel_x86_64> VMCache::WriteModified() + 0x27
+13 ffffffff81560e40 (+  96) ffffffff85d534b7   </boot/system/add-ons/kernel/file_systems/fat> _dosfs_fsync(vnode*) + 0x67
+14 ffffffff81560ec0 (+ 128) ffffffff85d54d90   </boot/system/add-ons/kernel/file_systems/fat> dosfs_write(fs_volume*, fs_vnode*, void*, long, void const*, unsigned long*) + 0x3d0
+15 ffffffff81560f20 (+  96) ffffffff80105f76   <kernel_x86_64> common_user_io(int, long, void*, unsigned long, bool) + 0x146
+16 ffffffff81560f30 (+  16) ffffffff80174c08   <kernel_x86_64> x86_64_syscall_entry + 0x10a
+user iframe at 0xffffffff81560f30 (end = 0xffffffff81560ff8)
+ rax 0x97                  rbx 0x3                   rcx 0x201e9b0b1ac
+ rdx 0x1bb057bd3c0         rsi 0x0                   rdi 0x3
+ rbp 0x7ffd352f98f0         r8 0x1bb057bd3c0          r9 0x98b58967c0
+ r10 0x100000              r11 0x246                 r12 0x0
+ r13 0x0                   r14 0x0                   r15 0x0
+ rip 0x201e9b0b1ac         rsp 0x7ffd352f98d8     rflags 0x246
+ vector: 0x63, error code: 0x0
+17 00007ffd352f98f0 (+   0) 00000201e9b0b1ac   </boot/system/lib/libroot.so> _kern_write + 0x0c
+18 00007ffd352f9af0 (+ 512) 000001bb057bbc85   </boot/home/at/cutsync> main + 0x185
+19 00007ffd352f9b20 (+  48) 000001bb057bbece   </boot/home/at/cutsync> _start + 0x3e
+20 00007ffd352f9b50 (+  48) 000000c41ce15f25   </boot/system/runtime_loader> runtime_loader + 0x115
+21 0000000000000000 (+   0) 00007fffff050258   <commpage> commpage_thread_exit + 0x00
+kdebug> 
+## bt 427
+bt 427
+stack trace for thread 427 "cutsync"
+    kernel stack: 0xffffffff814da000 to 0xffffffff814df000
+      user stack: 0x00007ffd312fa000 to 0x00007ffd352fa000
+frame                       caller             <image>:function + offset
+ 0 ffffffff814decd0 (+ 144) ffffffff800ab420   <kernel_x86_64> reschedule(int) + 0x690
+ 1 ffffffff814ded00 (+  48) ffffffff80095336   <kernel_x86_64> thread_block + 0xc6
+ 2 ffffffff814ded50 (+  80) ffffffff800a4e88   <kernel_x86_64> rw_lock_wait(rw_lock*, bool, BPrivate::AutoLocker<spinlock, BPrivate::InterruptsSpinLocking>&) + 0x88
+ 3 ffffffff814deda0 (+  80) ffffffff800a5c59   <kernel_x86_64> rw_lock_write_lock + 0x89
+ 4 ffffffff814dee30 (+ 144) ffffffff85d562a2   </boot/system/add-ons/kernel/file_systems/fat> dosfs_wstat(fs_volume*, fs_vnode*, stat const*, unsigned int) + 0x42
+ 5 ffffffff814def20 (+ 240) ffffffff80127c41   <kernel_x86_64> _user_write_stat + 0x1b1
+ 6 ffffffff814def30 (+  16) ffffffff80174c08   <kernel_x86_64> x86_64_syscall_entry + 0x10a
+user iframe at 0xffffffff814def30 (end = 0xffffffff814deff8)
+ rax 0x9d                  rbx 0x3                   rcx 0x201e9b0b20c
+ rdx 0x0                   rsi 0x0                   rdi 0x3
+ rbp 0x7ffd352f98f0         r8 0x80                   r9 0x8
+ r10 0x7ffd352f9860        r11 0x246                 r12 0x1
+ r13 0x1                   r14 0x0                   r15 0x0
+ rip 0x201e9b0b20c         rsp 0x7ffd352f9858     rflags 0x246
+ vector: 0x63, error code: 0x0
+ 7 00007ffd352f98f0 (+   0) 00000201e9b0b20c   </boot/system/lib/libroot.so> _kern_write_stat + 0x0c
+ 8 00007ffd352f9af0 (+ 512) 000001bb057bbca3   </boot/home/at/cutsync> main + 0x1a3
+ 9 00007ffd352f9b20 (+  48) 000001bb057bbece   </boot/home/at/cutsync> _start + 0x3e
+10 00007ffd352f9b50 (+  48) 000000c41ce15f25   </boot/system/runtime_loader> runtime_loader + 0x115
+11 0000000000000000 (+   0) 00007fffff050258   <commpage> commpage_thread_exit + 0x00
+kdebug> 
+## bt 428
+bt 428
+stack trace for thread 428 "cutsync"
+    kernel stack: 0xffffffff8188f000 to 0xffffffff81894000
+      user stack: 0x00007ffd312fa000 to 0x00007ffd352fa000
+frame                       caller             <image>:function + offset
+ 0 ffffffff81893dd0 (+ 144) ffffffff800ab420   <kernel_x86_64> reschedule(int) + 0x690
+ 1 ffffffff81893e00 (+  48) ffffffff80095336   <kernel_x86_64> thread_block + 0xc6
+ 2 ffffffff81893e50 (+  80) ffffffff800a4e88   <kernel_x86_64> rw_lock_wait(rw_lock*, bool, BPrivate::AutoLocker<spinlock, BPrivate::InterruptsSpinLocking>&) + 0x88
+ 3 ffffffff81893e90 (+  64) ffffffff800a57ae   <kernel_x86_64> _rw_lock_read_lock + 0x7e
+ 4 ffffffff81893ef0 (+  96) ffffffff85d53651   </boot/system/add-ons/kernel/file_systems/fat> _dosfs_fsync(vnode*) + 0x201
+ 5 ffffffff81893f20 (+  48) ffffffff8011493f   <kernel_x86_64> common_sync(int, bool, bool) + 0x3f
+ 6 ffffffff81893f30 (+  16) ffffffff80174c08   <kernel_x86_64> x86_64_syscall_entry + 0x10a
+user iframe at 0xffffffff81893f30 (end = 0xffffffff81893ff8)
+ rax 0x77                  rbx 0x3                   rcx 0x201e9b0afac
+ rdx 0x100000              rsi 0x0                   rdi 0x3
+ rbp 0x7ffd352f98f0         r8 0x1bb057bd3c0          r9 0x98b58967c0
+ r10 0x0                   r11 0x202                 r12 0x2
+ r13 0x2                   r14 0x0                   r15 0x0
+ rip 0x201e9b0afac         rsp 0x7ffd352f98d8     rflags 0x202
+ vector: 0x63, error code: 0x0
+ 7 00007ffd352f98f0 (+   0) 00000201e9b0afac   </boot/system/lib/libroot.so> _kern_fsync + 0x0c
+ 8 00007ffd352f9af0 (+ 512) 000001bb057bbc94   </boot/home/at/cutsync> main + 0x194
+ 9 00007ffd352f9b20 (+  48) 000001bb057bbece   </boot/home/at/cutsync> _start + 0x3e
+10 00007ffd352f9b50 (+  48) 000000c41ce15f25   </boot/system/runtime_loader> runtime_loader + 0x115
+11 0000000000000000 (+   0) 00007fffff050258   <commpage> commpage_thread_exit + 0x00
+kdebug> 
+## co
+co
+
+## co
+IPv4::getsockopt(): get unknown option: 1
+

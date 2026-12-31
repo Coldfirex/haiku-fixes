@@ -1,0 +1,54 @@
+From 6c4e3a2b6a9a6080356a3bd50395cd0d5dbc1a04 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Thu, 31 Dec 2026 14:43:53 -0600
+Subject: [PATCH] fat: report pages behind the end of a cut file as a short
+ write
+
+dosfs_write_pages() read-locks the node for each call, so a file can be
+cut after the page writer or file_cache_sync() took its pages.
+file_map_translate() then returns no file vecs, and
+write_file_io_vec_pages() turned that into B_BAD_VALUE. On a volume
+mounted with op sync, where all pages are written this way, fsync()
+failed with that error although nothing was wrong with the disk.
+
+The previous commit no longer holds the node lock during
+file_cache_sync(), which makes this easier to hit.
+
+Return the bytes written so far instead. The page writer already treats
+a short write as a file that was cut, and do_iterative_fd_io() does the
+same for volumes without op sync.
+
+vn_fsync_buf() also writes this way, on every volume, and keeps the
+error: VMCache::FlushAndRemoveAllPages() repeats until no page is left
+and would not stop on a short write.
+
+Assisted-by: Claude Opus 5.6
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../kernel/file_systems/fat/kernel_interface.cpp       | 10 ++++++++++
+ 1 file changed, 10 insertions(+)
+
+diff --git a/src/add-ons/kernel/file_systems/fat/kernel_interface.cpp b/src/add-ons/kernel/file_systems/fat/kernel_interface.cpp
+index 1c1a01bbd5..16bf6fd4d9 100644
+--- a/src/add-ons/kernel/file_systems/fat/kernel_interface.cpp
++++ b/src/add-ons/kernel/file_systems/fat/kernel_interface.cpp
+@@ -1059,6 +1059,16 @@ dosfs_write_pages(fs_volume* volume, fs_vnode* vnode, void* cookie, off_t pos, c
+ 
+ 		bufferOverflow = status == B_BUFFER_OVERFLOW;
+ 
++		if (fileVecCount == 0 && !bsdNode->v_sync) {
++			// The file was cut after the caller took its pages. That is a
++			// short write, not an error, as in do_iterative_fd_io(). But
++			// vn_fsync_buf() (v_sync) needs the error: it retries until no
++			// page is left.
++			*_numBytes -= bytesLeft;
++			status = B_OK;
++			break;
++		}
++
+ 		status = write_file_io_vec_pages(fatVolume->pm_dev->si_fd, fileVecs, fileVecCount, vecs,
+ 			count, &vecIndex, &vecOffset, &bytes);
+ 		if (status != B_OK || !bufferOverflow)
+-- 
+2.56.1.windows.2
+

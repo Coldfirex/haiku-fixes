@@ -1,0 +1,41 @@
+x86_64 VM, build 4859, op sync volume, first commit only (FAT driver md5 7875e956): fsync() fails
+settings: op_sync_mode 2
+mount 0
+== cutsync 300 s 21:24:16
+cutsync exit 1 after 300 s
+260 s, 45780 fsync calls, 6 failed
+270 s, 47288 fsync calls, 7 failed
+280 s, 49051 fsync calls, 7 failed
+290 s, 50608 fsync calls, 7 failed
+300 s, 52398 fsync calls, 7 failed
+cutsync: 52398 fsync calls, 7 failed, first error: Invalid Argument
+cutsync: BAD
+unmount 0
+mount 0
+total 8
+drwxr-xr-x 1 user root 4096 Dec 31 21:24 .
+drwxr-xr-x 1 user root 4096 Jan  1  1980 ..
+-rw-r--r-- 1 user root    0 Dec 31 21:29 cut
+unmount 0
+AT-END
+
+Both commits (FAT driver md5 70d3fc13):
+settings: op_sync_mode 2
+mount 0
+== cutsync 600 s 21:38:35
+cutsync exit 0 after 600 s
+560 s, 88702 fsync calls, 0 failed
+570 s, 90749 fsync calls, 0 failed
+580 s, 92516 fsync calls, 0 failed
+590 s, 94481 fsync calls, 0 failed
+600 s, 96311 fsync calls, 0 failed
+cutsync: 96311 fsync calls, 0 failed, first error: none
+cutsync: good
+unmount 0
+mount 0
+total 8
+drwxr-xr-x 1 user root 4096 Dec 31 21:38 .
+drwxr-xr-x 1 user root 4096 Jan  1  1980 ..
+-rw-r--r-- 1 user root    0 Dec 31 21:48 cut
+unmount 0
+AT-END

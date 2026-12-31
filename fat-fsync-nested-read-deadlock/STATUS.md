@@ -1,6 +1,6 @@
 # fat: fsync deadlocks on a nested read lock of the node
 
-Status: DRAFT PR RenkuOS #2625 (branch fat-fsync-no-nested-read). Open: syncrace on 32-bit, laptop run, /code-review.
+Status: DRAFT PR RenkuOS #2625 (branch fat-fsync-no-nested-read, two commits). Reviews done; last tests running.
 
 ## Found
 2026-12-18 16:17, VM 109 (x86_gcc2, spinning disk), light FAT soak, control build (main 1bc93cc89c + #1615 +
@@ -74,3 +74,20 @@ must hang with the lock state above, main + fix must finish 900 s, #2434 + fix m
   file_cache_sync() -> dosfs_io() waits for a read lock, 382 dosfs_write() waits for the write lock.
 - x86_64 with only the fix: 900 s, 2731 kills, contents right, readable after mounting again.
 - x86_gcc2 with only the fix: growrace 900 s, 1048 kills, good. syncrace on main and with the fix: running.
+
+## Second commit, 2026-12-31 (6c4e3a2b6a)
+On a volume mounted with op sync, fsync() could fail with B_BAD_VALUE when another program cut the file at that
+moment. dosfs_write_pages() now reports a short write; vn_fsync_buf() still gets the error (it repeats until no page is
+left). Test: tests/cutsync.c, run by tests/cutrun.sh with `op_sync_mode 2` in the driver's settings file.
+- Reviews (renkuos-code-reviewer, opus): first version could have made vn_fsync_buf() repeat for ever; corrected,
+  re-reviewed, no blockers. /code-review high on both commits: no important findings.
+- The vn_fsync_buf() case was checked by reading only.
+- Results so far:
+  - syncrace, x86_gcc2: main stuck after 1 s (stacks in evidence); first commit 900 s, 2763 kills, contents right.
+  - cutsync, op sync, x86_64: main stuck in the deadlock; first commit 300 s, 52398 fsync() calls, 7 failed (Invalid
+    Argument); both commits 600 s, 96311 calls, 0 failed.
+  - syncrace, laptop (x86_64, NVMe), both commits + #2056: 900 s, 2927 kills, contents right.
+- Test script mistake: mkfs leaves an image file registered as a disk. A new image file of the same name is then not
+  the one that gets used, and the mount fails ("Invalid Argument"). cutrun.sh now unregisters it first
+  (`diskimage unregister`). Not related to this fix.
+- Still running: cutsync without op sync, syncrace with both commits, 32-bit, laptop cutsync and low memory.

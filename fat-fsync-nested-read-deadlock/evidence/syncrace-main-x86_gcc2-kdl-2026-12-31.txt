@@ -1,0 +1,207 @@
+x86_gcc2 VM, build 4859, FAT driver of main (md5 285298e6): syncrace stuck after 1 s
+mount 0
+== syncrace 300 s 20:01:57
+HUNG: syncrace has not ended after 425 s; its last line: 1 s, 1 kills
+syncrace                                428     wait   10        0       20 
+syncrace                                430     wait   10        0       28 
+syncrace                                431     wait   10        0      255 
+syncrace                                433     wait   10        0       77 
+syncrace                                434     wait   10        0      183 
+syncrace                                436     wait   10        0       88 
+syncrace                                437     wait   10        0        0 
+AT-END
+
+Kernel debugger, stacks of its processes:
+
+kdebug> 
+## bt 428
+bt 428
+stack trace for thread 428 "syncrace"
+    kernel stack: 0x81149000 to 0x8114d000
+      user stack: 0x71afc000 to 0x75afc000
+frame               caller     <image>:function + offset
+ 0 8114ce4c (+  64) 8008d5a6   <kernel_x86> thread_block + 0xf6
+ 1 8114ce8c (+  64) 8005958d   <kernel_x86> ConditionVariableEntry<0x8114ced8>::Wait(uint32: 0x1 (1), int64: 0) + 0xcd
+ 2 8114cf4c (+ 192) 8008559b   <kernel_x86> _user_wait_for_child + 0x66b
+ 3 8114cfa8 (+  92) 8016c135   <kernel_x86> handle_syscall + 0xd2
+user iframe at 0x8114cfa8 (end = 0x8114d000)
+ eax 0x2d          ebx 0x116dbb4      ecx 0x75afb87c  edx 0x7ab4d114
+ esi 0x75afbb58    edi 0x0            ebp 0x75afb8c8  esp 0x8114cfdc
+ eip 0x7ab4d114 eflags 0x202     user esp 0x75afb87c
+ vector: 0x63, error code: 0x0
+ 4 75afb8c8 (+   0) 7ab4d114   <commpage> commpage_syscall + 0x04
+ 5 75afb8f8 (+  48) 0113d21a   </boot/system/lib/libroot.so> waitpid + 0x26
+ 6 75afbb98 (+ 672) 01f5de6c   </boot/home/at/syncrace> main + 0x1c0
+ 7 75afbbc8 (+  48) 01f5dae7   </boot/home/at/syncrace> _start + 0x5b
+ 8 75afbc08 (+  64) 021164dc   </boot/system/runtime_loader> runtime_loader + 0x134
+ 9 00000000 (+   0) 7ab4d258   <commpage> commpage_thread_exit + 0x00
+kdebug> 
+## bt 430
+bt 430
+stack trace for thread 430 "syncrace"
+    kernel stack: 0x816d1000 to 0x816d5000
+      user stack: 0x71afc000 to 0x75afc000
+frame               caller     <image>:function + offset
+ 0 816d4d9c (+  64) 8008d5a6   <kernel_x86> thread_block + 0xf6
+ 1 816d4dcc (+  48) 8009d528   <kernel_x86> rw_lock_wait(rw_lock*: 0x801d344c, true, BPrivate::AutoLocker<spinlock, BPrivate::InterruptsSpinLocking>&: 0x801d344c) + 0x78
+ 2 816d4e0c (+  64) 8009e1b1   <kernel_x86> rw_lock_write_lock + 0x81
+ 3 816d4e5c (+  80) 8118dc56   </boot/system/add-ons/kernel/file_systems/fat> _dosfs_undo_grow(vnode*: 0x108f5dd, int64: -9143906775282483200, int64: 74579725554176316) + 0x46
+ 4 816d4ebc (+  96) 8118ed44   </boot/system/add-ons/kernel/file_systems/fat> dosfs_write(fs_volume*: 0xdfb00e70, fs_vnode*: 0x82d2c060, void*: 0xdf4eaec0, int64: 17364444, void const*: 0x1f5f440, unsigned long*: 0x816d4f58) + 0x204
+ 5 816d4efc (+  64) 801097dd   <kernel_x86> file_write(file_descriptor*: 0xdf4c5898, int64: 17364444, void const*: 0x1f5f440, unsigned long*: 0x816d4f58) + 0x5d
+ 6 816d4f4c (+  80) 800fcfdd   <kernel_x86> common_user_io(int32: 32896064, int64: 4294967296, void*: 0x1f5f440, uint32: 0x1 (1), false) + 0x12d
+ 7 816d4fa8 (+  92) 8016c135   <kernel_x86> handle_syscall + 0xd2
+user iframe at 0x816d4fa8 (end = 0x816d5000)
+ eax 0x97          ebx 0x116dbb4      ecx 0x75afb6cc  edx 0x7ab4d114
+ esi 0x1f5f440     edi 0x3            ebp 0x75afb708  esp 0x816d4fdc
+ eip 0x7ab4d114 eflags 0x202     user esp 0x75afb6cc
+ vector: 0x63, error code: 0x0
+ 8 75afb708 (+   0) 7ab4d114   <commpage> commpage_syscall + 0x04
+ 9 75afb8f8 (+ 496) 01f5dc86   </boot/home/at/syncrace> _start (nearest) + 0x1fa
+10 75afbb98 (+ 672) 01f5ddc5   </boot/home/at/syncrace> main + 0x119
+11 75afbbc8 (+  48) 01f5dae7   </boot/home/at/syncrace> _start + 0x5b
+12 75afbc08 (+  64) 021164dc   </boot/system/runtime_loader> runtime_loader + 0x134
+13 00000000 (+   0) 7ab4d258   <commpage> commpage_thread_exit + 0x00
+kdebug> 
+## bt 431
+bt 431
+stack trace for thread 431 "syncrace"
+    kernel stack: 0x8187b000 to 0x8187f000
+      user stack: 0x71afc000 to 0x75afc000
+frame               caller     <image>:function + offset
+ 0 8187e94c (+  64) 8008d5a6   <kernel_x86> thread_block + 0xf6
+ 1 8187e97c (+  48) 8009d528   <kernel_x86> rw_lock_wait(rw_lock*: 0x8187ea50, false, BPrivate::AutoLocker<spinlock, BPrivate::InterruptsSpinLocking>&: 0x8187e9fc) + 0x78
+ 2 8187e9ac (+  48) 8009dd43   <kernel_x86> _rw_lock_read_lock + 0x73
+ 3 8187e9ec (+  64) 8118c2f4   </boot/system/add-ons/kernel/file_systems/fat> dosfs_io(fs_volume*: 0xdfb00e70, fs_vnode*: 0x82d2c060, void*: NULL, IORequest*: 0x8187ea50) + 0x114
+ 4 8187ea2c (+  64) 8011ed38   <kernel_x86> vfs_vnode_io + 0x28
+ 5 8187eb1c (+ 240) 8011fa1f   <kernel_x86> vfs_write_pages + 0x7f
+ 6 8187eb4c (+  48) 8005839f   <kernel_x86> VMVnodeCache<0xdfa39ee8>::Write(int64: 311296, generic_io_vec const*: 0x8187ec54, uint32: 0x1 (1), uint32: 0x1 (1), unsigned long long*: 0x8187eb8c) + 0x2f
+ 7 8187ebac (+  96) 80152eb7   <kernel_x86> PageWriteTransfer<0x8187ec30>::Schedule(uint32: 0x0 (0)) + 0x97
+ 8 8187ee6c (+ 704) 80154d6e   <kernel_x86> vm_page_write_modified_page_range + 0x32e
+ 9 8187ee8c (+  32) 80155256   <kernel_x86> vm_page_write_modified_pages + 0x26
+10 8187eebc (+  48) 801614a6   <kernel_x86> VMCache<0xdfa39ee8>::WriteModified() + 0x26
+11 8187ef0c (+  80) 8118d3cb   </boot/system/add-ons/kernel/file_systems/fat> _dosfs_fsync(vnode*: 0xdfb00e70) + 0x6b
+12 8187ef4c (+  64) 8010b8cd   <kernel_x86> common_sync(int32: 3, false, false) + 0x3d
+13 8187efa8 (+  92) 8016c135   <kernel_x86> handle_syscall + 0xd2
+user iframe at 0x8187efa8 (end = 0x8187f000)
+ eax 0x77          ebx 0x116dbb4      ecx 0x75afb6ec  edx 0x7ab4d114
+ esi 0x3           edi 0xfa17         ebp 0x75afb718  esp 0x8187efdc
+ eip 0x7ab4d114 eflags 0x202     user esp 0x75afb6ec
+ vector: 0x63, error code: 0x0
+14 75afb718 (+   0) 7ab4d114   <commpage> commpage_syscall + 0x04
+15 75afb8f8 (+ 480) 01f5dc95   </boot/home/at/syncrace> _start (nearest) + 0x209
+16 75afbb98 (+ 672) 01f5ddc5   </boot/home/at/syncrace> main + 0x119
+17 75afbbc8 (+  48) 01f5dae7   </boot/home/at/syncrace> _start + 0x5b
+18 75afbc08 (+  64) 021164dc   </boot/system/runtime_loader> runtime_loader + 0x134
+19 00000000 (+   0) 7ab4d258   <commpage> commpage_thread_exit + 0x00
+kdebug> 
+## bt 433
+bt 433
+stack trace for thread 433 "syncrace"
+    kernel stack: 0x8115d000 to 0x81161000
+      user stack: 0x71afc000 to 0x75afc000
+frame               caller     <image>:function + offset
+ 0 81160c6c (+  64) 8008d5a6   <kernel_x86> thread_block + 0xf6
+ 1 81160cac (+  64) 8005958d   <kernel_x86> ConditionVariableEntry<0x81160cf0>::Wait(uint32: 0x1 (1), int64: 0) + 0xcd
+ 2 81160d1c (+ 112) 801549b6   <kernel_x86> ModifiedPageQueue<0xdfa63d00>::WaitIfOverQuota(int64: 31, int64: 0, uint32: 0x1 (1)) + 0xd6
+ 3 81160ddc (+ 192) 80055a62   <kernel_x86> do_cache_io(void*: 0x1b2a7fb, void*: NULL, int64: -9145105122664778688, uint32: 0x1 (1), unsigned long*: NULL, false) + 0x9d2
+ 4 81160e4c (+ 112) 80055d0e   <kernel_x86> cache_io(void*: 0x1b2a7fb, void*: NULL, int64: -9145105122664778688, uint32: 0x1 (1), unsigned long*: 0x81160f58, true) + 0x5e
+ 5 81160ebc (+ 112) 8118edc5   </boot/system/add-ons/kernel/file_systems/fat> dosfs_write(fs_volume*: 0xdfb00e70, fs_vnode*: 0x82d2d848, void*: 0xdfb7e380, int64: 28485627, void const*: 0x1f5f440, unsigned long*: 0x81160f58) + 0x285
+ 6 81160efc (+  64) 801097dd   <kernel_x86> file_write(file_descriptor*: 0xdf4c5518, int64: 28485627, void const*: 0x1f5f440, unsigned long*: 0x81160f58) + 0x5d
+ 7 81160f4c (+  80) 800fcfdd   <kernel_x86> common_user_io(int32: 32896064, int64: 4295159364, void*: 0x1f5f440, uint32: 0x2ee44 (192068), true) + 0x12d
+ 8 81160fa8 (+  92) 8016c135   <kernel_x86> handle_syscall + 0xd2
+user iframe at 0x81160fa8 (end = 0x81161000)
+ eax 0x97          ebx 0x116dbb4      ecx 0x75afb6cc  edx 0x7ab4d114
+ esi 0x1f5f440     edi 0x3            ebp 0x75afb708  esp 0x81160fdc
+ eip 0x7ab4d114 eflags 0x202     user esp 0x75afb6cc
+ vector: 0x63, error code: 0x0
+ 9 75afb708 (+   0) 7ab4d114   <commpage> commpage_syscall + 0x04
+10 75afb8f8 (+ 496) 01f5dc86   </boot/home/at/syncrace> _start (nearest) + 0x1fa
+11 75afbb98 (+ 672) 01f5ddc5   </boot/home/at/syncrace> main + 0x119
+12 75afbbc8 (+  48) 01f5dae7   </boot/home/at/syncrace> _start + 0x5b
+13 75afbc08 (+  64) 021164dc   </boot/system/runtime_loader> runtime_loader + 0x134
+14 00000000 (+   0) 7ab4d258   <commpage> commpage_thread_exit + 0x00
+kdebug> 
+## bt 434
+bt 434
+stack trace for thread 434 "syncrace"
+    kernel stack: 0x816f1000 to 0x816f5000
+      user stack: 0x71afc000 to 0x75afc000
+frame               caller     <image>:function + offset
+ 0 816f4dec (+  64) 8008d5a6   <kernel_x86> thread_block + 0xf6
+ 1 816f4e1c (+  48) 8009d528   <kernel_x86> rw_lock_wait(rw_lock*: 0x5d9f, true, BPrivate::AutoLocker<spinlock, BPrivate::InterruptsSpinLocking>&: 0x816f4e4c) + 0x78
+ 2 816f4e5c (+  64) 8009e1b1   <kernel_x86> rw_lock_write_lock + 0x81
+ 3 816f4ebc (+  96) 8118eba3   </boot/system/add-ons/kernel/file_systems/fat> dosfs_write(fs_volume*: 0xdfb00e70, fs_vnode*: 0x82d2c060, void*: 0xdf4a17c8, int64: 47461710, void const*: 0x1f5f440, unsigned long*: 0x816f4f58) + 0x63
+ 4 816f4efc (+  64) 801097dd   <kernel_x86> file_write(file_descriptor*: 0xdf2fb9a8, int64: 47461710, void const*: 0x1f5f440, unsigned long*: 0x816f4f58) + 0x5d
+ 5 816f4f4c (+  80) 800fcfdd   <kernel_x86> common_user_io(int32: 32896064, int64: 4295224394, void*: 0x1f5f440, uint32: 0x3ec4a (257098), false) + 0x12d
+ 6 816f4fa8 (+  92) 8016c135   <kernel_x86> handle_syscall + 0xd2
+user iframe at 0x816f4fa8 (end = 0x816f5000)
+ eax 0x97          ebx 0x116dbb4      ecx 0x75afb6cc  edx 0x7ab4d114
+ esi 0x1f5f440     edi 0x3            ebp 0x75afb708  esp 0x816f4fdc
+ eip 0x7ab4d114 eflags 0x202     user esp 0x75afb6cc
+ vector: 0x63, error code: 0x0
+ 7 75afb708 (+   0) 7ab4d114   <commpage> commpage_syscall + 0x04
+ 8 75afb8f8 (+ 496) 01f5dc86   </boot/home/at/syncrace> _start (nearest) + 0x1fa
+ 9 75afbb98 (+ 672) 01f5ddc5   </boot/home/at/syncrace> main + 0x119
+10 75afbbc8 (+  48) 01f5dae7   </boot/home/at/syncrace> _start + 0x5b
+11 75afbc08 (+  64) 021164dc   </boot/system/runtime_loader> runtime_loader + 0x134
+12 00000000 (+   0) 7ab4d258   <commpage> commpage_thread_exit + 0x00
+kdebug> 
+## bt 436
+bt 436
+stack trace for thread 436 "syncrace"
+    kernel stack: 0x81741000 to 0x81745000
+      user stack: 0x71afc000 to 0x75afc000
+frame               caller     <image>:function + offset
+ 0 81744c6c (+  64) 8008d5a6   <kernel_x86> thread_block + 0xf6
+ 1 81744cac (+  64) 8005958d   <kernel_x86> ConditionVariableEntry<0x81744cf0>::Wait(uint32: 0x1 (1), int64: 0) + 0xcd
+ 2 81744d1c (+ 112) 801549b6   <kernel_x86> ModifiedPageQueue<0xdfa63d00>::WaitIfOverQuota(int64: 29, int64: 0, uint32: 0x1 (1)) + 0xd6
+ 3 81744ddc (+ 192) 80055a62   <kernel_x86> do_cache_io(void*: 0x25e3589, void*: NULL, int64: -9118576106109799360, uint32: 0x1 (1), unsigned long*: NULL, false) + 0x9d2
+ 4 81744e4c (+ 112) 80055d0e   <kernel_x86> cache_io(void*: 0x25e3589, void*: NULL, int64: -9118576106109799360, uint32: 0x1 (1), unsigned long*: 0x81744f58, true) + 0x5e
+ 5 81744ebc (+ 112) 8118edc5   </boot/system/add-ons/kernel/file_systems/fat> dosfs_write(fs_volume*: 0xdfb00e70, fs_vnode*: 0xdfa72de8, void*: 0xdfb7e290, int64: 39728521, void const*: 0x1f5f440, unsigned long*: 0x81744f58) + 0x285
+ 6 81744efc (+  64) 801097dd   <kernel_x86> file_write(file_descriptor*: 0xdf2fba18, int64: 39728521, void const*: 0x1f5f440, unsigned long*: 0x81744f58) + 0x5d
+ 7 81744f4c (+  80) 800fcfdd   <kernel_x86> common_user_io(int32: 32896064, int64: 4295089288, void*: 0x1f5f440, uint32: 0x1dc88 (121992), false) + 0x12d
+ 8 81744fa8 (+  92) 8016c135   <kernel_x86> handle_syscall + 0xd2
+user iframe at 0x81744fa8 (end = 0x81745000)
+ eax 0x97          ebx 0x116dbb4      ecx 0x75afb6cc  edx 0x7ab4d114
+ esi 0x1f5f440     edi 0x3            ebp 0x75afb708  esp 0x81744fdc
+ eip 0x7ab4d114 eflags 0x202     user esp 0x75afb6cc
+ vector: 0x63, error code: 0x0
+ 9 75afb708 (+   0) 7ab4d114   <commpage> commpage_syscall + 0x04
+10 75afb8f8 (+ 496) 01f5dc86   </boot/home/at/syncrace> _start (nearest) + 0x1fa
+11 75afbb98 (+ 672) 01f5def8   </boot/home/at/syncrace> main + 0x24c
+12 75afbbc8 (+  48) 01f5dae7   </boot/home/at/syncrace> _start + 0x5b
+13 75afbc08 (+  64) 021164dc   </boot/system/runtime_loader> runtime_loader + 0x134
+14 00000000 (+   0) 7ab4d258   <commpage> commpage_thread_exit + 0x00
+kdebug> 
+## bt 437
+bt 437
+stack trace for thread 437 "syncrace"
+    kernel stack: 0x818a0000 to 0x818a4000
+      user stack: 0x71afc000 to 0x75afc000
+frame               caller     <image>:function + offset
+ 0 818a3b2c (+  64) 8008d5a6   <kernel_x86> thread_block + 0xf6
+ 1 818a3b5c (+  48) 8009d528   <kernel_x86> rw_lock_wait(rw_lock*: 0xdfa21410, false, BPrivate::AutoLocker<spinlock, BPrivate::InterruptsSpinLocking>&: 0x818a3b9c) + 0x78
+ 2 818a3b8c (+  48) 8009dd43   <kernel_x86> _rw_lock_read_lock + 0x73
+ 3 818a3bec (+  96) 811923cc   </boot/system/add-ons/kernel/file_systems/fat> dosfs_open(fs_volume*: 0xdfb00e70, fs_vnode*: 0x82d2c060, int32: 2, void**: 0x818a3c20) + 0x39c
+ 4 818a3c3c (+  80) 8010d2dd   <kernel_x86> open_vnode[clone .part.0] (vnode*: NULL, int32: -2121647008, false) + 0x2d
+ 5 818a3dac (+ 368) 8011317b   <kernel_x86> file_create_vnode(vnode*: 0x1a4, char const*: 0x0 "<NULL>", int32: 2, int32: 2, true) + 0x56b
+ 6 818a3efc (+ 336) 80116370   <kernel_x86> file_create(int32: 420, char*: NULL, int32: 25, int32: 25, true) + 0x60
+ 7 818a3f4c (+  80) 8011c6cd   <kernel_x86> _user_open + 0xbd
+ 8 818a3fa8 (+  92) 8016c135   <kernel_x86> handle_syscall + 0xd2
+user iframe at 0x818a3fa8 (end = 0x818a4000)
+ eax 0x72          ebx 0x116dbb4      ecx 0x75afb6dc  edx 0x7ab4d114
+ esi 0x1f5f440     edi 0x2d69f        ebp 0x75afb708  esp 0x818a3fdc
+ eip 0x7ab4d114 eflags 0x202     user esp 0x75afb6dc
+ vector: 0x63, error code: 0x0
+ 9 75afb708 (+   0) 7ab4d114   <commpage> commpage_syscall + 0x04
+10 75afb8f8 (+ 496) 01f5dc08   </boot/home/at/syncrace> _start (nearest) + 0x17c
+11 75afbb98 (+ 672) 01f5def8   </boot/home/at/syncrace> main + 0x24c
+12 75afbbc8 (+  48) 01f5dae7   </boot/home/at/syncrace> _start + 0x5b
+13 75afbc08 (+  64) 021164dc   </boot/system/runtime_loader> runtime_loader + 0x134
+14 00000000 (+   0) 7ab4d258   <commpage> commpage_thread_exit + 0x00
+kdebug> 
+## co
+co
+
+## co
+
