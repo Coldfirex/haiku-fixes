@@ -1071,7 +1071,15 @@ order into large sparse files (BFS + file cache under network load; see ticket 1
    the laptop's real NIC; compare the published checksum, run checkfs after.
 Before coding: check RenkuOS PRs, Haiku, forks for an existing test.
 Checked 2026-12-31: RenkuOS PRs and issues, and the tests on main (3f9a96ad18): no such test. The nearest are
-src/tests/system/network/tcp_parallel_upload_test.c and select_test_big.c. Haiku and the forks not searched yet.
+src/tests/system/network/tcp_parallel_upload_test.c and select_test_big.c. Haiku master, air/OS and R5OS searched too: none either.
+VM runs passed 2026-12-31 (stock 4281, both architectures, 75 min with loss). Laptop Wi-Fi: found the bug below.
+
+### Bug found by it: connect() fails with ENOBUFS when many connections start at once
+CLAIMED 2026-12-31 by "Network Testing - Torrent-like", RenkuOS branch tcp-connect-send-queue-full.
+Stock 4281, Wi-Fi: 400 connects at once, 30 to 57 fail at once (4 of 4 runs); none with 100 or 50. The card queue holds 50
+packets; TCPEndpoint::Connect() closes the connection when the first SYN cannot be queued instead of letting the retransmit
+timer send it. Same code in Haiku and air/OS. RenkuOS #124 (rainygirl) proposed the same change; closed by its author the
+same day, no comments. Fix: src/add-ons/kernel/network/protocols/tcp/TCPEndpoint.cpp only.
 
 ## Pulse: empty CPU bars and audit fixes (user request, 2026-12-31)
 Owner pulse-audit (session "Audit - Pulse"), RenkuOS branch pulse-audit-fixes, draft PR #2666. Scope: bars stay empty below 5 % load;
