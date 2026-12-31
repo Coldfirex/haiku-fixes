@@ -8,7 +8,7 @@ A2  HIGH   CONFIRMED  command/packet is written before the wait is armed and DMA
     the whole timeout (10 s). Also silicon_image_3112. No branch yet.
 A3  HIGH   CONFIRMED  no recovery after a timeout: Reset() is only called from ScanBus(), DEVICE RESET is never sent. Largest item, not started.
 A4  HIGH   CONFIRMED, needs a failing drive  device fault without ERR is reported as success for reads, writes and flushes. Branch ata-device-fault.
-A5  MEDIUM CONFIRMED  media errors count as DMA failures: a bad sector can switch the disk to PIO until reboot. CLAIMED 2026-12-30 by kernel-slab-disk (alan-be), branch ata-media-error-dma. Haiku, air/OS and R5OS have the same code (checked 2026-12-30), no RenkuOS PR.
+A5  MEDIUM CONFIRMED  media errors count as DMA failures: a bad sector can switch the disk to PIO until reboot. CLAIMED 2026-12-30 by kernel-slab-disk (alan-be), branch ata-media-error-dma. Haiku, air/OS and R5OS have the same code (checked 2026-12-30), no RenkuOS PR. Draft PR 2578 (2026-12-30). 32-bit VM test OK (emulated IDE disk with bad sectors, test-only hook sets the active bit as the bus master IDE specification says): main disables DMA after 3 bad reads, the fix keeps it, and real DMA failures still disable it. 64-bit test and review running. No real IDE hardware to test on.
 A6  MEDIUM CONFIRMED  ATAPI PIO byte count limit cut to 16 bits: 64 KiB transfers send 0. Branch atapi-byte-count.
 A7  MEDIUM CONFIRMED by trace  CompactFlash in removable mode: GET MEDIA STATUS is sent without checking support, so no media. To run with ide-cf first.
 A8  LOW    CONFIRMED  PIO errors reported as timeout or sequence failure. Branch ata-pio-errors.
