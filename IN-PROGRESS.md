@@ -854,24 +854,6 @@ memory as cleared. Old data of the same program only. Haiku and air/OS: same cod
 instead of refusing to grow (refusing would make sbrk() fail); reviewed, builds next (VM runs queued), no PR yet. Test: regrow_after_fork_test.c.
 Public issue: #2007 by KevinAdams05 (2026-12-24), same cause, seen on x86_64, x86_gcc2h and arm64, in the child and in the parent. The PR will say "Fixes #2007".
 
-## devfs: port Haiku's permission checks for device nodes (owner nvmm-audit, branch devfs-permissions)
-CLAIMED 2026-12-26 by nvmm-audit (alan-be), user OK. Haiku 92a19ad7bf + fa3c1f61f4 + e15fd48f3b. The weekly import left the first two out (public issue
-#1771): they depend on dc9fe551ff, which has a bug of its own, and 0644 locked non-root programs out of /dev/null, which e15fd48f3b fixes. Only the
-permission part is ported, without dc9fe551ff. Draft PR #2260 (b024614bb2). 2026-12-26 t474 (x86_64):
-permission test fails on the nightly, passes with the port (188, and 203 checks with a USB disk plugged in), terminal and USB replug stress 0 failed, 0 panics.
-t475: mkfs as another user wipes a USB disk on the nightly, is refused with the port; ssh login as another user works, disks refused.
-t468 (32-bit x86_gcc2h): same results, 143 and 158 checks pass, 0 panics.
-Left: real hardware.
-  2026-12-27 t501/t502 (x86_64, desktop): DriveSetup, Terminal, su and a CD work; disks refused to other users.
-  2026-12-27 t515 (laptop i7-7700HQ, NVMe + USB hard disk, port only): all checks pass, mkfs/mount of the USB disk refused to other users, ssh logins and 16 users with
-  145000 terminal rounds each fine, 0 panics, stock restored.
-  2026-12-28: four commits for terminals added (owner set when the master is opened, checked again under the lock; master busy while an old slave is open; /dev/tty only for
-  its session), pushed as 5bd50194eb. Review of the code: no open findings. t531 (x86_64): the new checks fail without them and pass with them, all earlier tests pass, 0 panics.
-  2026-12-28 t535 (laptop, built from 5bd50194eb): all checks pass, interactive shell and su fine, 30553 race rounds and 16 users with 119000 terminal rounds each, 0 failed,
-  0 panics, stock restored. USB disk not connected in this run.
-  2026-12-28 t532 (32-bit x86_gcc2h): 143 and 158 checks pass, 20942 race rounds with 0 failures (8893 of 8976 without the second check), USB replug 5 of 5, 0 panics.
-  Marked ready for review 2026-12-28.
-
 ## block_cache prefetch: the prefetcher leaks when its request can't be set up (CLAIMED 2026-12-30 by perf-scaling, branch block-cache-prefetch-leak, PR #2528, ready for review)
 Follow-up to #2287 (merged 2026-12-30, merged/block-cache-prefetch-busy), noted there by 12akakor. One line in BlockPrefetcher::ReadAsync(), see block-cache-prefetch-leak/STATUS.md. Tests on VM 108, VM 109 and the laptop passed; waits for 2 approvals.
 
@@ -1000,10 +982,6 @@ Both on hrev60072+4281, x86_64, test bfs-attr-write-lock/evidence/attrgrow.c:
 (b) 100 bytes, then 8092 bytes at position 100: the first 100 bytes read as zeros. The small attribute is removed without copying it. Seen with #2458, without it the second write panics.
 air/OS has a fix in the same function (keeps the old data if the position isn't 0). Haiku and R5OS have the same code (read). No RenkuOS PR or issue found.
 Left over, by reading only, not claimed (all in main as well): O_TRUNC does nothing for an attribute in the inode, so old data stays if the first write is not at position 0; an attribute with its own file and an index keeps its old index key when it is opened with O_TRUNC and replaced; writes at a position other than 0 never update the index. The three belong together: truncating properly also has to update the index.
-
-## mmap_cut_tests: name buffer too small (claimed 2026-12-30)
-Owner kernel-slab-disk (alan-be), branch mmap-cut-test-name. PR #2526 open, waiting for review. map_cut_fork_test() writes a 24-character prefix plus the
-team ID into char name[24]. Test-only fix. No other PR or issue found; upstream Haiku has the same code.
 
 ## BFS: a split transaction logs changes that belong to the next entry (CLAIMED 2026-12-30, owner bfs-reset, PR #2543 ready for review, branch bfs-split-log-contents)
 When a transaction is too large for the log, `Journal::_WriteLogEntry()` detaches the sub transaction and logs only the finished part.
