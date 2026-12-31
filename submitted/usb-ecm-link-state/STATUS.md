@@ -1,6 +1,6 @@
 # usb_ecm: real link state and gigabit speed
 
-PR: https://github.com/RenkuOS/Source/pull/2393 (ready for review since 2026-12-29), branch usb-ecm-link-state, head dcc6dc8c45, base 115aa032d6.
+PR: https://github.com/RenkuOS/Source/pull/2393 (ready for review since 2026-12-29), branch usb-ecm-link-state, head d87ccb89b6 (ten commits, rebased on #2006 on 2026-12-30).
 
 ## Checked for duplicates (2026-12-28)
 
@@ -75,11 +75,17 @@ EHCI and 2.5 Gbit/s can't be tested here at the moment.
   evening: the link TRBs of xhci, see "xhci: a jump per transfer" in IN-PROGRESS.md. evidence/laptop-usb-c.txt
 - A driver for Realtek's own protocol is not needed for this.
 
+## Rebased version (2026-12-30, d87ccb89b6)
+
+- VM, x86_64 and x86_gcc2h: full run and forced recoveries passed.
+- Laptop, USB-A, four runs: sends 936-942, receives 818-848 Mbit/s. No refused commands, no halted endpoints.
+- Checksums, unplugging and USB-C were not repeated on the laptop.
+
 ## Separate, not in this PR, not claimed
 
 - USB-C port of the laptop: an adapter plugged in while running is not noticed, the port's USB controller is missing from the PCI
   devices. It is there after a restart with the adapter plugged in.
-- After the link comes up, the address takes about 75 s: the first DHCP requests get no answer, then a 60 s wait. Cause not known.
+- After the link comes up, the address takes about 75 s: the first DHCP requests get no answer, then a 60 s wait (the wait is fixed by #2441). Why there is no answer is not known.
 
 ## Notes
 
