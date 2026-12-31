@@ -258,6 +258,26 @@ work: check upstream QEMU, NetBSD, DragonFlyBSD and HaikuPorts for existing patc
 Also to try, no code needed: a disk-only snapshot of a running VM from the QEMU monitor. Restoring one is
 like starting after a power cut.
 
+## NVMM: fixes to take from DragonFlyBSD and NetBSD (user request, 2026-12-30)
+
+Our NVMM comes from DragonFlyBSD, which follows the original author's version; NetBSD has diverged.
+Compared by reading only, RenkuOS main 6c3e1ca650 against both trees on 2026-12-30. Nothing was reproduced.
+Missing here, in DragonFlyBSD since December 2026:
+- INVD (032af421): DragonFlyBSD skips the instruction. We have no case for that exit on VMX or SVM, so it
+  goes to the "invalid exit" default, which probably stops the guest.
+- CPUID 0x80000008 (e96fac46): DragonFlyBSD limits the physical address width it reports to NVMM_MAX_RAM.
+  We pass the CPU's own width.
+- Guest FPU handling (e296c7be): includes an FNINIT before the guest state is loaded, for AMD CPUs that do
+  not restore the x87 error pointers (no RstrFpErrPtrs bit). Our SVM code has none. The thread switch does
+  run FNINIT, so what is left should be only the x87 pointers of the VM's own QEMU process: low priority.
+Missing here and in DragonFlyBSD, in NetBSD since 2021:
+- A race-free way to stop a running vCPU without signals (comm->stop, 38b66353). Take the later race fix
+  58d8a5ee with it. It changes the kernel and libnvmm interface, and QEMU has to use it. It might help with
+  slow pauses of a VM: measure that first.
+Before starting: look at DragonFlyBSD for newer syncs, and at the open NVMM PRs. #1751 (AVX for guests)
+changes the same FPU code, and the irqchip series starting with #1709 changes how vCPUs are woken.
+Offer the vCPU stop to DragonFlyBSD too.
+
 ## Data point: critical code with little churn in 10 years (user request, 2026-12-25)
 Audit candidates: core components that nearly every boot, disk access or window uses, yet that barely
 changed. Measured on RenkuOS main 501792db59 (2026-12-25), git history since 2016-12-25 (full history,
