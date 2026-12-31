@@ -75,6 +75,18 @@ Without this change, the attribute always had its full size afterwards, so no si
 
 On these VMs the OOM killer sometimes ended `sshd` or `screen_blanker` during the large attribute tests, without this change too. Two x86_gcc2h runs were cut off by that, and their missing cases were run again.
 
-Except for the laptop and the attribute tests, the runs used an older main as the base. Since then, one line was wrapped, a comment was reworded, and a check in the FAT code that cannot fail became an assertion.
+**Retest of the current version (2026-12-31):** the branch was rebased, and two error paths that free a new node now also destroy its new lock. Nothing else changed. On both VMs, hrev60072+4859 with this change ran on a FAT32 image of 600 MB. The build also had #2625, because without it a separate `fsync()` deadlock, which main has too, stops this test within seconds. On x86_64 it also had #2056, because a separate deadlock with low memory stopped an earlier run.
+
+| | x86_64 | x86_gcc2h |
+|---|---|---|
+| 6 programs write, resize, truncate and `fsync()` the same 4 files for 10 minutes and are killed at random | 295 kills, no old disk contents | 601 kills, no old disk contents |
+| Longest time until a killed program was gone | 15 s | 5 s |
+| 6 programs create, read back and remove files, 5 minutes with normal and 20 with low memory (2 MB free at the lowest) | no errors | no errors |
+| All files checked at the end, and again after mounting again | 2798, all right | 2621, all right |
+| `fsck.fat -n` on the image | no errors | no errors |
+
+Nothing panicked. The programs and the output are in [haiku-fixes](https://github.com/Coldfirex/haiku-fixes/tree/main/file-cache-fill-fatal-signal/evidence).
+
+Except for the laptop, the attribute tests and this retest, the runs used an older main as the base. Since then, one line was wrapped, a comment was reworded, and a check in the FAT code that cannot fail became an assertion.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)

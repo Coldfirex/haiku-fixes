@@ -1,5 +1,5 @@
 # file_cache: let a fatal signal end a zero fill again (PR #2434, ready for review since 2026-12-30, needs 2 approvals)
-Follow-up to #1772 (truncate-no-eintr). Owner: perf-scaling (4b00da). Branch `file-cache-fill-fatal-signal`, head 7b46cec682, on main 2b1ab1a2f1.
+Follow-up to #1772 (truncate-no-eintr). Owner: perf-scaling (4b00da). Branch `file-cache-fill-fatal-signal`, head ea81efd861, on main be6fed69b6.
 
 - Two commits: a lock per FAT file against size changes during a fill, and the check for a fatal signal before each chunk.
 - The tested version (older main) differs in one wrapped line, one comment and an early return in _dosfs_undo_grow() that became an ASSERT.
@@ -19,3 +19,8 @@ Review 2026-12-29 (own agent, does not count as an approval): no blockers in the
 Note: dosfs_create() with O_TRUNC waits for the size lock while it holds the directory lock. Can't happen: file_create_vnode() always
 passes O_EXCL to create(), so an existing file returns B_FILE_EXISTS before the size lock; open(O_CREAT | O_TRUNC) goes through
 dosfs_open(), without the directory lock. By reading, no separate test. Head still 7b46cec682, approval asked for, 2 needed.
+
+## 2026-12-31: rebased, two lines added, tested again
+ea81efd861 = 7b46cec682 plus rw_lock_destroy() of the new lock in the error paths of _dosfs_read_vnode() and dosfs_create(). Own review of the
+two lines: no blockers (does not count as an approval). Retest on hrev60072+4859 with #2625 (and #2056 on x86_64): passed on x86_64 and
+x86_gcc2h, fsck.fat -n of both images clean, see evidence/fat-retest-*. Tests: growrace.c, fatstress.c, memhog.c, run by fz.sh.
