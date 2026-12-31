@@ -452,7 +452,7 @@ All submitted; the submitted/ folders track them. Waiting on reviews or merges:
 
 ## stress-ng runs sometimes end after 1 s instead of -t 60 right after boot (found 2026-12-22, bfs-reset)
 CAUSE FOUND 2026-12-24 (nvmm-audit): not a clock step. t354 (laptop, stock 3596, 30 boots under strace): 5/30 short, no
-early SIGALRM and no timer change. Chain (strace in nvmm-audit/stress-ng-early-exit/strace-hit.txt):
+early SIGALRM and no timer change. Chain (strace in merged/stress-ng-early-exit/strace-hit.txt):
 (1) a fifo reader that opens O_RDONLY|O_NONBLOCK before the writer gets POLLHUP at once (fifo.cpp Inode::Select():
 B_SELECT_DISCONNECTED while fWriterCount == 0) and, since #1407, read() = 0, so it exits with status 0;
 (2) its SIGCHLD (default action: ignore) interrupts the writer's blocking open(O_WRONLY) with EINTR (signal.cpp
@@ -460,11 +460,11 @@ send_signal_to_thread_locked() interrupts for SIGCHLD even when blocked; _user_o
 treats EINTR as a quiet stop;
 (3) the writer SIGALRMs its readers, and a reader's handler zeroes max_ops in the shared stats of EVERY stressor
 (stress_continue_set_flag(false) -> stress_bogo_max_ops_zero()), so pipe and the other fifo stop too (pipe after its
-1 s re-alarm). Proof without stress-ng: nvmm-audit/stress-ng-early-exit/fifoeintr.c, laptop stock 3596, 3/3: open
+1 s re-alarm). Proof without stress-ng: merged/stress-ng-early-exit/fifoeintr.c, laptop stock 3596, 3/3: open
 EINTR after 0.10 s with SIGCHLD ignored; reader poll revents 0x80 (POLLHUP), read 0.
 Two fixes, separate PRs: A fifo-reader-no-early-hup (fixes the symptom; Linux pipe_poll w_counter, FreeBSD
 pipe_wgen); B signal-ignored-no-eintr (POSIX: EINTR only for a caught signal; Linux drops ignored signals at send).
-CLAIMED 2026-12-24 by nvmm-audit (alan-be) (user decision), branch stress-ng-early-exit (fix branch fifo-reader-no-early-hup, PR #2050 READY 2026-12-25), starts after bfs-repair-growing-files. First reproduce (first stress-ng run after a boot, many boots, VM + laptop) and find the cause (bfs-reset suspects a clock step after boot vs stress-ng's time check) before any fix.
+CLAIMED 2026-12-24 by nvmm-audit (alan-be) (user decision), branch stress-ng-early-exit (fix branch fifo-reader-no-early-hup, PR #2050 MERGED 2026-12-31 UTC as 8eda168d, folder merged/stress-ng-early-exit), starts after bfs-repair-growing-files. First reproduce (first stress-ng run after a boot, many boots, VM + laptop) and find the cause (bfs-reset suspects a clock step after boot vs stress-ng's time check) before any fix.
 Seen on stock 3365 on the laptop (1 of 10 boots) and with the #1809 kernel (laptop 2 of 12, VM 108 once): `stress-ng --fifo 2 --pipe 2 -t 60` as the first run after boot; every instance exits after 1 bogo op and reports success, wall clock confirms ~1 s. Logs in submitted/fifo-time-usecs/STATUS (2026-12-22 15:36). Not looked at yet (clock step after boot vs. stress-ng's time check). Not claimed.
 
 ## stress-ng upstream: sockpair --verify false alarm on stream sockets (found 2026-12-24, perf-scaling)
@@ -672,7 +672,7 @@ Each starts after its PR merges, so the open PR keeps its approval. Queue: after
 ## kernel: a signal whose action is ignore (SIGCHLD by default) interrupts blocking syscalls with EINTR (found 2026-12-24, nvmm-audit)
 CLAIMED 2026-12-24 by nvmm-audit (alan-be), branch signal-ignored-no-eintr (PR #2076 MERGED 2026-12-27; NARROWED 2026-12-24 on the user's "whatever is recommended" to the SA_RESTART restart of open(), ignored signals left to #1868; rebased dc856e36bb on main e2d39e62de; t393 queued on VM 110: alone + with #1868), after fifo-reader-no-early-hup. A child's exit
 makes the parent's blocking open() of a FIFO fail with EINTR while SIGCHLD has its default action (proof:
-nvmm-audit/stress-ng-early-exit/fifoeintr.c check 1). send_signal_to_thread_locked() interrupts any B_CAN_INTERRUPT wait
+merged/stress-ng-early-exit/fifoeintr.c check 1). send_signal_to_thread_locked() interrupts any B_CAN_INTERRUPT wait
 for a pending signal that is not blocked, and for SIGCHLD even when blocked; only syscalls that call
 syscall_restart_handle_post() restart, so open() and others return EINTR. POSIX XSH 2.4.3 / errno EINTR: only for a
 caught signal. Linux sig_ignored() drops it at send time; wait_for_child() here has its own condition variable. Haiku has
@@ -683,7 +683,7 @@ Found by KevinAdams05 reviewing #1772 (2026-12-24). dosfs_write() copies without
 
 ### block_cache: bound the dirty-block walk in _GetUnusedBlock() (RELEASED by perf-scaling 2026-12-25: measured, not worth a change)
 Under low resources every NewBlock() walks the unused list past all dirty (non-journal, e.g. FAT) blocks with the cache lock held; on 32-bit VM 109 a FAT churn run did 13-35 M skips and up to 14033 full walks that found nothing (details: abandoned/block-cache-unused-followup/STATUS.md). The skip was added by #1933 (mine). Timing runs queued (bf3-108 x86_64, ff3-109 32-bit). Fix will go into #2054 (branch block-cache-unused-followup) or its own branch block-cache-dirty-walk if it grows; nothing coded yet. 2026-12-25: timing done: 32-bit worst case 0.3 s cache-lock time per 24-min run (longest call 4.7 ms), x86_64 under 10 ms; not worth a change, claim released, nothing coded.
-- Debugger TEAM_DELETED lost under strace -t -T: CLAIMED 2026-12-25 by nvmm-audit (alan-be), branch debugger-team-deleted-lost, PR #2130 READY 2026-12-25 (record: nvmm-audit/debugger-team-deleted-lost/STATUS). Checked: Haiku, air/OS, R5OS have the same zero-timeout write; no RenkuOS PR touches it: user_debug_team_deleted() (and thread_deleted) in src/system/kernel/debug/user_debugger.cpp write to the debugger port with a zero timeout; under strace -t -T the 10-slot port is often full, the message is dropped and strace waits forever. Stock 3596: 9/10 hangs with stress-ng --fifo 4 --pipe 4 -t 20 under strace -t -T (t398). Evidence: nvmm-audit/stress-ng-early-exit/STATUS. Haiku has the same code.
+- Debugger TEAM_DELETED lost under strace -t -T: CLAIMED 2026-12-25 by nvmm-audit (alan-be), branch debugger-team-deleted-lost, PR #2130 MERGED 2026-12-31 UTC as ed13035c (record: merged/debugger-team-deleted-lost/STATUS). Checked: Haiku, air/OS, R5OS have the same zero-timeout write; no RenkuOS PR touches it: user_debug_team_deleted() (and thread_deleted) in src/system/kernel/debug/user_debugger.cpp write to the debugger port with a zero timeout; under strace -t -T the 10-slot port is often full, the message is dropped and strace waits forever. Stock 3596: 9/10 hangs with stress-ng --fifo 4 --pipe 4 -t 20 under strace -t -T (t398). Evidence: merged/stress-ng-early-exit/STATUS. Haiku has the same code.
 - 2026-12-25 nvmm-audit (alan-be) found, not claimed: bus_managers/scsi/device_scan.cpp:80 puts the LUN into the scan INQUIRY CDB for every device (same class as #2136, reserved bits for SCSI-3+ at LUN > 0 when the device is already registered). Separate follow-up; #2136 merged 2026-12-29 (921b02c0).
 - 2026-12-25 nvmm-audit (alan-be) PR #2174 MERGED 2026-12-26 (511e7b2c8f, branch ahci-rw-length, air/OS 9287b70490 port, VM only by user choice): AHCI ahci_port.cpp:995 ASSERT(request->data_length == sectorCount * 512) panics a KDEBUG kernel on a raw READ(10) whose buffer is shorter than the transfer (t418, x86_64, stock 3596: AHCIPort::ScsiReadWrite < scsi_sync_io < periph_ioctl). Fix idea: fail with SCSI_DATA_RUN_ERR like the #2145 ata guard. Follow-up after #2145.
 

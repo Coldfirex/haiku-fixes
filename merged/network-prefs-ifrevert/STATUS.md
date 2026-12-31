@@ -1,5 +1,7 @@
 # Network preferences: Revert in the IPv4 and IPv6 panels
 
+state: merged (RenkuOS PR 2538, merge a7ddfa37, 2026-12-31 UTC)
+
 PR: https://github.com/RenkuOS/Source/pull/2538 (opened ready for review 2026-12-30), branch network-prefs-ifrevert, head 2a9d8a985f, base fdd082bfba, owner "Network preferences audit" session.
 
 ## Checked for duplicates (2026-12-30)
