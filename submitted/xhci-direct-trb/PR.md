@@ -1,8 +1,8 @@
 ## Summary
 
-This speeds up receiving with USB network adapters on controllers that are slow to fetch from memory. On the USB-C port of my laptop, which has a USB controller behind a Thunderbolt chip, a Realtek RTL8156B adapter received only a third of what it could.
+This speeds up receiving with USB network adapters on controllers that are slow to fetch from memory. On the USB-C port of my laptop, which has a USB controller behind a Thunderbolt chip, a Realtek RTL8156B adapter now receives 825 to 865 Mbit/s over TCP instead of 366 to 499.
 
-This is a draft: the speed of this exact version on the network adapter still has to be measured. The numbers below come from an earlier test build.
+This is a draft until #2393 is merged and this is rebased.
 
 It builds on #2393 and has to go in after it. Until then, the commits of that PR show up here as well, and together they are over the 1000 line limit of the policy check. This change alone is about 200 lines. Only the last two belong to this one:
 
@@ -26,12 +26,19 @@ Linux also puts the TRBs of bulk transfers directly on the ring (`xhci_queue_bul
 
 ## How this was tested
 
-**Speed, earlier test build:** Dell XPS 15 9560, x86_64, RTL8156B (0bda:8156), 1 Gbit/s, receiving over TCP. Only incoming transfers were put on the ring directly, and it was switched on and off while running, within one boot.
+**Speed with the network adapter:** Dell XPS 15 9560, x86_64, hrev60072+4281 (built 2026-12-25), RTL8156B (0bda:8156) at 1 Gbit/s. The USB bus manager, the host controller drivers and usb_ecm were replaced with those of #2393 alone or of this branch, and checked to be the loaded ones.
 
-| Port | Link TRBs | Directly on the ring |
+On the USB-C port (controller 8086:15b5, behind Thunderbolt), three boots in the order with, without, with this change, each with four TCP runs of 10 seconds in each direction:
+
+| | #2393 alone | With this change |
 |---|---|---|
-| USB-C (controller 8086:15b5, behind Thunderbolt) | 233 to 329 Mbit/s | 730 to 862 Mbit/s |
-| USB-A (controller 8086:a12f, chipset) | 791 to 874 Mbit/s | 765 to 899 Mbit/s |
+| Receiving, TCP | 366 to 499 Mbit/s | 825 to 865 Mbit/s |
+| Sending, TCP | 910 to 941 Mbit/s | 927 to 942 Mbit/s |
+| Full-size UDP frames missed at 940 Mbit/s | 5.4 to 5.6 % | 0.1 % |
+
+On the USB-A port (controller 8086:a12f, chipset), this version received 817 to 846 Mbit/s and sent 933 to 945 Mbit/s. #2393 alone received 818 to 848 and sent 936 to 942 the day before, with another network cable. So there is no clear difference there. Taking the interface down and up six times under load also worked on that port.
+
+An earlier test build switched only this on and off while running, within one boot. On USB-C it received 233 to 329 Mbit/s with the Link TRBs and 730 to 862 without. On USB-A it was 791 to 874 and 765 to 899.
 
 **This version in QEMU (qemu-xhci), x86_64 and x86_gcc2h, on hrev60072+4859 (built 2026-12-29):** the USB bus manager, the host controller drivers and usb_ecm were replaced with those of this branch.
 
@@ -53,8 +60,7 @@ After each recovery made to fail, the network worked again when the adapter was 
 
 ## Known limits
 
-- Not done yet: this version with the network adapter, on the USB-A and on the USB-C port. I'll add the numbers before this is ready for review.
-- The gain was only seen on one controller and with one network adapter.
+- The gain was only seen on one controller and with one network adapter. The speeds were only measured on x86_64.
 - After a transfer that ends with a data buffer error, its TRBs stay on the ring until they are used again. I haven't checked with the specification whether the endpoint halts there.
 - If a stopped endpoint can't be reset because the command fails, later transfers on it wait until the next cancel.
 - `RecoverEndpoint()` only runs on Bay Trail controllers in normal use, and I have none. Only the forced test in QEMU covers it.

@@ -957,7 +957,7 @@ USB-C port (controller behind a Thunderbolt chip), all in one boot, switched whi
 TCP, directly on the ring 730-862. At fixed rates: 7-8 % of full-size frames missed at 940 Mbit/s against 0-0.1 %. A longer
 read queue (60) and a shorter interrupt delay alone made no difference. On USB-A (chipset controller) no clear difference: 791-874 jumping, 765-899 direct,
 at most 0.1 % of full-size frames missed either way at fixed rates. So it is the USB-C port behind Thunderbolt that gains.
-Done: the real change, VM tests on 64 and 32-bit, a USB-C stick on the laptop (no faster, no harm). Open: the network adapter on the laptop.
+Done: the real change, VM tests on 64 and 32-bit, a USB-C stick on the laptop (no faster, no harm), the network adapter on the laptop (USB-C 825-865 Mbit/s received instead of 366-499, USB-A no clear difference). Open: rebase after #2393 is merged, then mark it ready.
 Evidence: submitted/usb-ecm-link-state/evidence/laptop-usb-c-direct.txt and laptop-usb-a-direct.txt
 
 ## BFS: parts of an attribute lost when it changes between the inode and a file of its own (claimed by perf-scaling 2026-12-30, branch bfs-attr-partial-write, PR #2527 ready for review 2026-12-30)
