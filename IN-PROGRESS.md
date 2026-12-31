@@ -707,7 +707,7 @@ CLAIMED 2026-12-25 by nvmm-audit (alan-be). Correctness audit of src/system/kern
 malloc front end). Plan and findings: slab-audit/STATUS. Performance/scaling of slab (TODO) stays separate.
 Fixes CLAIMED 2026-12-25 by nvmm-audit (branches in my worktrees, drafts once code exists):
 - F1 slab-maintenance-init (MERGED #2181, 09f63219, 2026-12-29): maintenance queue re-constructed after vm_init queued the page mapping caches (Slab.cpp).
-- F2 slab-maintainer-flags (READY #2182): failed resize leaves cache flags set; low-memory handler deletes under sMaintenanceLock.
+- F2 slab-maintainer-flags (MERGED #2182, 90ed845e, 2026-12-31 UTC): failed resize leaves cache flags set; low-memory handler deletes under sMaintenanceLock.
 - F3 slab-area-commit (MERGED #2183, a6a425ae, 2026-12-29): _MapChunk/_FreeArea commit accounting (page count added to bytes, KDEBUG assert).
 - F4 slab-hash-shrink-nowait (MERGED #2184, a59ce1e1, 2026-12-29): hashed cache table shrink waits for memory on the free path.
 - F5 slab-lowmem-loop (MERGED #2223, 321a23f6, 2026-12-29, nvmm-audit): object_cache_low_memory() never ends when the cache it uses as end marker is deleted during the pass (= S1; e.g. a block cache at unmount). Haiku and air/OS have the same loop. S11 not included.
