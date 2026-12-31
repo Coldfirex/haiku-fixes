@@ -24,7 +24,7 @@ Revert the commit. Nothing on the disk depends on it.
 
 ## How this was tested
 
-Change class: high-risk path (file system, write path). It needs two approvals, a run on real hardware and a stress run. It was tested in VMs and on a laptop, on file system images. The stress run on the laptop, which was without #2402, had wrong files, see below.
+Change class: high-risk path (file system, write path). It needs two approvals, a run on real hardware and a stress run. It was tested in VMs and on a laptop, on file system images. The first stress run on the laptop, without #2402, had wrong files. The second one, with #2402 and #2394, had none, see below.
 
 The tested build had this change and 15 other ext2 fixes in it, on `main` (7be645aa65). This change was not tested alone. The checksums of the loaded files were compared with the build before each run.
 
@@ -51,6 +51,6 @@ The stress run was repeated on x86_64 and x86_gcc2h VMs with and without #2402 a
 
 All wrong checks were new files after `hdd` or `metamix`, as on the laptop. The checks that are not counted are `dir` rounds in which `mkdir()` or creating the new files failed. The tests of files with holes, mappings and fragmented files passed on both systems with #2402 and #2394 (33 of 33 checks each).
 
-Still open: the stress run on the laptop with #2402 and #2394.
+Laptop again, with #2402 and #2394 (2026-12-30, `main` 710fed69985 with #2344, #2347 and other ext2 fixes that are not submitted yet; the checksums of the loaded files were compared with the build): in the same stress run 47 checks were right and 0 wrong, without a panic. 2 checks after `dir` are not counted, for the reason above. The tests of files with holes, mappings and fragmented files passed again (33 of 33), and `e2fsck` found no errors on all 6 images.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
