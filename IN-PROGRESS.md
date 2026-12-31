@@ -433,7 +433,8 @@ while it is used (setup script vm101.sh).
 ## perf-scaling (4b00da) active items, claimed 2026-12-22 (CLAIM BEFORE CODING rule)
 - bfs-index-walk-error: #1819 MERGED 2026-12-24 (ec216302).
 - block cache v3: #1933 MERGED 2026-12-24 (8c395cb2); follow-up PR promised.
-- fat-cluster-double-free (66a8e8173c), fat-fsync-nested-read-deadlock, fat-hdd-write-eio (hf folders of those names):
+- fat-fsync-nested-read-deadlock: DRAFT RenkuOS #2625, in test; owner perf-scaling.
+- fat-cluster-double-free (66a8e8173c), fat-hdd-write-eio (hf folders of those names):
   parked behind the items above; owner perf-scaling.
 
 ## nvmm-audit (alan-be): open work not listed elsewhere (added 2026-12-22 under the claim rule)

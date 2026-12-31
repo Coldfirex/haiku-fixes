@@ -1,6 +1,6 @@
 # fat: fsync deadlocks on a nested read lock of the node
 
-Status: UNPARKED 2026-12-31 by perf-scaling. Fix rebased (branch fat-fsync-no-nested-read, 622a51eb40 on main ecae931f92); tests running on two G6 VMs.
+Status: DRAFT PR RenkuOS #2625 (branch fat-fsync-no-nested-read). Open: syncrace on 32-bit, laptop run, /code-review.
 
 ## Found
 2026-12-18 16:17, VM 109 (x86_gcc2, spinning disk), light FAT soak, control build (main 1bc93cc89c + #1615 +
@@ -68,3 +68,9 @@ be BLOCK_TO_SECTOR(). Duplicate check and test still to do.
 growrace alone cannot judge this fix: it also cuts files, and main does not finish it for other reasons. The test for
 this fix is now syncrace (tests/syncrace.c): 6 programs only write and fsync the same 4 files. Same three steps: main
 must hang with the lock state above, main + fix must finish 900 s, #2434 + fix must finish the full #2434 test.
+
+## Results 2026-12-31
+- x86_64 (G6 VM, build 4859 + main's FAT driver): syncrace stuck in the first second. Thread 379 _dosfs_fsync() ->
+  file_cache_sync() -> dosfs_io() waits for a read lock, 382 dosfs_write() waits for the write lock.
+- x86_64 with only the fix: 900 s, 2731 kills, contents right, readable after mounting again.
+- x86_gcc2 with only the fix: growrace 900 s, 1048 kills, good. syncrace on main and with the fix: running.
