@@ -1074,7 +1074,7 @@ Left over, by reading only, not claimed (all in main as well): O_TRUNC does noth
 By reading: `_WritePartialTransactionToLog()` has the pattern that #2543 fixed in BFS. R5OS changed it in f02d74ba27. See merged/bfs-split-log-contents.
 
 ## PCIe hotplug: devices added while running (user request, 2026-12-29)
-CLAIMED 2026-12-31 by "PCIe HotPlug Support", branch pci-hotplug. Files: bus_managers/pci (new pci_hotplug.cpp, pci.cpp, pci.h,
+CLAIMED 2026-12-31 by "PCIe HotPlug Support", branch pci-hotplug. Draft PR: RenkuOS #2699. Files: bus_managers/pci (new pci_hotplug.cpp, pci.cpp, pci.h,
 pci_root.cpp, pci_module.cpp), headers/private/drivers/pci_hotplug.h, libs/compat/freebsd_network (device.c, device_hooks.c,
 driver.c, if.c), device_manager (devfs.cpp, legacy_drivers.cpp). Searched again 2026-12-31: no RenkuOS PR or issue, nothing found
 in Haiku or R5OS; air/OS has no newer hot-plug commits than the four below. #2410 (open) changes pci.cpp and pci.h too.
