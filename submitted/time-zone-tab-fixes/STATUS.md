@@ -1,6 +1,6 @@
 # Time: selection, hidden times and Revert on the Time zone tab
 
-PR: https://github.com/RenkuOS/Source/pull/2671, branch time-zone-tab-fixes, head 85d8bb5734, three commits on main a9d43d758f. Owner "Audit - Time Preferences". Draft until CI has passed.
+PR: https://github.com/RenkuOS/Source/pull/2671, branch time-zone-tab-fixes, head 85d8bb5734, three commits on main a9d43d758f. Owner "Audit - Time Preferences". Ready for review since 2026-12-31, all CI checks passed.
 
 **Merge #2667 first** (different files). Without it, Revert after a zone change with the hardware clock on local time leaves the clock off by the zone offset. main has that bug too, but there the button stays disabled.
 
@@ -22,7 +22,7 @@ The first x86_64 "fix" and "combo" binaries didn't have the third commit: jam ke
 
 ## Open
 
-- CI, reviews.
+- Reviews.
 - Not tested: arm64, riscv64.
 - By reading only, older than this change: the zone tab doesn't get B_LOCALE_CHANGED, so a new time format may need a restart of Time. A current zone that is not in the list is named in the default language of ICU.
 - Next, separate PR: network time.
