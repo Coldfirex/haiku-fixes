@@ -1072,3 +1072,39 @@ Left over, by reading only, not claimed (all in main as well): O_TRUNC does noth
 
 ## ext2: a split transaction may log changes of the next entry (left over from #2543, NOT CLAIMED)
 By reading: `_WritePartialTransactionToLog()` has the pattern that #2543 fixed in BFS. R5OS changed it in f02d74ba27. See merged/bfs-split-log-contents.
+
+## PCIe hotplug: devices added while running (user request, 2026-12-29)
+CLAIMED 2026-12-31 by "PCIe HotPlug Support", branch pci-hotplug. Files: bus_managers/pci (new pci_hotplug.cpp, pci.cpp, pci.h,
+pci_root.cpp, pci_module.cpp), headers/private/drivers/pci_hotplug.h, libs/compat/freebsd_network (device.c, device_hooks.c,
+driver.c, if.c), device_manager (devfs.cpp, legacy_drivers.cpp). Searched again 2026-12-31: no RenkuOS PR or issue, nothing found
+in Haiku or R5OS; air/OS has no newer hot-plug commits than the four below. #2410 (open) changes pci.cpp and pci.h too.
+PCI devices are only found at boot. The pci bus manager knows the hot-plug capability by name, but
+nothing in it adds or removes a device later.
+- Seen on a Dell XPS 15 9560: the USB-C port sits behind a Thunderbolt chip (bridges 8086:1576, USB
+  controller 8086:15b5, under root port 0:29.6). The chip is only on the PCI bus if something is
+  plugged into the port when the laptop starts. An adapter plugged in later is not noticed at all.
+- Not looked at: how the chip shows up (PCIe slot interrupts or ACPI notifications), and what is
+  needed for bus numbers, bridge windows, driver attach and removal. The firmware already leaves bus
+  numbers 6 to 62 and memory windows for this port.
+- Related, merged: #1043 (xhci with a controller that left the bus), #1013 and #1021 (bridge bus
+  numbers and windows).
+- Plan (user decision 2026-12-30: port the PCI and network parts from air/OS, leave its USB4
+  driver out). air/OS is airos-works/haiku, author jmgasper, MIT license:
+  - e029b90633 (2026-11-04): only the pci bus manager parts and headers/private/drivers/pci_hotplug.h.
+    The rest of that commit is the USB4 driver.
+  - c12e6f6975 (2026-11-04): only pci_hotplug.cpp (prefetchable bridge windows kept apart).
+  - e6cc474e67 (2026-12-16): a thread that watches the hot-plug ports, for machines where the firmware
+    runs Thunderbolt; freebsd_network lets removed cards go and attaches new ones; devfs/legacy_drivers.
+  - 3bebb2cb08 (2026-12-17): bridge windows are given back after a removal, faster return of a card.
+  Tested by its author with an e1000e in QEMU (q35) and a ThinkPad X12 with a Thunderbolt dock.
+- Searched 2026-12-30: nobody works on this in RenkuOS (PRs, issues, main) or, as far as found, in Haiku
+  (open: ticket #12889, unfinished change 6773 from 2023). R5OS only uses the window code at boot (its
+  PR #5276). Search again before starting.
+- First steps: (1) does the root port 0:29.6 of the Dell report a hot-plug capable slot? The air/OS code
+  ignores ports that don't. Read only. (2) Compare the air/OS pci.cpp/pci.h with main: ours has its own
+  suspend code (a65167ed43) and bridge repairs (#1013, #1021). main has no devfs_probe_new_hardware().
+  (3) QEMU q35: plug and pull an e1000e, x86_64 and x86_gcc2h, then the Dell.
+- Not covered by the port as far as known: pulling NVMe drives or graphics cards. Needs its own tests.
+- Open PRs in the same files: #2410 (pci.cpp, pci.h), #2260 (devfs.cpp), #2053 (freebsd_network
+  device.c), #1553 (device_hooks.c).
+- Ported commits keep their author and need the Ported-from + Ported-from-license trailers.
