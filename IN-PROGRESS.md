@@ -1276,7 +1276,7 @@ Both seen once, 2027-01-01, during PCIe hot plug tests. The first is reproduced,
   Possible small fix for the port: ignore register accesses once the device is no longer realized. Not written.
   Next: run the same test on 11.2 when the port exists.
 
-## 32-bit kernel: a double fault with PAE does not enter KDL (found 2027-01-01 by HP iLO (alan-be), NOT CLAIMED)
+## 32-bit kernel: a double fault with PAE does not enter KDL (found 2027-01-01 by HP iLO (alan-be), CLAIMED 2027-01-01 by HP iLO (alan-be), branch double-fault-pae)
 init_double_fault() (x86/32/descriptors.cpp) stores the CR3 of the boot loader in the double fault TSS. Later _EnablePAE()
 (X86PagingMethodPAE.cpp) turns PAE on and changes CR3, but not the TSS. The old page directory holds no valid PAE entries, so the task switch fails.
 PROVEN on stock hrev60072+4281, 2 CPUs: directly under KVM the CPU hangs on the faulting instruction (no KDL); under NVMM with #2796 the guest restarts.
