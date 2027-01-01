@@ -52,6 +52,12 @@ x86_64: stock add-on, branch on 6.1 and branch on 9.1 compared (11 written files
 identical to stock). haiku_datatranslators builds with both versions. Left: 32-bit add-on and compare, full image,
 MediaPlayer, review. Hosting: ports.renkuos.org and renkuports.druware.com have x86_64 and arm64, no x86_gcc2, so
 32-bit stays on 6.1 until there is one. Uncompressed RGB in AVI does not decode on 6.1 or 9.1 (old, left alone).
+STATUS 2027-01-01 (later): the 32-bit add-on builds against 6.1 and 9.1 for gcc2 and x86. Both compared like x86_64: branch on
+6.1 identical to stock, 9.1 differs only in time stamps/seek positions of a few ms and MP3/raw WAV details; no crashes. The
+stock gcc2 system failed once to write AAC ("Input contains NaN/Inf"); 100 more runs per setup, gcc2 and x86: 0 failures,
+cause not known. Recipe now needs libvpx library 12 or newer. The image also needs newer libiconv, fdk_aac and openjpeg than
+the x86_64 list has. arm64 builds take their list from the ports release, so they switch to FFmpeg 9 as soon as ffmpeg9 is
+in it: test arm64 first. Review done, no code defects. Left: full image, MediaPlayer, /code-review.
 Test coverage reviewed first (media-test-coverage.md): the suite covers encoding and MediaConverter well but not
 decoding real-world files, seeking, timing/metadata, damaged files or MediaPlayer, and has no baseline/compare.
 Proposed: differential harness + FATE corpus + crash catching before the update.
@@ -70,6 +76,11 @@ Needs: a HaikuPorts recipe or package for the new FFmpeg (both Tier 1 targets: x
 x86); a build-package bump in the repositories files; tests that decode and encode on both targets with MediaPlayer
 and MediaConverter (hf mediaconverter-audit tools: mcgen, mcprobe, mcrun.sh); and checking other users of the
 FFmpeg libraries in the image (packages linked against ffmpeg6).
+
+## Ports: libvpx 1.17.0 (user request, 2027-01-01)
+CLAIMED 2027-01-01: owner session "FFMPEG 9.1", RenkuOSPorts branch libvpx-1.17. Replaces the libvpx1.16 recipe (same library
+major version, 12.1 instead of 12.0). Nobody else has it (RenkuOSPorts, HaikuPorts checked). Builds on x86_64 and x86, then
+a VP8/VP9 check with FFmpeg 6.1 and 9.1.
 
 ## XHCI: lost transfer after an endpoint stall hangs usb_disk I/O forever
 Owner nvmm-audit (alan-be) since 2026-12-19. Full history: xhci-stall-hang/STATUS.md. Seen once (2026-12-01, laptop,
