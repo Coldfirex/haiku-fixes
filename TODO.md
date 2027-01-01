@@ -184,12 +184,13 @@ searched, briefly). Test that the memory survives a warm restart on the laptop, 
 VMs, 64-bit and 32-bit. A power cut or a hang that never reaches KDL is not covered.
 
 ## QEMU: update the port from 8.2.2 (user request, 2027-01-01, soon)
-HaikuPorts has 8.2.2 (revision 6, 12 patches in 4 patch sets). DECISION OPEN (user): the latest 11.1.x or 11.2.x.
+HaikuPorts has 8.2.2 (revision 6, 12 patches in 4 patch sets). DECIDED (user, 2027-01-01): 11.2.x for
+64-bit, and 32-bit keeps 8.2.2 (two recipes side by side).
 - 2027-01-01: the newest are 11.1.5 and 11.2.0 (released 2026-12-16, no 11.2.x bug fix release yet).
-- Suggestion: port to 11.2, and publish it with 11.2.1 or later. Use 11.1.x if 11.2 causes trouble.
+- Plan: start the port on 11.2.0, publish it with 11.2.1 or later. Fall back to 11.1.x only if 11.2 causes trouble (ask).
 - QEMU 11.0 removed 32-bit hosts: meson.build stops with an error for the emulators. 32-bit RenkuOS has to stay on an older
   version (the recipe builds for x86 today). 32-bit guests on a 64-bit host are not affected.
-  Choices for 32-bit hosts: keep the 8.2.2 recipe (no work), 9.2.4 (last series that runs 64-bit guests there), or 10.0.17
+  Not chosen for 32-bit hosts: 9.2.4 (last series that runs 64-bit guests there), or 10.0.17
   (newest fixes, 32-bit guests only). NVMM is 64-bit only, so QEMU on 32-bit RenkuOS only has slow software emulation.
 - New build needs in 11.2.0: meson 1.6.0, glib 2.66. Rust is optional. Check what HaikuPorts has.
 - 11.1 and 11.2 have the fix for the xHCI controller that is never freed after an unplug. 11.2.0 does not fix the two crashes
