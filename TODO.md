@@ -311,3 +311,18 @@ Reproduce first, then check open PRs by janos-szenfner and upstream.
 
 ## BFS: formatting leaves a journal and its thread behind (found 2026-12-30, bfs-reset, nobody works on it)
 Volume::Initialize() creates the journal, but nothing deletes it: ~Volume() does not, and bfs_initialize() just returns. Each format leaves the Journal object, its semaphore and a sleeping "bfs log flusher" thread (still in main 710fed69985, by reading). SEEN in kernel debugger thread lists on VMs 108 and 109: one more such thread per formatted disk (7 after 7 rounds), none of them belonging to a mounted volume. The thread keeps a pointer to the journal, whose volume is gone; it only sleeps, so no crash is known. Fix idea: shut the journal down and delete it in Initialize() on success and on every error path. Related, but different: #2057 (failed mounts), #2425 (order at unmount). Other systems not checked.
+
+## Small bugs seen while reviewing other PRs (found 2027-01-01, pr-watch, reading only, nobody works on them)
+None was reproduced. Check open PRs, issues and upstream before starting one. Line numbers: main 129b642d97.
+Read in the code by pr-watch:
+- groupmod: the long option --remove-user is mapped to 'A' (groupmod.cpp:62), so it adds the user to the group instead of removing them. The short option -R is right.
+- core_dump.cpp, BufferedFile::Write() (~661): `data` is not advanced when a write is split at the end of the buffer, so the second part repeats the first bytes in the core file.
+- index_server, VolumeWatcher.cpp:370 and :393: both places that handle the "enabled" attribute use WriteAttr(); one of them should most likely read it. index_server is not in any image list.
+- scsi_periph, error_handling.cpp:37-41: a deferred error is reported as success.
+Reported by the review agent, not checked:
+- getgrnam() may fail with ERANGE for groups with more than about 15-20 members (MAX_GROUP_BUFFER_SIZE, headers/private/libroot/user_group.h:32).
+- core_dump leaves a partial file after an error, so the next try fails with "File exists".
+- launch_daemon deletes jobs without unregistering their events (LaunchDaemon.cpp ~1618 and ~1781).
+- package_daemon: when the last volume of a root goes, ~Root() closes the job queue, and a queued _DeleteVolume job is dropped (the Volume leaks).
+- net_server: options or search lines that a user added to the generated resolv.conf are lost at the next rewrite, and a symbolic link there is replaced by a normal file.
+- x86_64 kernel with 32-bit programs: image_info may have no conversion for the 32-bit layout.
