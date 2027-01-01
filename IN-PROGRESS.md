@@ -1252,7 +1252,7 @@ Both seen once, 2027-01-01, during PCIe hot plug tests. The first is reproduced,
   64-bit guest (no task gate there): KDL comes up and QEMU keeps running. NetBSD trunk, DragonFlyBSD master and QEMU master
   don't handle it either, so a newer QEMU alone does not help. No open RenkuOS PR or issue covers it.
   Options: small, report the task switch as a shutdown (guest restarts, crash information lost); full, emulate the task switch so the
-  guest reaches KDL. Chosen: full. CLAIMED by HP iLO (alan-be) 2027-01-01, branch nvmm-task-switch: nvmm_x86_vmx.c reports the task switch as a
+  guest reaches KDL. Chosen: full. CLAIMED by HP iLO (alan-be) 2027-01-01, branch nvmm-task-switch, draft PR #2796 (compiles on x86_64, VMX tests not run yet): nvmm_x86_vmx.c reports the task switch as a
   new exit, libnvmm carries it out inside nvmm_vcpu_run(), so QEMU should need no change. Nothing written yet.
 - 64-bit guest, jump to address 0 below xhci_pci_intr_raise(): the registers match msi_send_message() calling
   dev->msi_trigger, which pci_qdev_unrealize() sets to NULL. Likely a guest write to the controller that was waiting for
