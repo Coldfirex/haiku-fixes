@@ -1065,7 +1065,7 @@ CLAIMED 2026-12-31, same owner, second PR: the Time zone tab (selection jumps ba
 PR #2671 (ready for review since 2026-12-31, merge #2667 first): submitted/time-zone-tab-fixes/STATUS.md.
 CLAIMED 2026-12-31, same owner, third PR: the Network time tab, branch network-time-tab-fixes, files src/preferences/time/NetworkTimeView.* and a few lines in ntp.cpp. Scope: Revert before a settings file exists empties the list; removing the last server leaves no default; Stop kills the thread and leaks its socket; the thread reads the settings while they can change; old error text on a timeout; fraction of a second lost on 32-bit.
 Not in scope: IPv4 lookup and the exit code of Time --update (both in #2611).
-PR #2684: submitted/network-time-tab-fixes/STATUS.md.
+PR #2684 (ready for review since 2026-12-31): submitted/network-time-tab-fixes/STATUS.md.
 
 ## BFS attributes: truncating doesn't update everything (left over from #2527, NOT CLAIMED)
 Left over, by reading only, not claimed (all in main as well): O_TRUNC does nothing for an attribute in the inode, so old data stays if the first write is not at position 0; an attribute with its own file and an index keeps its old index key when it is opened with O_TRUNC and replaced; writes at a position other than 0 never update the index. The three belong together: truncating properly also has to update the index.
