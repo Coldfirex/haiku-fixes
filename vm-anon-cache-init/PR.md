@@ -20,7 +20,7 @@ Revert the commit. Nothing else depends on it, and nothing on disk and no interf
 - **Forced failures:** a [test-only change](https://github.com/Coldfirex/haiku-fixes/blob/main/vm-anon-cache-init/evidence/test-only-injection.diff) makes this allocation fail on demand, and a [small program](https://github.com/Coldfirex/haiku-fixes/blob/main/vm-anon-cache-init/evidence/cftest.c) creates unswappable areas, swappable areas and files that way, on x86_64 and x86_gcc2h VMs ([x86_64 log](https://github.com/Coldfirex/haiku-fixes/blob/main/vm-anon-cache-init/evidence/forced-failures-x86_64.txt), [x86_gcc2h log](https://github.com/Coldfirex/haiku-fixes/blob/main/vm-anon-cache-init/evidence/forced-failures-x86_gcc2h.txt)). Main panics on the first failure, and so does the first version of this PR, both for areas and for files. With this version all failures were refused with "no memory" (90,000 on x86_64, 108,500 on x86_gcc2h), areas created afterwards work, and free memory was within 250 KiB of what it had been after 2000 failures in a row.
 - **Load with little free memory:** two rounds of stress-ng (fork, vfork, mmap, vm, fault, brk, stack, hdd, dentry), 15 minutes each, on both VMs, while another program took the free memory down to 0 MB and the forced failures went on. All stressors passed, no panic. `checkfs` afterwards found no errors on x86_gcc2h. On x86_64 it found no errors either, but 1936 blocks that could be freed; the earlier kernels had panicked on that same volume, and it was not checked between the stages.
 
-**Still to do before this is ready:** a run on real hardware, and a final review.
+**Still to do before this is ready:** a run on real hardware.
 
 Assisted-by: Claude Opus 5.6
 
