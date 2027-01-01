@@ -2,9 +2,11 @@
  * Copyright 2027, Alan Shearer.
  * Distributed under the terms of the MIT License.
  *
- * cachefail swap|noswap|file COUNT: creates COUNT areas or files on a test kernel that makes
+ * cftest swap|noswap|file COUNT: creates COUNT areas or files on a test kernel that makes
  * VMCache::Init() fail for threads named "cachefail". Every creation has to
  * fail with B_NO_MEMORY, and the free memory must not change.
+ * The program itself must not be called "cachefail": its main thread would have
+ * that name from the start, and the program could not even be loaded.
  */
 #include <OS.h>
 #include <errno.h>
@@ -26,6 +28,8 @@ main(int argc, char** argv)
 
 	if (argc < 3)
 		return 2;
+	if (strstr(argv[0], "cachefail") != NULL)
+		return 3;
 	noswap = strcmp(argv[1], "noswap") == 0;
 	file = strcmp(argv[1], "file") == 0;
 	count = atoi(argv[2]);
