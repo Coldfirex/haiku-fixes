@@ -656,9 +656,8 @@ R5OS PRs). Each becomes its own PR, author jmgasper, Ported-from/Ported-from-lic
  - CLAIMED 2027-01-01, perf-scaling (alan-be), branch mutex-spin-kdebug (on top of #2055): the same for KDEBUG
    kernels (level 2, the x86 nightlies), which #2055 leaves alone. Page faults from 2-4 threads, G6 VM: about
    3,300-3,500/s at level 2 and 3,500-3,900/s at level 1 without #2055, 396,000-472,000/s at level 1 with it.
- - CLAIMED 2027-01-01, perf-scaling (4b00da), branch vm-anon-cache-init (own PR, base main, draft #2782): VMAnonymousCache and
-   VMAnonymousNoSwapCache set their members only after VMCache::Init(), and their destructors use them when it failed
-   for lack of memory. Crashed a test VM at low memory. Same code in Haiku, R5OS and air/OS.
+ - CLAIMED 2027-01-01, perf-scaling (4b00da), branch vm-anon-cache-init (own PR, base main, draft #2782): when VMCache::Init()
+   fails for lack of memory, the cache is deleted with unset members (anonymous caches) and a reference count of 1 (all). Crashed a test VM at low memory. Same code in Haiku, R5OS and air/OS.
 3. VM scalable faults, page allocation and page daemon: airos-works/haiku c904deeeba (#97-#100), 16 files,
    +1643/-142. Overlaps my VM PRs (#1593 merged, #1756, #1779 merged 2026-12-24): merge carefully. Branch port-vm-scalable.
    2027-01-01 (perf-scaling): looked at, no code yet. A dry merge onto main e6c9090206 conflicts in vm.cpp (6), vm_page.cpp (2) and the

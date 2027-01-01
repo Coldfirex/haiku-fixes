@@ -1,7 +1,8 @@
-# vm-anon-cache-init: crash when an anonymous cache can't be set up for lack of memory
+# vm-anon-cache-init: crash when a VM cache can't be set up for lack of memory
 
-PR: RenkuOS/Source 2782 (draft). Owner perf-scaling (4b00da). Branch vm-anon-cache-init = f01e4a57ad, one commit on main e6c9090206.
+PR: RenkuOS/Source 2782 (draft). Owner perf-scaling (4b00da). Branch vm-anon-cache-init = 8f9d5edfad, one commit on main e6c9090206.
 
 - Searched 2027-01-01: no RenkuOS PR or issue for it; Haiku, R5OS and air/OS have the same code in VMAnonymousCache.
-- Test: aci-base (main d3639d9006 + test-only forced failure) against aci-fix (the same + this commit), x86_64 running, x86_gcc2h queued.
-- Open: test results on both, review (agent, then /code-review once), dupcheck again before ready. High-risk path: two approvals.
+- Review 2027-01-01 of the first version (f01e4a57ad): the reference count stays 1 after a failed VMCache::Init(), so ~VMCache() still panics on its assertion. Fixed in 8f9d5edfad; not reviewed again yet.
+- Test: aci2-base (main d3639d9006 + test-only forced failure), aci2-old (+ first version), aci2-fix (+ this version); x86_64 started, x86_gcc2h queued. No results yet.
+- Open: test results on both, real hardware, re-review of the change, /code-review once, dupcheck again before ready. High-risk path: two approvals.

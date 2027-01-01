@@ -1,20 +1,21 @@
 TEST ONLY: fail VMCache::Init() for threads named cachefail
 
 diff --git a/src/system/kernel/vm/VMCache.cpp b/src/system/kernel/vm/VMCache.cpp
-index 2c6afba4d7..f943f5fe01 100644
+index 2c6afba4d7..eb02f7ae78 100644
 --- a/src/system/kernel/vm/VMCache.cpp
 +++ b/src/system/kernel/vm/VMCache.cpp
-@@ -654,6 +654,17 @@ VMCache::Init(const char* name, uint32 cacheType, uint32 allocationFlags)
+@@ -654,6 +654,18 @@ VMCache::Init(const char* name, uint32 cacheType, uint32 allocationFlags)
  #endif
  
  	fCacheRef = new(gCacheRefObjectCache, allocationFlags) VMCacheRef(this);
-+	if (cacheType == CACHE_TYPE_RAM && fCacheRef != NULL
++	if ((cacheType == CACHE_TYPE_RAM || cacheType == CACHE_TYPE_VNODE)
++		&& fCacheRef != NULL
 +		&& strcmp(thread_get_current_thread()->name, "cachefail") == 0) {
 +		static int32 sFailed = 0;
 +		int32 n = atomic_add(&sFailed, 1) + 1;
 +		if (n <= 3 || n % 500 == 0) {
-+			dprintf("CACHEFAIL %" B_PRId32 " %s, available memory %" B_PRIdOFF
-+				" KiB\n", n, name, vm_available_memory() / 1024);
++			dprintf("CACHEFAIL %" B_PRId32 " type %" B_PRIu32 " %s, available memory %" B_PRIdOFF
++				" KiB\n", n, cacheType, name, vm_available_memory() / 1024);
 +		}
 +		object_cache_delete(gCacheRefObjectCache, fCacheRef);
 +		fCacheRef = NULL;

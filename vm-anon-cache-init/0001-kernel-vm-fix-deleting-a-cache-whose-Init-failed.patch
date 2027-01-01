@@ -1,28 +1,34 @@
-From f01e4a57adc25b5ff666b8e01e4621ec3bc8ef35 Mon Sep 17 00:00:00 2001
+From 8f9d5edfad33be33c879669b98692ce07dfc448d Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
-Date: Fri, 1 Jan 2027 09:20:48 -0600
-Subject: [PATCH] kernel/vm: initialize anonymous caches before VMCache::Init()
+Date: Fri, 1 Jan 2027 09:26:45 -0600
+Subject: [PATCH] kernel/vm: fix deleting a cache whose Init() failed
 
-VMAnonymousCache::Init() and VMAnonymousNoSwapCache::Init() returned
-early when VMCache::Init() failed, which it does when there is no memory
-for the VMCacheRef. VMCacheFactory::CreateAnonymousCache() then deletes
-the cache, and the destructors used members that had never been set:
-~VMAnonymousCache() deleted a garbage fNoSwapPages pointer and gave back
-garbage amounts of swap space and memory, ~VMAnonymousNoSwapCache() a
-garbage amount of memory.
+VMCache::Init() fails when there is no memory for the VMCacheRef. The
+VMCacheFactory methods then delete the cache, which crashed the kernel
+in two ways:
 
-With little free memory, an mmap() crashed the kernel this way with a
-general protection fault in ~Bitmap().
+* VMAnonymousCache::Init() and VMAnonymousNoSwapCache::Init() returned
+  before they had set their own members, and the destructors used them:
+  ~VMAnonymousCache() deleted a garbage fNoSwapPages pointer and gave
+  back garbage amounts of swap space and memory,
+  ~VMAnonymousNoSwapCache() a garbage amount of memory.
+* VMCache::Init() left the reference count at 1, and ~VMCache() asserts
+  that it is 0. This affects all cache types, in kernels built with
+  KDEBUG.
 
-Set the members first, and call VMCache::Init() last. The other cache
-types do not use members in their destructors that Init() sets.
+With little free memory, an mmap() crashed the kernel the first way,
+with a general protection fault in ~Bitmap().
+
+Set the members of the anonymous caches first, and call VMCache::Init()
+last. Reset the reference count when VMCache::Init() fails.
 
 Assisted-by: Claude Opus 5.6
 Signed-off-by: Alan Shearer <sakison@gmail.com>
 ---
  src/system/kernel/vm/VMAnonymousCache.cpp       | 8 +++-----
  src/system/kernel/vm/VMAnonymousNoSwapCache.cpp | 8 +++-----
- 2 files changed, 6 insertions(+), 10 deletions(-)
+ src/system/kernel/vm/VMCache.cpp                | 6 +++++-
+ 3 files changed, 11 insertions(+), 11 deletions(-)
 
 diff --git a/src/system/kernel/vm/VMAnonymousCache.cpp b/src/system/kernel/vm/VMAnonymousCache.cpp
 index a166f65bc5..69ea1d52fa 100644
@@ -75,6 +81,24 @@ index 9d0982f7dc..e95b02685a 100644
  }
  
  
+diff --git a/src/system/kernel/vm/VMCache.cpp b/src/system/kernel/vm/VMCache.cpp
+index 2c6afba4d7..1d026a11d8 100644
+--- a/src/system/kernel/vm/VMCache.cpp
++++ b/src/system/kernel/vm/VMCache.cpp
+@@ -654,8 +654,12 @@ VMCache::Init(const char* name, uint32 cacheType, uint32 allocationFlags)
+ #endif
+ 
+ 	fCacheRef = new(gCacheRefObjectCache, allocationFlags) VMCacheRef(this);
+-	if (fCacheRef == NULL)
++	if (fCacheRef == NULL) {
++		// The caller deletes the cache, and its destructor expects that no
++		// references are left.
++		fRefCount = 0;
+ 		return B_NO_MEMORY;
++	}
+ 
+ #if DEBUG_CACHE_LIST
+ 	rw_lock_write_lock(&sCacheListLock);
 -- 
 2.56.1.windows.2
 
