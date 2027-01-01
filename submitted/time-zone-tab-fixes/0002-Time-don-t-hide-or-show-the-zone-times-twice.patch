@@ -1,0 +1,35 @@
+From 7d648308b2caf4c8d36440a3759047c868f04eb3 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Thu, 31 Dec 2026 18:32:44 -0600
+Subject: [PATCH 2/3] Time: don't hide or show the zone times twice
+
+BView counts the Hide() and Show() calls. _ShowOrHidePreview() also made
+them without a change, at the start with GMT or by Revert for example, and
+then the next change had no effect: the current and the preview time
+stayed hidden with the hardware clock set to GMT, or visible with it set
+to local time.
+
+Assisted-by: Claude Opus 5.6
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/preferences/time/ZoneView.cpp | 4 ++++
+ 1 file changed, 4 insertions(+)
+
+diff --git a/src/preferences/time/ZoneView.cpp b/src/preferences/time/ZoneView.cpp
+index 51bf6bd53c..8908cc5237 100644
+--- a/src/preferences/time/ZoneView.cpp
++++ b/src/preferences/time/ZoneView.cpp
+@@ -633,6 +633,10 @@ TimeZoneView::_UpdateGmtSettings()
+ void
+ TimeZoneView::_ShowOrHidePreview()
+ {
++	// Hide() and Show() calls are counted, so only call them on a change
++	if (fUseGmtTime != fCurrent->IsHidden(fCurrent))
++		return;
++
+ 	if (fUseGmtTime) {
+ 		// Hardware clock uses GMT time, changing timezone will adjust the
+ 		// offset and we need to display a preview
+-- 
+2.56.1.windows.2
+
