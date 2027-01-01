@@ -1,0 +1,265 @@
+Forced failures of the cache reference allocation on a x86_64 VM, build hrev60072+4859 with the changed kernel, 2027-01-01.
+
+### cftest on the installed build (no forced failures)
+swap: 0 no memory, 0 other errors, 3 created, free memory changed by 0 KiB
+swap: normal area afterwards: ok
+cftest on stock: exit 1
+
+### main
+== base hrev60072+4859 Jan  1 2027 15:3
+== noswap 1 16:34:33
+CACHEFAIL 1 type 1 VMAnonymousNoSwapCache, available memory 1972412 KiB
+PANIC: ASSERT FAILED (../src/system/kernel/vm/vm.cpp:4916): (amount % 4096) == 0
+Welcome to Kernel Debugging Land...
+revision: 
+Thread 361 "cachefail" running on CPU 1
+stack trace for thread 361 "cachefail"
+    kernel stack: 0xffffffff85d0b000 to 0xffffffff85d10000
+      user stack: 0x00007fcd73848000 to 0x00007fcd77848000
+frame                       caller             <image>:function + offset
+ 0 ffffffff85d0fa80 (+  32) ffffffff801787bb   <kernel_x86_64> arch_debug_call_with_fault_handler + 0x1d
+ 1 ffffffff85d0fad0 (+  80) ffffffff800c2450   <kernel_x86_64> debug_call_with_fault_handler + 0x80
+ 2 ffffffff85d0fb30 (+  96) ffffffff800c3cd9   <kernel_x86_64> kernel_debugger_loop(char const*, char const*, __va_list_tag*, int) + 0x1c9
+ 3 ffffffff85d0fb90 (+  96) ffffffff800c4066   <kernel_x86_64> kernel_debugger_internal(char const*, char const*, __va_list_tag*, int) + 0x76
+ 4 ffffffff85d0fc80 (+ 240) ffffffff800c4454   <kernel_x86_64> panic + 0xb4
+ 5 ffffffff85d0fcb0 (+  48) ffffffff8014d2a9   <kernel_x86_64> vm_unreserve_memory(unsigned long) + 0x49
+ 6 ffffffff85d0fcd0 (+  32) ffffffff8016d727   <kernel_x86_64> VMAnonymousNoSwapCache::DeleteObject() + 0x37
+ 7 ffffffff85d0fd10 (+  64) ffffffff80171cd4   <kernel_x86_64> VMCache::Delete() + 0x1c4
+ 8 ffffffff85d0fd50 (+  64) ffffffff80171ea9   <kernel_x86_64> VMCacheFactory::CreateAnonymousCache(VMCache*&, bool, int, int, bool, int) + 0x179
+ 9 ffffffff85d0fe40 (+ 240) ffffffff801559f5   <kernel_x86_64> vm_create_anonymous_area + 0x275
+10 ffffffff85d0ff20 (+ 224) ffffffff801568bb   <kernel_x86_64> _user_create_area + 0x11b
+11 ffffffff85d0ff30 (+  16) ffffffff8017a7b8   <kernel_x86_64> x86_64_syscall_entry + 0x10a
+user iframe at 0xffffffff85d0ff30 (end = 0xffffffff85d0fff8)
+ rax 0xca                  rbx 0x7fcd77848648        rcx 0x10d4f48f4dc
+ rdx 0x6                   rsi 0x7fcd77847248        rdi 0xfceaeb9f48
+ rbp 0x7fcd77847660         r8 0x2                    r9 0x3
+ r10 0x4000                r11 0x246                 r12 0x1
+ r13 0x7fcd77847248        r14 0x0                   r15 0x0
+ rip 0x10d4f48f4dc         rsp 0x7fcd77847228     rflags 0x246
+ vector: 0x63, error code: 0x0
+12 00007fcd77847660 (+   0) 0000010d4f48f4dc   </boot/system/lib/libroot.so> _kern_create_area + 0x0c
+
+### first version of the PR
+== old hrev60072+4859 Jan  1 2027 15:3
+== noswap 1 16:40:58
+CACHEFAIL 1 type 1 VMAnonymousNoSwapCache, available memory 1972344 KiB
+PANIC: ASSERT FAILED (../src/system/kernel/vm/VMCache.cpp:626): fRefCount == 0 && page_count == 0 && fRemovedBusyPages.IsEmpty()
+Welcome to Kernel Debugging Land...
+revision: 
+Thread 362 "cachefail" running on CPU 1
+stack trace for thread 362 "cachefail"
+    kernel stack: 0xffffffff85d25000 to 0xffffffff85d2a000
+      user stack: 0x00007f5716197000 to 0x00007f571a197000
+frame                       caller             <image>:function + offset
+ 0 ffffffff85d29a90 (+  32) ffffffff8017877b   <kernel_x86_64> arch_debug_call_with_fault_handler + 0x1d
+ 1 ffffffff85d29ae0 (+  80) ffffffff800c2450   <kernel_x86_64> debug_call_with_fault_handler + 0x80
+ 2 ffffffff85d29b40 (+  96) ffffffff800c3cd9   <kernel_x86_64> kernel_debugger_loop(char const*, char const*, __va_list_tag*, int) + 0x1c9
+ 3 ffffffff85d29ba0 (+  96) ffffffff800c4066   <kernel_x86_64> kernel_debugger_internal(char const*, char const*, __va_list_tag*, int) + 0x76
+ 4 ffffffff85d29c90 (+ 240) ffffffff800c4454   <kernel_x86_64> panic + 0xb4
+ 5 ffffffff85d29cb0 (+  32) ffffffff8016e7c2   <kernel_x86_64> VMCache::~VMCache() + 0x42
+ 6 ffffffff85d29cd0 (+  32) ffffffff8016d72f   <kernel_x86_64> VMAnonymousNoSwapCache::DeleteObject() + 0x3f
+ 7 ffffffff85d29d10 (+  64) ffffffff80171c94   <kernel_x86_64> VMCache::Delete() + 0x1c4
+ 8 ffffffff85d29d50 (+  64) ffffffff80171e69   <kernel_x86_64> VMCacheFactory::CreateAnonymousCache(VMCache*&, bool, int, int, bool, int) + 0x179
+ 9 ffffffff85d29e40 (+ 240) ffffffff801559f5   <kernel_x86_64> vm_create_anonymous_area + 0x275
+10 ffffffff85d29f20 (+ 224) ffffffff801568bb   <kernel_x86_64> _user_create_area + 0x11b
+11 ffffffff85d29f30 (+  16) ffffffff8017a778   <kernel_x86_64> x86_64_syscall_entry + 0x10a
+user iframe at 0xffffffff85d29f30 (end = 0xffffffff85d29ff8)
+ rax 0xca                  rbx 0x7f571a197648        rcx 0x1c7184154dc
+ rdx 0x6                   rsi 0x7f571a1962b8        rdi 0x16d5968df48
+ rbp 0x7f571a1966d0         r8 0x2                    r9 0x3
+ r10 0x4000                r11 0x246                 r12 0x1
+ r13 0x7f571a1962b8        r14 0x0                   r15 0x0
+ rip 0x1c7184154dc         rsp 0x7f571a196298     rflags 0x246
+ vector: 0x63, error code: 0x0
+12 00007f571a1966d0 (+   0) 000001c7184154dc   </boot/system/lib/libroot.so> _kern_create_area + 0x0c
+
+### first version of the PR, files
+== oldf hrev60072+4859 Jan  1 2027 15:3
+== file 1 16:46:02
+CACHEFAIL 1 type 2 VMVnodeCache, available memory 1972804 KiB
+PANIC: ASSERT FAILED (../src/system/kernel/vm/VMCache.cpp:626): fRefCount == 0 && page_count == 0 && fRemovedBusyPages.IsEmpty()
+Welcome to Kernel Debugging Land...
+revision: 
+Thread 249 "cachefail" running on CPU 2
+stack trace for thread 249 "cachefail"
+    kernel stack: 0xffffffff81490000 to 0xffffffff81495000
+      user stack: 0x00007f7fc113c000 to 0x00007f7fc513c000
+frame                       caller             <image>:function + offset
+ 0 ffffffff814946f0 (+  32) ffffffff8017877b   <kernel_x86_64> arch_debug_call_with_fault_handler + 0x1d
+ 1 ffffffff81494740 (+  80) ffffffff800c2450   <kernel_x86_64> debug_call_with_fault_handler + 0x80
+ 2 ffffffff814947a0 (+  96) ffffffff800c3cd9   <kernel_x86_64> kernel_debugger_loop(char const*, char const*, __va_list_tag*, int) + 0x1c9
+ 3 ffffffff81494800 (+  96) ffffffff800c4066   <kernel_x86_64> kernel_debugger_internal(char const*, char const*, __va_list_tag*, int) + 0x76
+ 4 ffffffff814948f0 (+ 240) ffffffff800c4454   <kernel_x86_64> panic + 0xb4
+ 5 ffffffff81494910 (+  32) ffffffff8016e7c2   <kernel_x86_64> VMCache::~VMCache() + 0x42
+ 6 ffffffff81494930 (+  32) ffffffff8005ffa6   <kernel_x86_64> VMVnodeCache::DeleteObject() + 0x36
+ 7 ffffffff81494970 (+  64) ffffffff80171c94   <kernel_x86_64> VMCache::Delete() + 0x1c4
+ 8 ffffffff814949b0 (+  64) ffffffff80171ef3   <kernel_x86_64> VMCacheFactory::CreateVnodeCache(VMCache*&, vnode*, ModifiedPageQueue*) + 0x73
+ 9 ffffffff814949f0 (+  64) ffffffff80126ba0   <kernel_x86_64> vfs_get_vnode_cache + 0x1f0
+10 ffffffff81494a30 (+  64) ffffffff8005e5ff   <kernel_x86_64> file_cache_create + 0x6f
+11 ffffffff81494b00 (+ 208) ffffffff8168930d   <bfs> Inode::Create[clone .localalias] (Transaction&, Inode*, char const*, int, int, unsigned int, bool
+12 ffffffff81494bc0 (+ 192) ffffffff81696caa   <bfs> bfs_create(fs_volume*, fs_vnode*, char const*, int, int, void**, long*) + 0xea
+13 ffffffff81494d70 (+ 432) ffffffff80120535   <kernel_x86_64> file_create_vnode(vnode*, char const*, int, int, bool) + 0x235
+14 ffffffff81494ec0 (+ 336) ffffffff80123de2   <kernel_x86_64> file_create(int, char*, int, int, bool) + 0x62
+15 ffffffff81494f20 (+  96) ffffffff8012a8b4   <kernel_x86_64> _user_open + 0xe4
+16 ffffffff81494f30 (+  16) ffffffff8017a778   <kernel_x86_64> x86_64_syscall_entry + 0x10a
+user iframe at 0xffffffff81494f30 (end = 0xffffffff81494ff8)
+ rax 0x72                  rbx 0x7f7fc513c648        rcx 0x1d267296f5c
+ rdx 0x302                 rsi 0x7f7fc513b830        rdi 0xffffff9c
+ rbp 0x7f7fc513b800         r8 0x7f7fc513b168         r9 0x0
+
+### this version
+== fix hrev60072+4859 Jan  1 2027 15:3
+== noswap 1 16:52:34
+noswap: 1 no memory, 0 other errors, 0 created, free memory changed by 0 KiB
+noswap: normal area afterwards: ok
+noswap: passed
+exit 0
+== noswap 10 16:52:37
+noswap: 10 no memory, 0 other errors, 0 created, free memory changed by 0 KiB
+noswap: normal area afterwards: ok
+noswap: passed
+exit 0
+== noswap 2000 16:52:39
+noswap: 2000 no memory, 0 other errors, 0 created, free memory changed by 232 KiB
+noswap: normal area afterwards: ok
+noswap: passed
+exit 0
+== swap 1 16:52:42
+swap: 1 no memory, 0 other errors, 0 created, free memory changed by 0 KiB
+swap: normal area afterwards: ok
+swap: passed
+exit 0
+== swap 10 16:52:44
+swap: 10 no memory, 0 other errors, 0 created, free memory changed by 0 KiB
+swap: normal area afterwards: ok
+swap: passed
+exit 0
+== swap 2000 16:52:47
+swap: 2000 no memory, 0 other errors, 0 created, free memory changed by 0 KiB
+swap: normal area afterwards: ok
+swap: passed
+exit 0
+== file 1 16:52:49
+file: 1 no memory, 0 other errors, 0 created, free memory changed by 0 KiB
+file: normal area afterwards: ok
+file: passed
+exit 0
+== file 10 16:52:51
+file: 10 no memory, 0 other errors, 0 created, free memory changed by -4 KiB
+file: normal area afterwards: ok
+file: passed
+exit 0
+== file 2000 16:52:54
+file: 2000 no memory, 0 other errors, 0 created, free memory changed by -184 KiB
+file: normal area afterwards: ok
+file: passed
+exit 0
+KERN: CACHEFAIL 1 type 1 VMAnonymousNoSwapCache, available memory 1971348 KiB
+KERN: CACHEFAIL 2 type 1 VMAnonymousNoSwapCache, available memory 1971348 KiB
+KERN: CACHEFAIL 3 type 1 VMAnonymousNoSwapCache, available memory 1971348 KiB
+KERN: CACHEFAIL 500 type 1 VMAnonymousNoSwapCache, available memory 1971104 KiB
+KERN: CACHEFAIL 1000 type 1 VMAnonymousNoSwapCache, available memory 1971104 KiB
+KERN: CACHEFAIL 1500 type 1 VMAnonymousNoSwapCache, available memory 1971188 KiB
+KERN: CACHEFAIL 2000 type 1 VMAnonymousNoSwapCache, available memory 1971340 KiB
+KERN: CACHEFAIL 2500 type 1 VMAnonymousCache, available memory 1971288 KiB
+KERN: CACHEFAIL 3000 type 1 VMAnonymousCache, available memory 1971288 KiB
+KERN: CACHEFAIL 3500 type 1 VMAnonymousCache, available memory 1971288 KiB
+KERN: CACHEFAIL 4000 type 1 VMAnonymousCache, available memory 1971288 KiB
+KERN: CACHEFAIL 4500 type 2 VMVnodeCache, available memory 1971264 KiB
+KERN: CACHEFAIL 5000 type 2 VMVnodeCache, available memory 1971200 KiB
+KERN: CACHEFAIL 5500 type 2 VMVnodeCache, available memory 1971136 KiB
+KERN: CACHEFAIL 6000 type 2 VMVnodeCache, available memory 1971104 KiB
+== low memory 1 16:52:56
+stress-ng: info:  [445] setting to a 14 mins 30 secs run per stressor
+stress-ng: info:  [445] dispatching hogs: 2 fork, 1 vfork, 2 mmap, 2 vm, 2 fault, 1 brk, 1 stack, 1 hdd, 1 dentry
+stress-ng: info:  [455] vm: using 24MB per stressor instance (total 48MB of 12.99MB available memory)
+stress-ng: info:  [453] mmap: using 128MB per stressor instance (total 256MB of 11.93MB available memory)
+stress-ng: info:  [463] hdd: using 64MB file system space per stressor instance (total 64MB of 21.14GB available file system space)
+stress-ng: info:  [470] vm: x86 movdiri instruction not supported, dropping back to plain 64 bit writes
+stress-ng: metrc: [445] stressor       bogo ops real time  usr time  sys time   bogo ops/s     bogo ops/s
+stress-ng: metrc: [445]                           (secs)    (secs)    (secs)   (real time) (usr+sys time)
+stress-ng: metrc: [445] fork               1681    870.36      0.28     39.23         1.93          42.55
+stress-ng: metrc: [445] vfork               867    870.16      0.10     18.54         1.00          46.53
+stress-ng: metrc: [445] mmap                 81    875.88      5.30    396.50         0.09           0.20
+stress-ng: metrc: [445] vm              4833938    870.27    142.16    256.44      5554.54       12127.24
+stress-ng: metrc: [445] fault              1785    870.23      0.11     21.61         2.05          82.18
+stress-ng: metrc: [445] brk             1215419    870.20      1.86     33.47      1396.71       34402.07
+stress-ng: metrc: [445] stack         209881794    870.21    217.89    377.65    241184.42      352423.45
+stress-ng: metrc: [445] hdd               49710    870.27      3.71     15.43        57.12        2597.60
+stress-ng: metrc: [445] dentry             2197    870.46      0.14      5.23         2.52         409.31
+stress-ng: info:  [445] skipped: 0
+stress-ng: info:  [445] passed: 13: fork (2) vfork (1) mmap (2) vm (2) fault (2) brk (1) stack (1) hdd (1) dentry (1)
+stress-ng: info:  [445] failed: 0
+stress-ng: info:  [445] metrics untrustworthy: 0
+stress-ng: info:  [445] successful run completed in 14 mins 36.24 secs
+stress-ng exit 0
+memhog: lowest free MB 0, took 2090 MB, refused 0 times
+memhog ended 0 17:07:57
+noswap: 200 no memory, 0 other errors, 0 created, free memory changed by 2444 KiB
+noswap: normal area afterwards: ok
+noswap: passed
+cachefail during load: 168 runs all refused, 0 with another result
+== low memory 2 17:08:07
+stress-ng: info:  [3583] setting to a 14 mins 30 secs run per stressor
+stress-ng: info:  [3583] dispatching hogs: 2 fork, 1 vfork, 2 mmap, 2 vm, 2 fault, 1 brk, 1 stack, 1 hdd, 1 dentry
+stress-ng: info:  [3591] mmap: using 128MB per stressor instance (total 256MB of 11.23MB available memory)
+stress-ng: info:  [3595] vm: using 24MB per stressor instance (total 48MB of 10.41MB available memory)
+stress-ng: info:  [3617] hdd: using 64MB file system space per stressor instance (total 64MB of 21.14GB available file system space)
+stress-ng: info:  [3603] vm: x86 movdiri instruction not supported, dropping back to plain 64 bit writes
+stress-ng: metrc: [3583] stressor       bogo ops real time  usr time  sys time   bogo ops/s     bogo ops/s
+stress-ng: metrc: [3583]                           (secs)    (secs)    (secs)   (real time) (usr+sys time)
+stress-ng: metrc: [3583] fork               1832    870.34      0.27     38.73         2.10          46.97
+stress-ng: metrc: [3583] vfork               957    870.24      0.10     18.76         1.10          50.75
+stress-ng: metrc: [3583] mmap                100    871.71      6.56    341.94         0.11           0.29
+stress-ng: metrc: [3583] vm              4369862    870.36    117.70     93.55      5020.75       20685.20
+stress-ng: metrc: [3583] fault              1423    869.38      0.08     11.87         1.64         119.10
+stress-ng: metrc: [3583] brk             1637824    866.49      2.27     34.93      1890.18       44026.54
+stress-ng: metrc: [3583] stack         137566110    866.18    145.83    325.33    158819.82      291975.33
+stress-ng: metrc: [3583] hdd              168930    866.10     11.95     85.44       195.05        1734.62
+stress-ng: metrc: [3583] dentry            22693    856.29      0.86     45.26        26.50         492.07
+stress-ng: info:  [3583] skipped: 0
+stress-ng: info:  [3583] passed: 13: fork (2) vfork (1) mmap (2) vm (2) fault (2) brk (1) stack (1) hdd (1) dentry (1)
+stress-ng: info:  [3583] failed: 0
+stress-ng: info:  [3583] metrics untrustworthy: 0
+stress-ng: info:  [3583] successful run completed in 14 mins 31.87 secs
+stress-ng exit 0
+memhog: lowest free MB 0, took 2103 MB, refused 6 times
+memhog ended 0 17:23:07
+noswap: 200 no memory, 0 other errors, 0 created, free memory changed by 1316 KiB
+noswap: normal area afterwards: ok
+noswap: passed
+cachefail during load: 230 runs all refused, 0 with another result
+== after
+faultonly threads 1 x 96 MiB: 0.071 s, 346888 faults/s total
+faultonly threads 2 x 96 MiB: 13.774 s, 3568 faults/s total
+faultonly threads 4 x 96 MiB: 28.673 s, 3429 faults/s total
+swap: 2000 no memory, 0 other errors, 0 created, free memory changed by 0 KiB
+swap: normal area afterwards: ok
+swap: passed
+file: 500 no memory, 0 other errors, 0 created, free memory changed by 0 KiB
+file: normal area afterwards: ok
+file: passed
+noswap: 2000 no memory, 0 other errors, 0 created, free memory changed by 0 KiB
+noswap: normal area afterwards: ok
+noswap: passed
+KERN: CACHEFAIL 89000 type 1 VMAnonymousNoSwapCache, available memory 1909572 KiB
+KERN: CACHEFAIL 89500 type 1 VMAnonymousNoSwapCache, available memory 1909572 KiB
+KERN: CACHEFAIL 90000 type 1 VMAnonymousNoSwapCache, available memory 1909572 KiB
+== checkfs
+        838 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	1936 blocks could be freed
+
+	files		473
+	directories	157
+	attributes	122
+	attr. dirs	78
+	indices		8
+
+	direct block runs		707 (2.35 GiB)
+	indirect block runs		4 (in 1 array blocks, 510.89 MiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+checkfs exit 0
+AT-END
+Panics on the serial line: 0
