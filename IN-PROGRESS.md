@@ -1282,6 +1282,9 @@ Both seen once, 2027-01-01, during PCIe hot plug tests. The first is reproduced,
   (not tested). A web search found no existing fix.
   Possible small fix for the port: ignore register accesses once the device is no longer realized. Not written.
   Next: run the same test on 11.2 when the port exists.
+- Probably crash 2 again, on a second host: 2027-01-01 16:33, VM 110 on the Proxmox host (QEMU 11.1.3, KVM, 32-bit guest): QEMU segfault, jump to address 0, while
+  the test unplugged a bridge with a busy nec-usb-xhci (MSI) behind it. No core file, so the same call is not proven. No panic in the guest log.
+  If it is the same, neither NVMM nor QEMU 8.2.2 is needed for it. (pci-hotplug)
 
 ## 32-bit kernel: a double fault with PAE does not enter KDL (found 2027-01-01 by HP iLO (alan-be), CLAIMED 2027-01-01 by HP iLO (alan-be), branch double-fault-pae)
 init_double_fault() (x86/32/descriptors.cpp) stores the CR3 of the boot loader in the double fault TSS. Later _EnablePAE()
