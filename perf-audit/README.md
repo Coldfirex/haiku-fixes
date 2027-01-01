@@ -393,3 +393,22 @@ No RenkuOS PR touches libroot rw_lock (searched rw_lock, MultiLocker, rwlock, lo
 Fixed: MERGED #1465 (branch libroot-rwlock-reader-fast-path): port the kernel rw_lock counting (one atomic add for a
 reader that meets no writer; writers and readers that meet one use the mutex and queue). Struct size unchanged,
 holder kept. pthread_rwlock has the same problem: separate item, after this.
+
+### F19 with #2055 (G6 VM, 4 vCPUs, 2027-01-01, results/g6vm-faults-2055.txt)
+`faultonly 4 128`, median of 5 runs, page faults per second in total:
+
+| | stock 4859, level 2 | level 1 without #2055 | level 1 with #2055 |
+|---|---|---|---|
+| 1 thread | 320,545 | 286,968 | 431,703 |
+| 2 threads | 3,268 | 3,865 | 395,902 |
+| 4 threads | 3,478 | 3,459 | 472,141 |
+| 1 process | 218,688 | 250,021 | 254,756 |
+| 2 processes | 48,037 | 42,972 | 413,057 |
+| 4 processes | 19,720 | 18,973 | 545,610 |
+
+- The collapse is not caused by the debug level. It goes away with #2055.
+- With #2055, 1 to 4 threads still hardly scale. That is what the VM port (port-vm-scalable) is for.
+- #2055 leaves the mutex of level 2 kernels (the x86 nightlies) alone: branch mutex-spin-kdebug.
+- Limits: the samples vary a lot (4 threads with #2055: 143,000 to 601,000), the two level 1 builds have different base
+  commits (d3639d9006, a9d43d758f), and waking a thread is very slow in this nested VM. On the laptop, without #2055, the
+  loss was 613,000 to about 165,000. Don't quote the factor as a hardware number.
