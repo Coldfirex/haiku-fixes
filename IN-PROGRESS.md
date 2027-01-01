@@ -47,6 +47,11 @@ RenkuOSPorts, x86_64 and x86_gcc2 + _x86; (2) decode/encode baseline on 6.1 with
 sample set; (3) port the add-on, starting from Errata commit 00e00e313c (Thomas Lindell, FFmpeg 8), then the 9.1 changes;
 (4) compare. No media add-on port to 9 found elsewhere (RenkuOS, Errata, R5OS, air/OS, Beacon, Haiku, 2027-01-01).
 Overlaps open PR #2370 (AVCodecDecoder). The full mediatest tool comes later.
+STATUS 2027-01-01: draft PRs open, Source #2810 and RenkuOSPorts #116. Packages built for x86_64, x86_gcc2 and _x86.
+x86_64: stock add-on, branch on 6.1 and branch on 9.1 compared (11 written files, 72 read, no crashes; branch on 6.1 is
+identical to stock). haiku_datatranslators builds with both versions. Left: 32-bit add-on and compare, full image,
+MediaPlayer, review. Hosting: ports.renkuos.org and renkuports.druware.com have x86_64 and arm64, no x86_gcc2, so
+32-bit stays on 6.1 until there is one. Uncompressed RGB in AVI does not decode on 6.1 or 9.1 (old, left alone).
 Test coverage reviewed first (media-test-coverage.md): the suite covers encoding and MediaConverter well but not
 decoding real-world files, seeking, timing/metadata, damaged files or MediaPlayer, and has no baseline/compare.
 Proposed: differential harness + FATE corpus + crash catching before the update.
