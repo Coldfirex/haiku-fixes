@@ -654,8 +654,9 @@ R5OS PRs). Each becomes its own PR, author jmgasper, Ported-from/Ported-from-lic
    lock.h, cpu.h, scheduler.cpp, thread.cpp, +491/-158 (perf-audit "root cause"; my exp-mutex-spin was never a PR).
    Branch port-mutex-spin. PR #2055 READY since 2027-01-01 (320fc8d0e4 on main a9d43d758f), needs two approvals.
    Measured 2027-01-01 with 8 virtual CPUs (G6 VM, level 1, page faults/s): without #2055 about 400,000 with one thread and 6,000 with
-   two; with it about 400,000-500,000 up to 4 threads, 230,000 with 5, 90,000 with 6, 24,000 with 8. Why it falls from 5 threads on is
-   not known yet; test kernels are running (perf-scaling).
+   two; with it about 400,000-500,000 up to 4 threads, 230,000 with 5, 90,000 with 6, 24,000 with 8. It falls because every unlock
+   wakes another sleeper although one is on its way already: with one wake-up at a time a test kernel makes 165,000-195,000 with 8 threads.
+   CLAIMED by perf-scaling (4b00da), as a second commit of #2738 (branch mutex-spin-kdebug), debug and release mutex.
    Follow-up, only after #2055 merged: air/OS efabfee08d (2026-12-24) does the same for rw_lock. Not in #2055, not tested here.
  - CLAIMED 2027-01-01, perf-scaling (alan-be), branch mutex-spin-kdebug (on top of #2055): the same for KDEBUG
    kernels (level 2, the x86 nightlies), which #2055 leaves alone. Page faults from 2-4 threads, G6 VM: about
