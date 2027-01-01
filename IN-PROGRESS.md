@@ -1138,13 +1138,25 @@ nothing in it adds or removes a device later.
   - Start test, QEMU, NEC xHCI, registers forced to all ones from one of 4 points (test build). Without the fix, 32-bit: points 1
     and 2 page fault in XHCI::Start, point 3 panic in the destructor; 64-bit: points 1 and 2 page faults. Points not listed were
     not run. With the fix: 10 of 10 starts fine on both (2 normal, 8 with the controller gone).
-  - 32-bit, head: e1000e 3 rounds, xHCI with keyboard and tablet 20 of 20. 64-bit, head: still to be added.
+  - 32-bit, head: e1000e 3 rounds, xHCI with keyboard and tablet 20 of 20. 64-bit, head: see the final results below.
   - 32-bit, head + #1916, USB controller pulled with a disk: raw writes 10 of 10, idle mounted BFS 10 of 10, FAT being written
     10 of 10, no panic. BFS being WRITTEN, 64-bit: #1916's panic is gone, but round 1 ends in "last transaction (2) still open!"
     (cache_start_transaction <- Journal::Lock <- bfs_write), the known BFS bug of #1855/#1962. Both conflict with main, not tried.
   - 32-bit: port without a power controller 3 of 3; cards with a 256 MB and a 4 GB BAR are refused ("cannot be used, it has no
     address space"), a normal card works afterwards; tunnel interface deleted and added again under tcpdump 20 of 20.
   - The deliberate crash on the build without the fix left G6VM 11's QEMU aborted and held by debug_server (NVMM "Unexpected VM exit").
+- RESULTS 2027-01-01, final head 7f028623bf (19 commits, all in draft PR #2699). New: each port has its own retry time; a freed range is merged
+  with the one above it (FreeResource(), also wrong on main); a second layout with smaller bridge windows if a device gets no address.
+  - QEMU q35, 64-bit and 32-bit, same results on both: plug, ping, pull 3 of 3; port without a power controller 3 of 3; card pulled under
+    traffic 20 of 20; xHCI with keyboard and tablet 20 of 20; bridge with devices behind it 3 of 3; too large card refused, normal card works after.
+  - Bridge forced to 32-bit windows, with a 64 MB card or an 8 GB and a 1 MB card: before, no device behind it works; after, network card and
+    USB controller work (3 of 3). Four bridges that fill the port: no bridge keeps an address of the layout that was dropped (3 of 3).
+  - Broken device in another port: a new card is found in about 1 s or less, before 14 to 38 s.
+  - Earlier states, both systems: start test 10 of 10; with #1916: raw, FAT and idle BFS disk pulled 10 of 10. In one later 64-bit raw run
+    QEMU itself crashed in its emulated xHCI after 6 good rounds; not finished.
+  - Reviews: renkuos-code-reviewer with re-reviews of each change, last one without findings; /code-review once (12 findings, dealt with).
+  - Known limits: see the PR. Windows are aligned to powers of two; a device too large for the port can still keep others behind its bridge out.
+  - OPEN: plugging into the empty USB-C port of the Dell by hand; PR size (label or split).
 - net_server and removed interfaces: NOT A BUG as first noted here. Tested on 32-bit, 3 pulls each: the name servers of a pulled card
   leave resolv.conf with and without the change, so branch net-server-removed-interface is dropped (local only, no PR).
   REAL, separate, not worked on: after "ifconfig --delete <interface>" with the card still there, its name servers stay in
