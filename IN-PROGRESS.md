@@ -824,6 +824,7 @@ swaps the tables under it, and all swap block allocations under the lock use CAC
 The FAT part is merged as #2563, see merged/fat-null-file-cache. By reading, these three have the same pattern. iso9660 is merged as #2271; ntfs is PR #2272 (open). An nfs4 patch is in fs-null-file-cache, not yet run against a server; exfat got write support with #1309 (merged), so check it again on current main.
 
 ## ATA subsystem: full audit (user request, 2026-12-26)
+PR #2595 (ata-audit A3, branch ata-reset-timeout): CLAIMED 2027-01-01 by HP iLO (alan-be) for the two review points; kernel-slab-disk is not running.
 CLAIMED 2026-12-26 by nvmm-audit (alan-be), STARTED 2026-12-26: findings in ata-audit/STATUS, fixes being drafted (branches ata-*, atapi-byte-count, local).
 Scope, in this order:
 1. bus_managers/ata (91 KB): every IDE and legacy SATA disk goes through it. First in the "little churn" table below.
