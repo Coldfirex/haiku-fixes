@@ -1108,6 +1108,19 @@ nothing in it adds or removes a device later.
 - Open PRs in the same files: #2410 (pci.cpp, pci.h), #2260 (devfs.cpp), #2053 (freebsd_network
   device.c), #1553 (device_hooks.c).
 - Ported commits keep their author and need the Ported-from + Ported-from-license trailers.
+- RESULTS 2027-01-01, local head d0f1ab973a (draft PR #2699 still shows the first 7 of 12 commits):
+  - Dell XPS 15 9560, USB-C port 0:29.6 with a USB LAN adapter, link switched off and on by software: 11 of 11 rounds,
+    controller and adapter gone after 1 s, back after 2 s; IPv4 address about 30 s later, as at boot. Stock 4281, same
+    test once: the controller left and did not come back in 20 s. NOT TESTED: a real plug into the empty port after boot.
+  - QEMU q35, 64-bit and 32-bit (gcc2h): e1000e plug and pull 3 of 3; xHCI controller with keyboard and tablet pulled
+    20 of 20, on both. Known limits: only xHCI controllers can be removed; cards without MSI get no interrupt line.
+  - Pulling the controller of a mounted BFS disk that is being written: first 4 rounds fine on 32-bit, then "acquire_spinlock ...
+    deadbeef" in IOSchedulerSimple::_RequestNotifier(); 64-bit in round 1. Same signature as in open PR #1916 (DruSatori). To be
+    repeated with #1916 added (test build only).
+  - Stock, 32-bit, only the USB disk pulled 4 times while written: "could not write back" without end (see #1448) and
+    the shutdown hangs. So that part is not from this branch.
+- FOUND, separate fix: net_server keeps the DNS servers of an interface that the kernel removed (lookups get slow).
+  Branch net-server-removed-interface, local, not built or tested yet.
 
 ## ActivityMonitor: audit fixes (user request, 2026-12-31)
 Owner activity-monitor-audit ("Audit - Activity Monitor"), RenkuOS branches activitymonitor-*. No PR yet.
