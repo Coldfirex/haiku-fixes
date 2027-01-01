@@ -1243,12 +1243,16 @@ Checked before coding: same code in RenkuOS main, Haiku master and air/OS. Nothi
   event. Review and final code review: nothing open. To do: replugs by hand on the Dell, then mark ready.
 
 ## QEMU 8.2.2 on NVMM: two crashes on the HP server (HP iLO (alan-be), claimed 2027-01-01, user request)
-Both seen once, 2027-01-01, during PCIe hot plug tests. Causes are from the crash reports and by reading, not reproduced yet.
+Both seen once, 2027-01-01, during PCIe hot plug tests. The first is reproduced, the second is from the crash report and by reading.
 - 32-bit guest, abort() in nvmm_vcpu_exec() after "Unexpected VM exit code 0xffffffffffffffff [hw=0x9]": exit 9 is a task
   switch. The 32-bit kernel handles a double fault through a task gate (set_task_gate(), 32/descriptors.cpp), Intel CPUs
   always exit on a task switch, and nvmm_x86_vmx.c has no case for it, so it returns NVMM_VCPU_EXIT_INVALID and QEMU aborts.
-  A double fault in a 32-bit guest thus ends QEMU instead of entering KDL. NetBSD trunk, DragonFlyBSD master and QEMU master
-  don't handle it either, so a newer QEMU alone does not help. Next: reproduce with a forced double fault.
+  A double fault in a 32-bit guest thus ends QEMU instead of entering KDL.
+  REPRODUCED 2027-01-01 with a small driver that forces a double fault: 32-bit guest, same message and abort. Control, same driver in a
+  64-bit guest (no task gate there): KDL comes up and QEMU keeps running. NetBSD trunk, DragonFlyBSD master and QEMU master
+  don't handle it either, so a newer QEMU alone does not help. No open RenkuOS PR or issue covers it.
+  Options: small, report the task switch as a shutdown (guest restarts, crash information lost); full, emulate the task switch so the
+  guest reaches KDL. Being sized: emulation in libnvmm, which might need no QEMU change.
 - 64-bit guest, jump to address 0 below xhci_pci_intr_raise(): the registers match msi_send_message() calling
   dev->msi_trigger, which pci_qdev_unrealize() sets to NULL. Likely a guest write to the controller that was waiting for
   QEMU's main lock while the controller was unplugged. QEMU master still has the same code path. Next: reproduce, also with
