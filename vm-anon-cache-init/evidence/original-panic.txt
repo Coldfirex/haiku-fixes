@@ -1,0 +1,33 @@
+PANIC: Unexpected exception "General Protection Exception" occurred in kernel mode! Error code: 0x0
+
+Welcome to Kernel Debugging Land...
+revision: 
+Thread 16935 "stress-ng" running on CPU 1
+stack trace for thread 16935 "stress-ng"
+    kernel stack: 0xffffffff81557000 to 0xffffffff8155c000
+      user stack: 0x00007fe546bff000 to 0x00007fe54abff000
+frame                       caller             <image>:function + offset
+ 0 ffffffff8155b560 (+  32) ffffffff80179d7b   <kernel_x86_64> arch_debug_call_with_fault_handler + 0x1d
+ 1 ffffffff8155b5b0 (+  80) ffffffff800c24d0   <kernel_x86_64> debug_call_with_fault_handler + 0x80
+ 2 ffffffff8155b610 (+  96) ffffffff800c3d59   <kernel_x86_64> kernel_debugger_loop(char const*, char const*, __va_list_tag*, int) + 0x1c9
+ 3 ffffffff8155b670 (+  96) ffffffff800c40e6   <kernel_x86_64> kernel_debugger_internal(char const*, char const*, __va_list_tag*, int) + 0x76
+ 4 ffffffff8155b760 (+ 240) ffffffff800c44d4   <kernel_x86_64> panic + 0xb4
+ 5 ffffffff8155b830 (+ 208) ffffffff8018ad1f   <kernel_x86_64> x86_unexpected_exception + 0x2ff
+ 6 ffffffff8155ba68 (+ 568) ffffffff8017ba53   <kernel_x86_64> intr_bottom + 0x80
+kernel iframe at 0xffffffff8155ba68 (end = 0xffffffff8155bb30)
+ rax 0xffffffff801e5de8    rbx 0xcccccccccccccccc    rcx 0x10000
+ rdx 0x0                   rsi 0xffffffff801ee9f0    rdi 0xcccccccccccccccc
+ rbp 0xffffffff8155bb90     r8 0x0                    r9 0x3
+ r10 0xffffffff99804f78    r11 0xffffffff99801000    r12 0xffffffff9d271cd8
+ r13 0x3                   r14 0xffffffff9d271cd8    r15 0x33
+ rip 0xffffffff80144c60    rsp 0xffffffff8155bb38 rflags 0x10286
+ vector: 0xd, error code: 0x0
+ 7 ffffffff8155bb90 (+ 296) ffffffff80144c60   <kernel_x86_64> BKernel::Bitmap::~Bitmap() + 0x00
+ 8 ffffffff8155bbc0 (+  48) ffffffff8016b26e   <kernel_x86_64> VMAnonymousCache::DeleteObject() + 0x1e
+ 9 ffffffff8155bc00 (+  64) ffffffff801730d4   <kernel_x86_64> VMCache::Delete() + 0x1c4
+10 ffffffff8155bc40 (+  64) ffffffff801731f7   <kernel_x86_64> VMCacheFactory::CreateAnonymousCache(VMCache*&, bool, int, int, bool, int) + 0xc7
+11 ffffffff8155bd30 (+ 240) ffffffff80155a95   <kernel_x86_64> vm_create_anonymous_area + 0x275
+12 ffffffff8155be50 (+ 288) ffffffff8015778a   <kernel_x86_64> _vm_map_file(int, char const*, void**, unsigned int, unsigned long, unsigned int, unsigned int, bool, int, long, bool) + 0x3da
+13 ffffffff8155bf00 (+ 176) ffffffff80157ea9   <kernel_x86_64> _user_map_file + 0x109
+14 ffffffff8155bf30 (+  48) ffffffff8017bd78   <kernel_x86_64> x86_64_syscall_entry + 0x10a
+user iframe at 0xffffffff8155bf30 (end = 0xffffffff8155bff8)

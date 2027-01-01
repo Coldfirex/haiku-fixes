@@ -1,0 +1,80 @@
+From f01e4a57adc25b5ff666b8e01e4621ec3bc8ef35 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Fri, 1 Jan 2027 09:20:48 -0600
+Subject: [PATCH] kernel/vm: initialize anonymous caches before VMCache::Init()
+
+VMAnonymousCache::Init() and VMAnonymousNoSwapCache::Init() returned
+early when VMCache::Init() failed, which it does when there is no memory
+for the VMCacheRef. VMCacheFactory::CreateAnonymousCache() then deletes
+the cache, and the destructors used members that had never been set:
+~VMAnonymousCache() deleted a garbage fNoSwapPages pointer and gave back
+garbage amounts of swap space and memory, ~VMAnonymousNoSwapCache() a
+garbage amount of memory.
+
+With little free memory, an mmap() crashed the kernel this way with a
+general protection fault in ~Bitmap().
+
+Set the members first, and call VMCache::Init() last. The other cache
+types do not use members in their destructors that Init() sets.
+
+Assisted-by: Claude Opus 5.6
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/system/kernel/vm/VMAnonymousCache.cpp       | 8 +++-----
+ src/system/kernel/vm/VMAnonymousNoSwapCache.cpp | 8 +++-----
+ 2 files changed, 6 insertions(+), 10 deletions(-)
+
+diff --git a/src/system/kernel/vm/VMAnonymousCache.cpp b/src/system/kernel/vm/VMAnonymousCache.cpp
+index a166f65bc5..69ea1d52fa 100644
+--- a/src/system/kernel/vm/VMAnonymousCache.cpp
++++ b/src/system/kernel/vm/VMAnonymousCache.cpp
+@@ -499,10 +499,7 @@ VMAnonymousCache::Init(bool canOvercommit, int32 numPrecommittedPages,
+ 		")\n", this, canOvercommit ? "yes" : "no", numPrecommittedPages,
+ 		numGuardPages);
+ 
+-	status_t error = VMCache::Init("VMAnonymousCache", CACHE_TYPE_RAM, allocationFlags);
+-	if (error != B_OK)
+-		return error;
+-
++	// The destructor uses these, and it also runs when VMCache::Init() fails.
+ 	fCommittedSize = 0;
+ 	fCanOvercommit = canOvercommit;
+ 	fHasPrecommitted = false;
+@@ -512,7 +509,8 @@ VMAnonymousCache::Init(bool canOvercommit, int32 numPrecommittedPages,
+ 	fReservedSwapSize = 0;
+ 	fAllocatedSwapSize = 0;
+ 
+-	return B_OK;
++	return VMCache::Init("VMAnonymousCache", CACHE_TYPE_RAM,
++		allocationFlags);
+ }
+ 
+ 
+diff --git a/src/system/kernel/vm/VMAnonymousNoSwapCache.cpp b/src/system/kernel/vm/VMAnonymousNoSwapCache.cpp
+index 9d0982f7dc..e95b02685a 100644
+--- a/src/system/kernel/vm/VMAnonymousNoSwapCache.cpp
++++ b/src/system/kernel/vm/VMAnonymousNoSwapCache.cpp
+@@ -45,17 +45,15 @@ VMAnonymousNoSwapCache::Init(bool canOvercommit, int32 numPrecommittedPages,
+ 	TRACE(("VMAnonymousNoSwapCache::Init(canOvercommit = %s, numGuardPages = %ld) "
+ 		"at %p\n", canOvercommit ? "yes" : "no", numGuardPages, store));
+ 
+-	status_t error = VMCache::Init("VMAnonymousNoSwapCache", CACHE_TYPE_RAM, allocationFlags);
+-	if (error != B_OK)
+-		return error;
+-
++	// The destructor uses these, and it also runs when VMCache::Init() fails.
+ 	committed_size = 0;
+ 	fCanOvercommit = canOvercommit;
+ 	fHasPrecommitted = false;
+ 	fPrecommittedPages = min_c(numPrecommittedPages, 255);
+ 	fGuardedSize = numGuardPages * B_PAGE_SIZE;
+ 
+-	return B_OK;
++	return VMCache::Init("VMAnonymousNoSwapCache", CACHE_TYPE_RAM,
++		allocationFlags);
+ }
+ 
+ 
+-- 
+2.56.1.windows.2
+
