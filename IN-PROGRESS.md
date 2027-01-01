@@ -1143,6 +1143,13 @@ nothing in it adds or removes a device later.
     repeated with #1916 added (test build only).
   - Stock, 32-bit, only the USB disk pulled 4 times while written: "could not write back" without end (see #1448) and
     the shutdown hangs. So that part is not from this branch.
+- SECOND CAUSE on the Dell, 2027-01-01: about one second after a plug event the firmware numbers the buses and sets the windows of the
+  Thunderbolt bridges itself (software SMI, then ACPI Notify(RP15, 0) "look now"). Our scan starts when the link is up, which is earlier, so the
+  controller moved from bus 0a to 3e under the driver: "controller is gone", no adapter.
+  Fix in local commit d9c92a48dc, NOT in PR #2699 yet, in review: wait until the bridges' numbers and windows were quiet for 300 ms, and start over
+  if the firmware changes them later. Link switched off and on by software: 5 of 5 (without the commit, rounds 4 and 5 failed). Once the
+  firmware changed them again about 5 s later, and the port came back by itself. NOT TESTED: replugs by hand, and the VM tests with this commit.
+  The Dell also needs #2784 for replugs.
 - RESULTS 2027-01-01, later, local head 2a719e18a3 (14 commits, 7 of them not pushed yet). New since d0f1ab973a: XHCI::Start() gives up
   when the controller leaves while it is started (review finding; registers then read as all ones), and 100 ms wait after the
   link is up before the first access (PCIe 6.6.1).
@@ -1230,6 +1237,9 @@ Checked before coding: same code in RenkuOS main, Haiku master and air/OS. Nothi
   are queued and released before the first wait after the startup.
 - Reproduced in a VM on stock 4281, no laptop needed: an extra SSDT (QEMU `-acpitable file=evt.aml`) signals events in an _INI method, and
   `acpi_call` then counts the units that arrived. One early signal counts as 0, three count as 0. The control, signalled after boot, is right.
+- 2027-01-01: draft PR #2784 (e7ef91c619). In a VM on 64-bit and 32-bit (gcc2h): one early signal arrives as 0 on stock 4281 and on main, as 1
+  with the fix; three arrive as 0, 0 and 3; signals after the startup arrive on all. On the Dell, acpi_task is idle again after every plug
+  event. Review and final code review: nothing open. To do: replugs by hand on the Dell, then mark ready.
 
 ## QEMU 8.2.2 on NVMM: two crashes on the HP server (HP iLO (alan-be), claimed 2027-01-01, user request)
 Both seen once, 2027-01-01, during PCIe hot plug tests. Causes are from the crash reports and by reading, not reproduced yet.
