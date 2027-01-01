@@ -1238,3 +1238,8 @@ Both seen once, 2027-01-01, during PCIe hot plug tests. Causes are from the cras
 ## Kernel debugger: "reboot" did nothing on the Dell laptop (seen once 2027-01-01, NOT CLAIMED)
 After the /dev/misc/mem panic the KDL command "reboot" was accepted but the machine stayed on, and it had to be power-cycled.
 Seen on a hot plug test build. Not checked on stock, cause not known. Planned after the PCIe hotplug work, together with the mem driver fix.
+
+## generic/dpc: work queued while the kernel starts stays behind (left over from acpi-early-signal, NOT CLAIMED)
+By reading, in main: queue_dpc() stores the item, but its release_sem_etc() does nothing while gKernelStartup is set. dpc_thread() runs one item
+per unit, so that item waits until another one is queued, and the queue stays one item behind for good. Only path found so far: EC queries during
+ACPI initialisation (EmbeddedController.cpp, after 16 in a row), which is rare. Possible fix: run items while count > 0, also once at thread start.
