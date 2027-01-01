@@ -11,7 +11,7 @@
 
 ## Known limits
 
-- Waiting threads use more CPU time while they spin. On the 32-bit VM, with the first version of this commit, 4 threads that held a mutex for 50 us each used about 0.9 s of extra CPU time per second, against 0.54 s before, and took the mutex 1.8 times as often.
+- Waiting threads use more CPU time while they spin. On the 32-bit VM, with the first version of this commit, 4 threads that took turns holding a mutex for 50 us used about 0.9 s of extra CPU time per second in total, against 0.54 s before, and took the mutex 1.8 times as often.
 - Kernel modules should be rebuilt together with the kernel, as always. A mutex initialised by an older module can have garbage in the former padding.
 
 ## Revert plan
