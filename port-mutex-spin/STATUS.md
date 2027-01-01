@@ -271,3 +271,4 @@ investigate the wiredFull heuristic (kills with 3.8 GB free) separately.
 - Reviews: renkuos-code-reviewer on each step of the third commit, /code-review on the whole of 960d469c9a: no findings. It did not get to all callers of the destroy functions; those were
   searched by hand for callers with interrupts disabled (25 lines before each call): none found.
 - Not done: 32-bit on a9d43d758f (4 of 4 rounds passed on d3639d9006 with the same commits), a full-load run of more than 35 minutes on real hardware.
+- CI green on 320fc8d0e4; #2055 marked ready 2027-01-01, comment to DruSatori with the results. Waiting for two approvals.

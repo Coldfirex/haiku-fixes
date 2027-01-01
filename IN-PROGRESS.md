@@ -652,7 +652,7 @@ R5OS PRs). Each becomes its own PR, author jmgasper, Ported-from/Ported-from-lic
    vfs.h, +22/-6 (perf-audit F4). Branch port-select-readlock. SUBMITTED 2026-12-24 as #2013, MERGED 2026-12-25 (6ad8872a93; hf merged/port-select-readlock).
 2. kernel mutexes spin while the holder runs, no direct hand-off: airos-works/haiku 72d400ef13 (#96), lock.cpp,
    lock.h, cpu.h, scheduler.cpp, thread.cpp, +491/-158 (perf-audit "root cause"; my exp-mutex-spin was never a PR).
-   Branch port-mutex-spin. DRAFT PR #2055 (2026-12-24, rebased on main bac79fed01, 240b06fca6). Long soaks on both archs + laptop; spin-limit test queued on VBox.
+   Branch port-mutex-spin. PR #2055 READY since 2027-01-01 (320fc8d0e4 on main a9d43d758f), needs two approvals.
 3. VM scalable faults, page allocation and page daemon: airos-works/haiku c904deeeba (#97-#100), 16 files,
    +1643/-142. Overlaps my VM PRs (#1593 merged, #1756, #1779 merged 2026-12-24): merge carefully. Branch port-vm-scalable.
    2027-01-01 (perf-scaling): looked at, no code yet. A dry merge onto main e6c9090206 conflicts in vm.cpp (6), vm_page.cpp (2) and the
