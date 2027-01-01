@@ -1,0 +1,154 @@
+main, x86_64
+##### main 57d4b1fc
+== A fraction of a second (want +0.0)
+Synchronization successful
+good: clock - 2027-06-01 = +0.07 s (server sent +0.00)
+Synchronization successful
+half: clock - 2027-06-01 = +0.79 s (server sent +0.75)
+== B timeout text (want a timeout)
+The following error occured while synchronizing:
+Waiting for answer failed
+== C no settings file, Revert (want 3 servers, both on)
+servers in the list: 3
+revert.Enabled=true
+servers in the list: 0
+tryAllServers.Value=0
+synchronizeAtBoot.Value=?
+BMessage('MNOT') {
+        message[0] = string("Cannot find view at/with specified index/name.", 47 bytes)
+        message[1] = string("Index not in range for the data set", 36 bytes)
+        error = int32(0x80000003 or 2147483651)
+}
+BMessage(0x0) {
+}
+== D remove all, add one, synchronize (want default 0, clock 2027-06-01)
+servers in the list: 0
+servers in the list: 1
+clock: 2027-01-10 12:00:05 UTC
+update.Label='Synchronize again'
+        default server = int32(0xffffffff or 4294967295)
+        try all servers = bool(false)
+        server = string("127.0.0.1", 10 bytes)
+== E empty list, synchronize (want a proper text)
+update.Label='Synchronize again'
+        default server = int32(0xffffffff or 4294967295)
+The following error occured while synchronizing:
+(null)
+== F Stop 20 times (want no sockets left)
+file descriptors of the app: 3
+right after:
+ntpUpdate threads: 0
+file descriptors of the app: 23
+5 s later:
+ntpUpdate threads: 0
+file descriptors of the app: 23
+update.Label='Synchronize again'
+== G Stop, then the answer comes (want the clock unchanged, no alert, 2027-01-10)
+update.Label='Stop'
+clock: 2027-01-10 12:00:05 UTC
+update.Label='Synchronize again'
+== H Stop, synchronize again, first one fails late (want Stop shown until the second one is done)
+update.Label='Stop'
+update.Label='Synchronize again'
+== I change the list while it runs, 15 times
+servers in the list: 3
+update.Label='Synchronize again'
+still running: 2050
+== J control, normal synchronization from the app (want 2027-06-01)
+clock: 2027-06-01 00:00:02 UTC
+update.Label='Synchronize again'
+##### end main
+
+this change, x86_64
+4c277b10d4659250c7fde69e6420c63f  c1/Time
+c1: GetServersToTry 0
+91a7fba2babe5721d397c267ec44e640  c2/Time
+c2: GetServersToTry 0
+e0f63af5e1a2438b3d516bfe4659a152  fix/Time
+fix: GetServersToTry 2
+helpers built
+short answer main: The following error occured while synchronizing: Message receiving failed 
+short answer fix: The following error occured while synchronizing: Message receiving failed 
+##### fix e0f63af5
+== A fraction of a second (want +0.0)
+Synchronization successful
+good: clock - 2027-06-01 = +0.04 s (server sent +0.00)
+Synchronization successful
+half: clock - 2027-06-01 = +0.82 s (server sent +0.75)
+== B timeout text (want a timeout)
+The following error occured while synchronizing:
+Waiting for answer failed: Operation timed out
+== C no settings file, Revert (want 3 servers, both on)
+servers in the list: 3
+revert.Enabled=false
+servers in the list: 3
+tryAllServers.Value=1
+synchronizeAtBoot.Value=?
+BMessage('MNOT') {
+        message[0] = string("Cannot find view at/with specified index/name.", 47 bytes)
+        message[1] = string("Index not in range for the data set", 36 bytes)
+        error = int32(0x80000003 or 2147483651)
+}
+BMessage('ntst') {
+        server[0] = string("pool.ntp.org", 13 bytes)
+        server[1] = string("de.pool.ntp.org", 16 bytes)
+        server[2] = string("time.nist.gov", 14 bytes)
+        default server = int32(0x0 or 0)
+        synchronize at boot = bool(true)
+        try all servers = bool(true)
+}
+== D remove all, add one, synchronize (want default 0, clock 2027-06-01)
+servers in the list: 0
+servers in the list: 1
+clock: 2027-06-01 00:00:04 UTC
+update.Label='Synchronize again'
+        default server = int32(0x0 or 0)
+        try all servers = bool(false)
+        server = string("127.0.0.1", 10 bytes)
+== E empty list, synchronize (want a proper text)
+update.Label='Synchronize again'
+        default server = int32(0x0 or 0)
+The following error occured while synchronizing:
+No time server is selected
+== F Stop 20 times (want no sockets left)
+file descriptors of the app: 3
+right after:
+ntpUpdate threads: 4
+file descriptors of the app: 7
+5 s later:
+ntpUpdate threads: 0
+file descriptors of the app: 3
+update.Label='Synchronize again'
+== G Stop, then the answer comes (want the clock unchanged, no alert, 2027-01-10)
+update.Label='Stop'
+clock: 2027-01-10 12:00:05 UTC
+update.Label='Synchronize again'
+== H Stop, synchronize again, first one fails late (want Stop shown until the second one is done)
+update.Label='Stop'
+update.Label='Synchronize again'
+== I change the list while it runs, 15 times
+servers in the list: 3
+update.Label='Synchronize again'
+still running: 4622
+== J control, normal synchronization from the app (want 2027-06-01)
+clock: 2027-06-01 00:00:02 UTC
+update.Label='Synchronize again'
+##### end fix
+##### fix
+servers in the list: 3
+servers in the list: 2
+revert.Enabled=true
+servers in the list: 3
+revert.Enabled=false
+== three servers (first silent), all tried
+servers in the list: 2
+clock: 2027-06-01 00:00:02 UTC
+update.Label='Synchronize again'
+== default only (silent one): want an error and 2027-01
+clock: 2027-01-10 12:00:05 UTC
+update.Label='Synchronize again'
+cat: '/boot/home/config/settings/networktime settings': No such file or directory
+        default server = int32(0x0 or 0)
+        try all servers = bool(false)
+        server[0] = string("127.0.0.2", 10 bytes)
+        server[1] = string("127.0.0.1", 10 bytes)

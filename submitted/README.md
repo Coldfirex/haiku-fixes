@@ -8,6 +8,7 @@ Not yet submitted: repo root. On hold: `../hold/`.
 | Folder | RenkuOS PR | Subject | Notes |
 |---|---|---|---|
 | tcp-connect-send-queue-full | [2682](https://github.com/RenkuOS/Source/pull/2682) | tcp: retry the first SYN when it could not be queued | connect() failed with ENOBUFS when many connections started at once over Wi-Fi |
+| network-time-tab-fixes | [2684](https://github.com/RenkuOS/Source/pull/2684) | Time: fix Stop, Revert and the default server of the network time | Stop leaked a socket, Revert without a settings file emptied the server list, 32-bit lost the fraction of a second |
 | time-zone-tab-fixes | [2671](https://github.com/RenkuOS/Source/pull/2671) | Time: keep the selected time zone and let Revert restore the old one | merge #2667 first; selection jumped back in GMT mode, Revert could not restore GMT |
 | time-prefs-clock-fixes | [2667](https://github.com/RenkuOS/Source/pull/2667) | Time: don't set a wrong time on Revert, February 29 and the minute hand | Revert was off by the zone offset, Feb 29 + another year set 1970 |
 | unittester-exit-status | [2622](https://github.com/RenkuOS/Source/pull/2622) | UnitTester: Report failed tests in the exit status | exit status was always 0; a test add-on that failed to load was reported as OK or crashed |
