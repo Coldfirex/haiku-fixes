@@ -16,7 +16,7 @@ No RenkuOS PR or issue for these. haiku/haiku and AirOS: none. R5OS fixed two pa
 
 ## Done
 
-- test/: programs built from the app's own sources, run on main and on all five branches merged, hrev60072+4281 (built 2026-12-25), x86_64 and x86_gcc2h (gcc2 and secondary x86). Every new check fails on main and passes with the fixes. Logs: evidence/.
+- test/: programs built from the app's own sources, run on main and on all five branches merged, hrev60072+4281 (built 2026-12-25), x86_64 and x86_gcc2h (gcc2 and secondary x86). Each tested bug shows on main and is gone with the fixes. Logs: evidence/.
 - Each branch compiled alone with -Wall on all three compilers, no warnings.
 - The app itself on x86_64: settings window feel before and after (before the last change to #2705).
 - Review: renkuos-code-reviewer, no blockers. Its findings are fixed (leak of the sources of a new graph, wording), then the changes were reviewed again and the tests repeated on all three compilers.
