@@ -367,7 +367,7 @@ on x86_64). Open work, in order:
   ML-DSA signature. SAVED FOR LATER (user 2026-12-12: "no, save for later"); plan in pqc-review/STATUS.
 
 ## Performance and scaling audit: open items (perf-audit/README.md)
-- F19: page faults of one team's threads collapse (laptop: 613k/s with 1 thread, ~165k/s total with 2-8). Measured: it is the page table lock of the address space, not the page allocator. Next: the air/OS VM port (see "Ports of air/OS kernel scaling fixes", item 3), not started.
+- F19: page faults of one team's threads collapse (laptop: 613k/s with 1 thread, ~165k/s total with 2-8). Measured: it is the page table lock of the address space, not the page allocator. Next: the air/OS VM port (see "Ports of air/OS kernel scaling fixes", item 3). 2027-01-01, main + the debug mutex fix, 8 virtual CPUs: 4 threads 509,000/s, 8 threads 34,000/s, 8 processes 637,000/s; being profiled.
 - F24 follow-up: registrar timer_thread cost per message (BList::IndexOf over all runners, EventQueue memmove per firing); limits 1000 runners x 10 ms even with #1370.
 - F25 (nice-19 hogs slow program start 15x): decided 2026-12-13 to record only (floor fix starves niced threads; #1274 does not cover it). #978, #1105 and #1274 are MERGED (checked 2026-12-31), so this is due: rerun the shell-loop + forklat test with two nice-19 cspin (results/vm108-f25-sched-kernels.txt).
 
@@ -663,6 +663,10 @@ R5OS PRs). Each becomes its own PR, author jmgasper, Ported-from/Ported-from-lic
    2027-01-01 (perf-scaling): looked at, no code yet. A dry merge onto main e6c9090206 conflicts in vm.cpp (6), vm_page.cpp (2) and the
    arm64 map; x86_64 merges. It is four changes in one commit, so it becomes separate PRs, in this order:
    a. page allocation: per-CPU stocks of free pages, per-CPU count of mapped pages (vm_page.cpp)
+      DROPPED 2027-01-01, no PR: ported and measured on the G6 VMs on top of the debug mutex fix, with 2, 4 and 8 CPUs (equal fresh boots).
+      No more page faults per second (8 CPUs, 8 processes: 637,000 without, 576,000 with; 8 threads 34,000 and 31,000), and searches for
+      a contiguous run took 3-7 times as long (1 MiB, 8 CPUs: 3-5 ms without, 13-21 ms with). The pauses that let others allocate during a
+      search cause that; without them searches are as fast as on main, but there is still no gain. Local branch vm-page-stocks.
    b. vm_area_get_locked_cache() without the global lock. Main has gAreaCacheLock (not static any more): check every user of it.
    c. faults: fault-around and read-around for files, whole 64 KiB windows for anonymous memory (F19). Keep main's handling of a page that
       was removed while it was read (area cut meanwhile).
