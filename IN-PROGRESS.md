@@ -1162,7 +1162,12 @@ nothing in it adds or removes a device later.
   - OPEN: plugging into the empty USB-C port of the Dell by hand; PR size (label or split).
   - OPEN, 2027-01-01, Dell, final state 7f028623bf: 5 software link off and on rounds. 1 to 3 good; in 4 and 5 the PCI devices came
     back and the xHCI controller started, but "failed to enable slot: Operation timed out", adapter gone. An earlier state passed
-    11 of 11 with the same script and timing, so a regression is not ruled out. Cause not known. Read live in the failed state:
+    11 of 11 with the same script and timing, so a regression is not ruled out. RETESTED 2027-01-01 with clean
+    restarts: build 29 (final + logging) failed in round 10 of 15 and in round 3, the earlier state in round 1, all with the same error,
+    so the later commits did not cause it. Once it fails, every later round fails until a restart (a warm one is enough). AER of the
+    controller: malformed TLP first, then completion timeout, on the reply to its first read after the start (16 bytes). Did not help:
+    clearing AER, D3hot and back. Bridge windows and DMA addresses are right. Suspected, not shown: the software link switch leaves
+    the controller powered, a real unplug should not. To be decided by a hands-on unplug test. Cause not known. Read live before:
     controller running, no error in USBSTS, command ring active, bus master on, PCIe device status 0x14 (fatal error detected; not
     yet compared with a good round). Not it: lost interrupts (the forced look at the event ring found nothing), packet sizes
     (whole chain at 128). The laptop then panicked because state was read with dd from /dev/misc/mem: a separate
