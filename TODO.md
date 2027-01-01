@@ -189,6 +189,8 @@ HaikuPorts has 8.2.2 (revision 6, 12 patches in 4 patch sets). DECISION OPEN (us
 - Suggestion: port to 11.2, and publish it with 11.2.1 or later. Use 11.1.x if 11.2 causes trouble.
 - QEMU 11.0 removed 32-bit hosts: meson.build stops with an error for the emulators. 32-bit RenkuOS has to stay on an older
   version (the recipe builds for x86 today). 32-bit guests on a 64-bit host are not affected.
+  Choices for 32-bit hosts: keep the 8.2.2 recipe (no work), 9.2.4 (last series that runs 64-bit guests there), or 10.0.17
+  (newest fixes, 32-bit guests only). NVMM is 64-bit only, so QEMU on 32-bit RenkuOS only has slow software emulation.
 - New build needs in 11.2.0: meson 1.6.0, glib 2.66. Rust is optional. Check what HaikuPorts has.
 - 11.1 and 11.2 have the fix for the xHCI controller that is never freed after an unplug. 11.2.0 does not fix the two crashes
   in IN-PROGRESS ("QEMU 8.2.2 on NVMM: two crashes"), by reading.
