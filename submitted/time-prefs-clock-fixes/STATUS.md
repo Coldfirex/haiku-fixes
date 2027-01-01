@@ -12,7 +12,7 @@ No RenkuOS PR or issue, open or closed. haiku/haiku and AirOS don't have these f
 - x86_64 was built with jam, and each commit builds. x86_gcc2h was compiled by hand on the test machine (test/b32.sh), with empty ICU headers for both versions.
 - Review: renkuos-code-reviewer, no blockers. Its two corrections of the PR text are done. Not changed: the third commit message says Revert lost "up to a second or more", which can be almost two.
 
-- 2027-01-01: DruSatori's automated review passed (comment, no approval) and asked for the public `set_real_time_clock_usecs()`. Changed in the last commit (one line, not reviewed again by the agent), answered on the PR. Retested with main and the fix, compiled by hand: x86_64 on hrev60072+4281 (test/b64.sh), x86_gcc2h on +4859; evidence/retest-*.txt, all cases right with the fix. test/fixtest.sh now waits longer before it sets the zone, as a slow machine missed it.
+- 2027-01-01: DruSatori's automated review passed (comment, no approval) and asked for the public `set_real_time_clock_usecs()`. Changed in the last commit (one line, not reviewed again by the agent), answered on the PR. Retested with main and the fix, compiled by hand: x86_64 on hrev60072+4281 (test/b64.sh), x86_gcc2h on +4859; evidence/retest-*.txt, all cases right with the fix. On x86_gcc2h the first run did not count: no time zone had ever been set there, the zone step of test/fixtest.sh did nothing and the zone stayed GMT. After a zone was set by hand once, the same script set Aruba as intended (-0400 in the log); that run is the evidence. Check the "zone at start" line before using a result.
 - #2671 and #2684 merge with the new head without conflicts.
 
 ## Open
