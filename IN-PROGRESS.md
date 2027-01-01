@@ -1162,8 +1162,8 @@ nothing in it adds or removes a device later.
     11 of 11 with the same script and timing, so a regression is not ruled out. Cause not known. Read live in the failed state:
     controller running, no error in USBSTS, command ring active, bus master on, PCIe device status 0x14 (fatal error detected; not
     yet compared with a good round). Not it: lost interrupts (the forced look at the event ring found nothing), packet sizes
-    (whole chain at 128). The laptop then went silent while state was read with /dev/misc/poke and /dev/misc/mem; the last
-    access was an uncached read of the event ring, which may have caused it. Do not read RAM that way.
+    (whole chain at 128). The laptop then panicked because state was read with dd from /dev/misc/mem: a separate
+    bug in the mem driver, not in the hotplug code (see "mem driver: reading /dev/misc/mem panics").
   - OPEN, by reading only: nothing sets the maximum payload size of a hot plugged device. Behind a port that the firmware set to
     256 bytes, a device that starts at 128 could reject replies. Check the spec and Linux pci_configure_mps(), then decide.
 - net_server and removed interfaces: NOT A BUG as first noted here. Tested on 32-bit, 3 pulls each: the name servers of a pulled card
@@ -1182,3 +1182,15 @@ settings file erased before it is rebuilt, graph colors saved under translated n
 Checked before coding: RenkuOS PRs and issues: none fix these (open #1242/#1245 change other lines of ActivityWindow.cpp).
 Haiku and air/OS: none. R5OS has two of them in its own changed copy (c1e5103671, 2026-12-13): the view
 history removed together with its graph, and the empty value range. Own fixes, R5OS credited (user decision).
+
+
+## mem driver: reading /dev/misc/mem panics with a SMAP violation (found 2027-01-01, user request: fix it)
+QUEUED by "PCIe HotPlug Support", starts after the PCIe hotplug work (#2699). Not started, no branch yet.
+Seen once on the Dell laptop (SMAP on), dd as root with bs=16: "SMAP violation user-mapped address ... touched from kernel",
+mem_copy() <- mem_read() <- common_user_io(). Not caused by the hotplug branch, which does not touch this driver.
+Cause, by reading: mem_read() and mem_write() (src/add-ons/kernel/drivers/misc/mem.c) map the physical memory with B_READ_AREA and
+B_WRITE_AREA, so its pages are user accessible, and mem_copy() then touches them directly from the kernel. Root only.
+Idea, not tested: map with B_KERNEL_READ_AREA / B_KERNEL_WRITE_AREA.
+Same mapping calls in Haiku master and air/OS. No RenkuOS issue or PR found for "dev/misc/mem", "mem_copy", "SMAP violation".
+To do: repeat the check for known fixes, reproduce on stock in a VM with SMAP (--cpu host; the default VMs hide it), fix, test read
+and write on 64-bit and 32-bit, look for other drivers that map memory this way and touch it from the kernel, review, PR.
