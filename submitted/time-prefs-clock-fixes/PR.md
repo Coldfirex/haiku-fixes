@@ -40,12 +40,15 @@ Time built from `main` (a9d43d758f) without and with these changes, on hrev60072
 
 - **Still works:** from 2037, year up gives 2038 on x86_64, as before.
 - **Each commit** builds on its own (x86_64).
+- **After the review** the last commit was changed to use the public `set_real_time_clock_usecs()`. The tests were repeated with it, compiled by hand on both architectures (x86_64 on hrev60072+4281 this time), with the same results.
 
 ## Known limits
 
 - Revert doesn't undo a correction made with Synchronize alone. If the clock was changed by hand in Time before that, it undoes both.
-- The Revert button stays disabled if only the time zone was changed, as before.
+- The Revert button stays disabled if only the time zone was changed, as before. #2671 changes that.
 - Typing a year on February 29 applies each digit on its own, so typing 32 in 2028 goes through 2003 and ends at 2032-02-28, although 2032 is a leap year (by reading, not tested).
 - Not tested: arm64 and riscv64.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+

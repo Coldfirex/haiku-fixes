@@ -1,4 +1,4 @@
-From d349254a5b81b38938a2073a3176d2dc04072251 Mon Sep 17 00:00:00 2001
+From d4675da1d5cc4a01d9212caa8de456a1a33bca92 Mon Sep 17 00:00:00 2001
 From: Alan Shearer <sakison@gmail.com>
 Date: Thu, 31 Dec 2026 16:12:21 -0600
 Subject: [PATCH 3/3] Time: set the right time on Revert
@@ -24,7 +24,7 @@ Signed-off-by: Alan Shearer <sakison@gmail.com>
  3 files changed, 28 insertions(+), 37 deletions(-)
 
 diff --git a/src/preferences/time/DateTimeView.cpp b/src/preferences/time/DateTimeView.cpp
-index 529bacb0df..297cbf5fb2 100644
+index 529bacb0df..cbc296aa9e 100644
 --- a/src/preferences/time/DateTimeView.cpp
 +++ b/src/preferences/time/DateTimeView.cpp
 @@ -51,12 +51,11 @@ DateTimeView::DateTimeView(const char* name)
@@ -97,7 +97,7 @@ index 529bacb0df..297cbf5fb2 100644
 +		return;
 +
 +	// Set the clock to the time at launch + the time elapsed since then.
-+	_kern_set_real_time_clock(fTimeAtStart + system_time()
++	set_real_time_clock_usecs(fTimeAtStart + system_time()
 +		- fSystemTimeAtStart);
 +	fTimeChanged = false;
  }
