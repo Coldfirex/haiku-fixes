@@ -1099,4 +1099,5 @@ Reproduced on stock hrev60072+4859, x86_64: Revert after a GMT/local or zone cha
 offset (or the difference of the two), and Revert of anything resets the clock to launch time + uptime. Also on 32-bit:
 changing the year on Feb 29 sets 1970, dragging the minute hand to just left of 12 adds an hour (23:30 becomes 00:00 of
 the same day). Files: src/preferences/time (BaseView, DateTimeView, TimeWindow, AnalogClock), shared DateTimeEdit.cpp.
-Next, same owner: the Time zone tab (selection jumps back in GMT mode, Revert button, hidden times), then network time.
+CLAIMED 2026-12-31, same owner, second PR: the Time zone tab (selection jumps back in GMT mode, Revert button, hidden times), branch time-zone-tab-fixes, file src/preferences/time/ZoneView.*.
+Next, same owner: network time.
