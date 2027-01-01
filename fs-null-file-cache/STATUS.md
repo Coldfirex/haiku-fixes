@@ -83,3 +83,14 @@ An old ntfs bug (SMAP violation in ntfs_attr_pwrite() when memory is low), not t
 ## 2026-12-29: laptop run passed, #2272 ready for review
 XPS 15 9560, x86_64, all three commits with #2383: 41 checks passed, 0 failed (merged/ntfs-rename-existing/evidence/x86_64-laptop-stress-with-fix.txt). The approval was for the first two commits; asked for a new look.
 Build: fs-null-file-cache/evidence/laptop-2026-12-29-build.txt. Duplicate check clean, CI green, reviews done.
+
+## 2026-12-31: rebased on main after #2383
+Now 205cfc91f6 on a9d43d758f. The first two commits are the same (one line wrapped). The third is smaller, because #2383 already loads the node before the rename. Reviewed again (agent and /code-review high): nothing in this change. Duplicate check clean.
+
+Both VMs, main's ntfs driver against this version, on d3639d9006, with the test-only change in both:
+- Names: main 20 of 40, this version 40 of 40. File cache: 17 of 33, 37 of 37. Tests of #2383: 103 of 103 (main not run). Same on x86_64 and x86_gcc2h.
+- Low-memory stress with this version: x86_gcc2h 21 of 21, x86_64 20 of 21 (one file "busy" after 21 s, contents right afterwards).
+- 12 more low-memory rounds each on x86_64: main 49 of 49, this version 49 of 49. The "busy" failure did not come back, and it was never seen on main. The wait is in get_vnode() in the VFS, which this change doesn't touch.
+- Paths longer than about 256 bytes are refused by both and nothing is changed.
+- Not run on real hardware since the rebase.
+Logs: evidence/v3-*.txt

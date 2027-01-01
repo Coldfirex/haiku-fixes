@@ -1,0 +1,45 @@
+From 80bc0127a20f68e5ed7edffcbba32252c4d58ade Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sat, 26 Dec 2026 15:37:23 -0600
+Subject: [PATCH 2/3] ntfs: allocate the cookie before a file is created
+
+fs_create() allocated it afterwards. Without memory for it, the caller
+got an error, but the new file stayed on the disk, and its vnode kept a
+reference that nobody released.
+
+Found by reading the code.
+
+Assisted-by: Claude Opus 5.6
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../kernel/file_systems/ntfs/kernel_interface.cpp        | 9 +++++----
+ 1 file changed, 5 insertions(+), 4 deletions(-)
+
+diff --git a/src/add-ons/kernel/file_systems/ntfs/kernel_interface.cpp b/src/add-ons/kernel/file_systems/ntfs/kernel_interface.cpp
+index 5123e93a98..e6f537a56d 100644
+--- a/src/add-ons/kernel/file_systems/ntfs/kernel_interface.cpp
++++ b/src/add-ons/kernel/file_systems/ntfs/kernel_interface.cpp
+@@ -908,15 +908,16 @@ fs_create(fs_volume* _volume, fs_vnode* _directory, const char* name,
+ 		return B_UNSUPPORTED;
+ #endif
+ 
+-	status = fs_generic_create(_volume, directory, name, S_IFREG | (mode & 07777), _vnodeID);
+-	if (status != B_OK)
+-		return status;
+-
+ 	file_cookie* cookie = new file_cookie;
+ 	if (cookie == NULL)
+ 		return B_NO_MEMORY;
+ 	ObjectDeleter<file_cookie> cookieDeleter(cookie);
+ 
++	status = fs_generic_create(_volume, directory, name,
++		S_IFREG | (mode & 07777), _vnodeID);
++	if (status != B_OK)
++		return status;
++
+ 	cookie->open_mode = openMode;
+ 
+ 	cookieDeleter.Detach();
+-- 
+2.56.1.windows.2
+

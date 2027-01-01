@@ -1,0 +1,409 @@
+x86_64 VM, 2026-12-31, base d3639d9006 (hrev60072+4859), the ntfs driver with the three commits (205cfc91f6, one wrapped line apart); both builds with the test-only changes. kernel, ntfs md5: c19a7f68 c982ab30
+
+===== names-test-v3.sh: no memory for a name
+RUN  setup
+PASS off: create: OK
+PASS off: rename: OK
+RUN  fail: create
+PASS fail: create: ENOMEM
+PASS listing after it: dir1 file1 n2 
+RUN  fail: mkdir
+PASS fail: mkdir: ENOMEM
+PASS listing after it: dir1 file1 n2 
+RUN  fail: 200 creates
+PASS 200 creates refused: 200
+PASS listing after it: dir1 file1 n2 
+RUN  fail: rename a file
+PASS fail: rename a file: ENOMEM
+PASS listing after it: dir1 file1 n2 
+INFO the driver was refused memory for a name 203 times
+PASS the failure was forced: yes
+RUN  fail: rename a folder, then getcwd() in it
+INFO rename: ENOMEM
+PASS getcwd() in the folder: /boot/home/fstest/mnt/dir1
+PASS fail: rename a folder: ENOMEM
+PASS listing after it: dir1 file1 n2 
+RUN  off: everything works again
+PASS off: rename a folder: OK
+PASS getcwd() after it: /boot/home/fstest/mnt/dir2
+PASS off: create: OK
+PASS unmount: yes
+PASS listing after mounting again: bad dir2 file1 n2 
+PASS contents: three one two 
+PASS unmount 2: yes
+RUN  init: rename a file that isn't in memory
+PASS init: rename a file that isn't in memory: ENOMEM
+PASS listing after it: bad dir2 file1 n2 
+PASS old name can be opened: two
+PASS the same with memory: OK two
+INFO refused 1 times
+PASS it was refused memory: yes
+RUN  off: renames that work
+PASS over an existing file, other folder: OK A sub 
+PASS folder to another folder: OK /boot/home/fstest/mnt/b/sub2 in f sub2 
+PASS folder into itself: 0 f sub2 
+PASS over a file that is open: OK old new
+PASS a file that is open: OK keep keep
+PASS unmount for the long path: yes
+PASS rename a file whose path is too long: ENOMEM 000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+PASS move it to a short path: ENOMEM 000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 none
+INFO hidden leftovers: 
+PASS missing file: No such file or directory
+PASS unmount 3: yes
+PASS listing after mounting again: 000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 a b bad dir2 file3 n2 o1 p2 
+PASS contents after mounting again: A in new keep 
+INFO hidden leftovers after mounting again: 
+RUN  fail: rename a folder that a program is in, then getcwd()
+INFO refused 1 times, answer: ENOMEM /boot/home/fstest/mnt/held
+PASS getcwd() in the folder in use: ENOMEM /boot/home/fstest/mnt/held
+PASS unmount 4: yes
+passed 40 failed 0
+FSTEST-END
+
+===== fstest-remote.sh ntfs: no memory for a file cache
+2fd3baf077c99ca63e7b7a04e636e83d  a.bin
+4cdf846e42a15430ac16c3786adf8c50  b.bin
+4464ad559152cca2ef96b36b1229eaf3  c.bin
+RUN  setup: failcache works
+PASS setup: failcache works: OK
+RUN  ntfs: image
+Error: "/boot/home/fstest/ntfs.img" does not refer to a file disk device.
+64+0 records in
+64+0 records out
+67108864 bytes (67 MB, 64 MiB) copied, 0.135659 s, 495 MB/s
+PASS ntfs: image
+RUN  ntfs: mount
+PASS ntfs: mount
+RUN  ntfs: off: write and read three files
+PASS ntfs: off: checksums
+RUN  ntfs: unmount
+PASS ntfs: unmount
+RUN  ntfs: mount 2
+PASS ntfs: mount 2
+RUN  ntfs: cache: open fails
+PASS ntfs: cache: open fails: ENOMEM
+RUN  ntfs: cache: read fails
+PASS ntfs: cache: read fails: ENOMEM
+RUN  ntfs: cache: open with O_CREAT fails
+PASS ntfs: cache: open with O_CREAT fails: EEXIST
+RUN  ntfs: cache: link to a file not in memory
+PASS ntfs: cache: link to a file not in memory: ENOMEM
+PASS ntfs: listing unchanged
+RUN  ntfs: off again: read all files
+PASS ntfs: off again: checksums
+RUN  ntfs: cache: a file already in memory still works
+PASS ntfs: cache: a file already in memory still works: OK
+RUN  ntfs: cache: create fails
+PASS ntfs: cache: create fails: ENOMEM
+PASS ntfs: listing after failed create
+RUN  ntfs: off: the new file is absent
+PASS ntfs: off: the new file is absent: ENOENT
+RUN  ntfs: off: create works
+PASS ntfs: off: create works: OK
+RUN  ntfs: off: create again is EEXIST
+PASS ntfs: off: create again is EEXIST: EEXIST
+RUN  ntfs: write and read the new file
+PASS ntfs: content of the new file
+RUN  ntfs: cache: 200 failed creates
+PASS ntfs: cache: 200 failed creates (wrong results)
+PASS ntfs: listing after 200 failed creates
+RUN  ntfs: cache: mkdir works
+PASS ntfs: cache: mkdir works: OK
+RUN  ntfs: cache: create in the new directory fails
+PASS ntfs: cache: create in the new directory fails: ENOMEM
+RUN  ntfs: off: that file is absent
+PASS ntfs: off: that file is absent: ENOENT
+RUN  ntfs: off: create in the new directory works
+PASS ntfs: off: create in the new directory works: OK
+RUN  ntfs: cache: symlink
+PASS ntfs: cache: symlink: UNSUPPORTED
+RUN  ntfs: off: symlink
+PASS ntfs: off: symlink: UNSUPPORTED
+RUN  ntfs: cache: link
+PASS ntfs: cache: link: EROFS
+RUN  ntfs: off: link
+PASS ntfs: off: link: EROFS
+RUN  ntfs: list and read everything
+PASS ntfs: listing at the end
+PASS ntfs: checksums at the end
+RUN  ntfs: unmount 2
+PASS ntfs: unmount 2
+RUN  ntfs: mount 3
+PASS ntfs: mount 3
+RUN  ntfs: list and read everything after a new mount
+PASS ntfs: listing after a new mount
+PASS ntfs: checksums after a new mount
+PASS ntfs: new file after a new mount
+RUN  ntfs: unmount 3
+PASS ntfs: unmount 3
+Unregistered file disk device "/dev/disk/virtual/files/3/raw" (ID: 3)
+passed 37 failed 0
+FSTEST-END
+
+===== merged/ntfs-rename-existing/evidence/test.sh all
+RUN  over: rename a file over one that was just written
+PASS over: rename: OK A b 
+PASS unmount: yes
+RUN  target: rename over a file that isn't in memory
+PASS target: rename: OK A b 
+PASS unmount: yes
+RUN  unlink: remove a file that isn't in memory
+PASS unlink: remove: OK b d 
+PASS unmount: yes
+RUN  unlink: remove a folder that isn't in memory
+PASS unlink: remove a folder: OK b 
+RUN  a file that is open is replaced
+PASS open: rename: OK old new
+PASS open: nothing left after closing: b 
+RUN  the same, file loaded by the rename's own lookup
+PASS unmount: yes
+PASS open 2: rename: OK old2 new2
+PASS open 2: nothing left after closing: b c 
+RUN  open file replaced from another folder
+PASS open 3: rename: OK old3 new3
+PASS open 3: nothing left after closing: b 
+PASS unmount: yes
+RUN  old hidden names: remove one
+PASS hidden: remove the first: OK G2 .ghost-ntfs-3g-00000000000000000002 x 
+PASS hidden: remove another file: OK G2 .ghost-ntfs-3g-00000000000000000002 
+PASS hidden: files can be created: n1 n2 n3 
+RUN  evict: remove a file whose node is being evicted
+PASS evict: remove: OK b c 
+TIME evict: remove 10392 ms
+RUN  evict: the name can be used again
+PASS evict: same name again: A2 a b c 
+RUN  evict: rename over a file whose node is being evicted
+PASS evict: rename: OK B a c 
+TIME evict: rename 10440 ms
+RUN  slow: remove a file whose node takes 60 s to evict
+PASS slow: remove: OK a c 
+TIME slow: remove 59702 ms
+RUN  load: remove a file whose node is being loaded
+PASS load: remove: OK a c 
+TIME load: remove 10472 ms
+PASS load: waited for the lock once, 5 to 15 s: yes
+PASS load: the node was loaded meanwhile: yes
+PASS evict: nodes were evicted: yes
+PASS unmount: yes
+PASS evict: same after mounting again: a c A2 B 
+RUN  source: rename a file whose node is being evicted
+PASS source: rename a file whose node is being evicted: OK old:gone S1
+TIME source: 10510 ms
+RUN  source: move it to another folder
+PASS source: move it to another folder: OK old:gone S2
+TIME source: 10469 ms
+RUN  source: rename a file whose node is being loaded
+PASS source: rename a file whose node is being loaded: OK old:gone S3
+TIME source: 10500 ms
+RUN  source: rename it over another file
+PASS source: rename it over another file: OK old:gone S4
+TIME source: 10516 ms
+PASS source: folders: n1 n3 t4 n2 
+PASS source: nodes were evicted and loaded: yes
+PASS unmount: yes
+PASS source: same after mounting again: n1 n3 t4 n2 S1 S3 S4 S2 
+PASS links: make b1: OK
+PASS links: make b2: OK
+PASS links: make b3: OK
+PASS unmount: yes
+RUN  links: rename a file to another link of itself, not in memory
+PASS links: not in memory: OK L1 L1 
+RUN  links: the same, in memory
+PASS links: in memory: OK L2 L2 
+RUN  links: the same, open
+PASS links: open: OK L3 L3 L3 
+RUN  links: replace one link by another file
+PASS links: replace one: OK L1 N 
+PASS links: folder: a1 a2 a3 b1 b2 b3 
+PASS unmount: yes
+PASS links: same after mounting again: a1 a2 a3 b1 b2 b3 L1 L2 L3 N L2 L3 
+PASS links: make one in another folder: OK
+PASS unmount: yes
+RUN  links: rename to a link in another folder
+PASS links: other folder: OK L5 L5 
+RUN  links: rename the last name while open
+PASS links: remove one, rename the other: OK OK L5 HIDDEN c5 
+PASS links: hidden name gone after closing: c5 
+RUN  links: change only the case
+PASS links: case only: OK c5 foo 
+PASS unmount: yes
+PASS links: other folder after mounting again: c5 foo L5 C 
+PASS names: make a short name: OK
+PASS unmount: yes
+RUN  names: remove a file by its short name
+PASS names: both work: short short 
+PASS names: removed by the short name: OK  removed:LongFileName.txt end 
+PASS names: neither name finds a new file: 1 1
+PASS names: make a short name: OK
+PASS unmount: yes
+RUN  names: remove a file by its long name
+PASS names: both work: long long 
+PASS names: removed by the long name: OK  removed:LongFileName.txt end 
+PASS names: neither name finds a new file: 1 1
+PASS names: make B: OK
+PASS names: make C: OK
+PASS unmount: yes
+RUN  names: a removal that fails
+PASS names: remove A while open: OK  removed:A end 
+PASS names: removing B fails: ERROR  end  L
+PASS names: remove B: OK  removed:B end 
+PASS names: make a short name again: OK
+PASS unmount: yes
+RUN  names: remove an open file by its short name
+PASS names: open, removed by the short name: OK  removed:LongFileName.txt end  short 2
+PASS names: nothing left of it: C 
+PASS names: make a short name again: OK
+PASS unmount: yes
+RUN  names: remove an open file by its long name
+PASS names: open, removed by the long name: OK  removed:LongFileName.txt end  long 2
+PASS names: nothing left of it: C 
+PASS names: make a short name to replace: OK
+PASS unmount: yes
+RUN  names: rename over a file by its short name
+PASS names: replaced by the short name: OK N 1
+PASS unmount: yes
+PASS names: replaced, after mounting again: N 1
+PASS names: make a short name to replace: OK
+PASS unmount: yes
+RUN  names: rename over a file by its long name
+PASS names: replaced by the long name: OK N 1
+PASS unmount: yes
+PASS names: replaced, after mounting again: N 1
+PASS names: folder: C 
+PASS unmount: yes
+PASS names: same after mounting again: C L
+RUN  open empty folder is replaced
+PASS open folder replaced: OK x 
+RUN  an open file is removed
+PASS removed while open: OK gone
+PASS nothing left after closing: b c 
+RUN  folder over an empty folder
+PASS folder over folder: OK x /boot/home/fstest/mnt/e/f2
+RUN  folder over a folder that isn't empty
+PASS refused: 0 x 
+RUN  300 renames over the same file
+PASS 300 renames: 300 b c n 
+RUN  missing file
+PASS missing: No such file or directory
+PASS unmount: yes
+PASS same files after mounting again: . ./e ./e/f2 ./e/f2/x ./e/f3 ./e/g ./e/g/.ghost-ntfs-3g-00000000000000000002 ./e/g/n1 ./e/g/n2 ./e/g/n3 ./e/g2 ./e/g2/x ./e/h ./e/h/a1 ./e/h/a2 ./e/h/a3 ./e/h/b1 ./e/h/b2 ./e/h/b3 ./e/h2 ./e/h2/c5 ./e/h2/foo ./e/o ./e/o/b ./e/p ./e/p/b ./e/p/c ./e/p/n ./e/q ./e/q2 ./e/q2/b ./e/s ./e/s/C ./e/t ./e/t2 ./e/t2/b ./e/u ./e/u/b ./e/v ./e/v/a ./e/v/c ./e/w ./e/w/n1 ./e/w/n3 ./e/w/t4 ./e/w2 ./e/w2/n2 
+PASS contents: new new2 300 in 
+PASS last unmount: yes
+passed 103 failed 0
+FSTEST-END
+
+===== merged/ntfs-rename-existing/evidence/stress.sh, SECS=90 ROUNDS='1 low1 low2 low3 low4'
+RUN  round 1
+write: done 46750, file not there 0, no memory 0, bad 0, longest 310 ms
+replace: done 46750, file not there 0, no memory 0, bad 0, longest 235 ms
+move: done 5692, file not there 1431, no memory 0, bad 0, longest 248 ms
+remove: done 5684, file not there 1432, no memory 0, bad 0, longest 185 ms
+read: done 41245, file not there 8167, no memory 0, bad 0, longest 482 ms
+list: done 3292, file not there 0, no memory 0, bad 0, longest 460 ms
+PASS round 1: nothing bad: 0
+INFO round 1: waited for a node 0 times
+checked 23 files, bad 0
+PASS round 1: files right: 0
+PASS round 1: unmount: yes
+checked 23 files, bad 0
+PASS round 1: files right after mounting again: 0
+RUN  round low1
+INFO first use of all memory: memhog: lowest free MB 16, took 1777 MB, refused 0 times
+INFO memhog: lowest free MB 2, took 2062 MB, refused 0 times
+write: done 9099, file not there 0, no memory 0, bad 0, longest 46437 ms
+replace: done 9099, file not there 0, no memory 0, bad 0, longest 46377 ms
+move: done 1123, file not there 373, no memory 0, bad 0, longest 33542 ms
+remove: done 1192, file not there 364, no memory 0, bad 0, longest 10475 ms
+read: done 7955, file not there 1922, no memory 0, bad 0, longest 46505 ms
+list: done 673, file not there 0, no memory 0, bad 0, longest 46445 ms
+PASS round low1: nothing bad: 0
+INFO round low1: waited for a node 0 times
+checked 29 files, bad 0
+PASS round low1: files right: 0
+LOG KERN: vnode 42:75 is not becoming unbusy!
+LOG KERN: vnode 42:100 is not becoming unbusy!
+LOG KERN: vnode 42:126 is not becoming unbusy!
+LOG KERN: vnode 42:118 is not becoming unbusy!
+LOG KERN: vnode 42:87 is not becoming unbusy!
+PASS round low1: unmount: yes
+checked 29 files, bad 0
+PASS round low1: files right after mounting again: 0
+RUN  round low2
+INFO memhog: lowest free MB 2, took 2132 MB, refused 0 times
+BAD read /boot/home/fstest/mnt/d0/f6: failed (Device/File/Resource busy) after 21138 ms, at 1798767908 s
+write: done 627, file not there 0, no memory 0, bad 0, longest 31925 ms
+replace: done 627, file not there 0, no memory 0, bad 0, longest 21196 ms
+move: done 119, file not there 56, no memory 0, bad 0, longest 31906 ms
+remove: done 128, file not there 58, no memory 0, bad 0, longest 13306 ms
+read: done 727, file not there 270, no memory 0, bad 1, longest 31944 ms
+list: done 61, file not there 0, no memory 0, bad 0, longest 31950 ms
+FAIL round low2: nothing bad: got '1', want '0'
+INFO round low2: waited for a node 0 times
+checked 21 files, bad 0
+PASS round low2: files right: 0
+LOG KERN: vnode 43:125 is not becoming unbusy!
+LOG KERN: vnode 43:91 is not becoming unbusy!
+LOG KERN: vnode 43:105 is not becoming unbusy!
+LOG KERN: vnode 43:68 is not becoming unbusy!
+LOG KERN: vnode 43:104 is not becoming unbusy!
+LOG KERN: vnode 43:114 is not becoming unbusy!
+LOG KERN: vnode 43:114 is not becoming unbusy!
+PASS round low2: unmount: yes
+checked 21 files, bad 0
+PASS round low2: files right after mounting again: 0
+RUN  round low3
+INFO memhog: lowest free MB 2, took 2138 MB, refused 0 times
+write: done 9195, file not there 0, no memory 0, bad 0, longest 28082 ms
+replace: done 9195, file not there 0, no memory 0, bad 0, longest 12080 ms
+move: done 1098, file not there 318, no memory 0, bad 0, longest 24891 ms
+remove: done 1145, file not there 337, no memory 0, bad 0, longest 13371 ms
+read: done 7680, file not there 1757, no memory 0, bad 0, longest 39766 ms
+list: done 651, file not there 0, no memory 0, bad 0, longest 27866 ms
+PASS round low3: nothing bad: 0
+INFO round low3: waited for a node 0 times
+checked 28 files, bad 0
+PASS round low3: files right: 0
+LOG KERN: vnode 44:114 is not becoming unbusy!
+LOG KERN: vnode 44:114 is not becoming unbusy!
+LOG KERN: vnode 44:100 is not becoming unbusy!
+LOG KERN: vnode 44:98 is not becoming unbusy!
+LOG KERN: vnode 44:78 is not becoming unbusy!
+PASS round low3: unmount: yes
+checked 28 files, bad 0
+PASS round low3: files right after mounting again: 0
+RUN  round low4
+INFO memhog: lowest free MB 1, took 2138 MB, refused 0 times
+write: done 6428, file not there 0, no memory 0, bad 0, longest 25534 ms
+replace: done 6428, file not there 0, no memory 0, bad 0, longest 13067 ms
+move: done 818, file not there 247, no memory 0, bad 0, longest 12113 ms
+remove: done 878, file not there 207, no memory 0, bad 0, longest 11857 ms
+read: done 5994, file not there 1237, no memory 0, bad 0, longest 24195 ms
+list: done 474, file not there 0, no memory 0, bad 0, longest 26316 ms
+PASS round low4: nothing bad: 0
+INFO round low4: waited for a node 0 times
+checked 25 files, bad 0
+PASS round low4: files right: 0
+LOG KERN: vnode 45:97 is not becoming unbusy!
+LOG KERN: vnode 45:76 is not becoming unbusy!
+LOG KERN: vnode 45:115 is not becoming unbusy!
+LOG KERN: vnode 45:70 is not becoming unbusy!
+LOG KERN: vnode 45:86 is not becoming unbusy!
+LOG KERN: vnode 45:72 is not becoming unbusy!
+PASS round low4: unmount: yes
+checked 25 files, bad 0
+PASS round low4: files right after mounting again: 0
+INFO waited for a node 0 times in all rounds
+PASS last unmount: yes
+passed 20 failed 1
+FSTEST-END
+
+===== long-names.sh: only prints what happens
+RUN  no memory for the name while the file is loaded
+INFO rename: ENOMEM, folder: f1 
+INFO read: two cat: /boot/home/fstest/mnt/i/f3: No such file or directory 
+RUN  path of 362 bytes
+INFO read: cat: /boot/home/fstest/mnt/L/L/L: Out of memory
+INFO rename in the folder: ENOMEM, folder: L
+INFO move to the root: ENOMEM, folder: L, cat: /boot/home/fstest/mnt/short: No such file or directory
+passed 1 failed 0
+FSTEST-END

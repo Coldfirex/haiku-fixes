@@ -1,0 +1,148 @@
+x86_64 VM, 2026-12-31, base d3639d9006 (hrev60072+4859), main's ntfs driver; both builds with the test-only changes. kernel, ntfs md5: c19a7f68 df67734d
+
+===== names-test-v3.sh: no memory for a name
+RUN  setup
+PASS off: create: OK
+PASS off: rename: OK
+RUN  fail: create
+FAIL fail: create: got 'OK', want 'ENOMEM'
+FAIL listing after it: got 'bad dir1 file1 n2 ', want 'dir1 file1 n2 '
+RUN  fail: mkdir
+FAIL fail: mkdir: got 'OK', want 'ENOMEM'
+FAIL listing after it: got 'bad badd dir1 file1 n2 ', want 'dir1 file1 n2 '
+RUN  fail: 200 creates
+FAIL 200 creates refused: got '0', want '200'
+FAIL listing after it: got 'b1 b10 b100 b101 b102 b103 b104 b105 b106 b107 b108 b109 b11 b110 b111 b112 b113 b114 b115 b116 b117 b118 b119 b12 b120 b121 b122 b123 b124 b125 b126 b127 b128 b129 b13 b130 b131 b132 b133 b134 b135 b136 b137 b138 b139 b14 b140 b141 b142 b143 b144 b145 b146 b147 b148 b149 b15 b150 b151 b152 b153 b154 b155 b156 b157 b158 b159 b16 b160 b161 b162 b163 b164 b165 b166 b167 b168 b169 b17 b170 b171 b172 b173 b174 b175 b176 b177 b178 b179 b18 b180 b181 b182 b183 b184 b185 b186 b187 b188 b189 b19 b190 b191 b192 b193 b194 b195 b196 b197 b198 b199 b2 b20 b200 b21 b22 b23 b24 b
+RUN  fail: rename a file
+FAIL fail: rename a file: got 'OK', want 'ENOMEM'
+FAIL listing after it: got 'b1 b10 b100 b101 b102 b103 b104 b105 b106 b107 b108 b109 b11 b110 b111 b112 b113 b114 b115 b116 b117 b118 b119 b12 b120 b121 b122 b123 b124 b125 b126 b127 b128 b129 b13 b130 b131 b132 b133 b134 b135 b136 b137 b138 b139 b14 b140 b141 b142 b143 b144 b145 b146 b147 b148 b149 b15 b150 b151 b152 b153 b154 b155 b156 b157 b158 b159 b16 b160 b161 b162 b163 b164 b165 b166 b167 b168 b169 b17 b170 b171 b172 b173 b174 b175 b176 b177 b178 b179 b18 b180 b181 b182 b183 b184 b185 b186 b187 b188 b189 b19 b190 b191 b192 b193 b194 b195 b196 b197 b198 b199 b2 b20 b200 b21 b22 b23 b24 b
+INFO the driver was refused memory for a name 203 times
+PASS the failure was forced: yes
+RUN  fail: rename a folder, then getcwd() in it
+INFO rename: OK
+FAIL getcwd() in the folder: got '/boot/home/fstest/mnt/dir2', want '/boot/home/fstest/mnt/dir1'
+FAIL fail: rename a folder: got 'OK', want 'ENOMEM'
+FAIL listing after it: got 'b1 b10 b100 b101 b102 b103 b104 b105 b106 b107 b108 b109 b11 b110 b111 b112 b113 b114 b115 b116 b117 b118 b119 b12 b120 b121 b122 b123 b124 b125 b126 b127 b128 b129 b13 b130 b131 b132 b133 b134 b135 b136 b137 b138 b139 b14 b140 b141 b142 b143 b144 b145 b146 b147 b148 b149 b15 b150 b151 b152 b153 b154 b155 b156 b157 b158 b159 b16 b160 b161 b162 b163 b164 b165 b166 b167 b168 b169 b17 b170 b171 b172 b173 b174 b175 b176 b177 b178 b179 b18 b180 b181 b182 b183 b184 b185 b186 b187 b188 b189 b19 b190 b191 b192 b193 b194 b195 b196 b197 b198 b199 b2 b20 b200 b21 b22 b23 b24 b
+RUN  off: everything works again
+FAIL off: rename a folder: got 'No such file or directory', want 'OK'
+PASS getcwd() after it: /boot/home/fstest/mnt/dir2
+FAIL off: create: got 'File or Directory already exists', want 'OK'
+PASS unmount: yes
+FAIL listing after mounting again: got 'b1 b10 b100 b101 b102 b103 b104 b105 b106 b107 b108 b109 b11 b110 b111 b112 b113 b114 b115 b116 b117 b118 b119 b12 b120 b121 b122 b123 b124 b125 b126 b127 b128 b129 b13 b130 b131 b132 b133 b134 b135 b136 b137 b138 b139 b14 b140 b141 b142 b143 b144 b145 b146 b147 b148 b149 b15 b150 b151 b152 b153 b154 b155 b156 b157 b158 b159 b16 b160 b161 b162 b163 b164 b165 b166 b167 b168 b169 b17 b170 b171 b172 b173 b174 b175 b176 b177 b178 b179 b18 b180 b181 b182 b183 b184 b185 b186 b187 b188 b189 b19 b190 b191 b192 b193 b194 b195 b196 b197 b198 b199 b2 b20 b200 b21 b
+FAIL contents: got 'three one ', want 'three one two '
+PASS unmount 2: yes
+RUN  init: rename a file that isn't in memory
+FAIL init: rename a file that isn't in memory: got 'No such file or directory', want 'ENOMEM'
+PASS listing after it: b1 b10 b100 b101 b102 b103 b104 b105 b106 b107 b108 b109 b11 b110 b111 b112 b113 b114 b115 b116 b117 b118 b119 b12 b120 b121 b122 b123 b124 b125 b126 b127 b128 b129 b13 b130 b131 b132 b133 b134 b135 b136 b137 b138 b139 b14 b140 b141 b142 b143 b144 b145 b146 b147 b148 b149 b15 b150 b151 b152 b153 b154 b155 b156 b157 b158 b159 b16 b160 b161 b162 b163 b164 b165 b166 b167 b168 b169 b17 b170 b171 b172 b173 b174 b175 b176 b177 b178 b179 b18 b180 b181 b182 b183 b184 b185 b186 b187 b188 b189 b19 b190 b191 b192 b193 b194 b195 b196 b197 b198 b199 b2 b20 b200 b21 b22 b23 b24 b25 b2
+FAIL old name can be opened: got 'cat: /boot/home/fstest/mnt/file1: No such file or directory', want 'two'
+FAIL the same with memory: got 'No such file or directory ', want 'OK two'
+INFO refused 0 times
+FAIL it was refused memory: got '', want 'yes'
+RUN  off: renames that work
+PASS over an existing file, other folder: OK A sub 
+PASS folder to another folder: OK /boot/home/fstest/mnt/b/sub2 in f sub2 
+PASS folder into itself: 0 f sub2 
+PASS over a file that is open: OK old new
+PASS a file that is open: OK keep keep
+PASS unmount for the long path: yes
+PASS rename a file whose path is too long: ENOMEM 000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+PASS move it to a short path: ENOMEM 000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 none
+INFO hidden leftovers: 
+PASS missing file: No such file or directory
+PASS unmount 3: yes
+PASS listing after mounting again: 000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 a b b1 b10 b100 b101 b102 b103 b104 b105 b106 b107 b108 b109 b11 b110 b111 b112 b113 b114 b115 b116 b117 b118 b119 b12 b120 b121 b122 b123 b124 b125 b126 b127 b128 b129 b13 b130 b131 b132 b133 b134 b135 b136 b137 b138 b139 b14 b140 b141 b142 b143 b144 b145 b146 b147 b148 b149 b15 b150 b151 b152 b153 b154 b155 b156 b157 b158 b159 b16 b160 b161 b162 b163 b164 b165 b166 b167 b168 b169 b17 b170 b171 b172 b173 b174 b175 b176 b177 b178 b179 b18 b
+PASS contents after mounting again: A in new keep 
+INFO hidden leftovers after mounting again: 
+RUN  fail: rename a folder that a program is in, then getcwd()
+INFO refused 1 times, answer: OK /boot/home/fstest/mnt/held2
+FAIL getcwd() in the folder in use: got 'OK /boot/home/fstest/mnt/held2', want 'ENOMEM /boot/home/fstest/mnt/held'
+PASS unmount 4: yes
+passed 20 failed 20
+FSTEST-END
+
+===== fstest-remote.sh ntfs: no memory for a file cache
+2fd3baf077c99ca63e7b7a04e636e83d  a.bin
+4cdf846e42a15430ac16c3786adf8c50  b.bin
+4464ad559152cca2ef96b36b1229eaf3  c.bin
+RUN  setup: failcache works
+PASS setup: failcache works: OK
+RUN  ntfs: image
+64+0 records in
+64+0 records out
+67108864 bytes (67 MB, 64 MiB) copied, 0.028741 s, 2.3 GB/s
+PASS ntfs: image
+RUN  ntfs: mount
+PASS ntfs: mount
+RUN  ntfs: off: write and read three files
+PASS ntfs: off: checksums
+RUN  ntfs: unmount
+PASS ntfs: unmount
+RUN  ntfs: mount 2
+PASS ntfs: mount 2
+RUN  ntfs: cache: open fails
+FAIL ntfs: cache: open fails: got 'NO_INIT', want 'ENOMEM'
+RUN  ntfs: cache: read fails
+FAIL ntfs: cache: read fails: got 'NO_INIT', want 'ENOMEM'
+RUN  ntfs: cache: open with O_CREAT fails
+PASS ntfs: cache: open with O_CREAT fails: EEXIST
+RUN  ntfs: cache: link to a file not in memory
+FAIL ntfs: cache: link to a file not in memory: got 'NO_INIT', want 'ENOMEM'
+PASS ntfs: listing unchanged
+RUN  ntfs: off again: read all files
+PASS ntfs: off again: checksums
+RUN  ntfs: cache: a file already in memory still works
+PASS ntfs: cache: a file already in memory still works: OK
+RUN  ntfs: cache: create fails
+FAIL ntfs: cache: create fails: got 'NO_INIT', want 'ENOMEM'
+FAIL ntfs: listing after failed create: got 'a.bin b.bin c.bin new.bin ', want 'a.bin b.bin c.bin '
+RUN  ntfs: off: the new file is absent
+FAIL ntfs: off: the new file is absent: got 'error 0x8000700c (Seek not allowed on file descriptor)', want 'ENOENT'
+RUN  ntfs: off: create works
+FAIL ntfs: off: create works: got 'EEXIST', want 'OK'
+RUN  ntfs: off: create again is EEXIST
+PASS ntfs: off: create again is EEXIST: EEXIST
+RUN  ntfs: write and read the new file
+FAIL ntfs: content of the new file: got ' ', want '2fd3baf077c99ca63e7b7a04e636e83d  - '
+RUN  ntfs: cache: 200 failed creates
+FAIL ntfs: cache: 200 failed creates (wrong results): got '200 ', want '0 '
+FAIL ntfs: listing after 200 failed creates: got 'a.bin b.bin c.bin many1 many10 many100 many101 many102 many103 many104 many105 many106 many107 many108 many109 many11 many110 many111 many112 many113 many114 many115 many116 many117 many118 many119 many12 many120 many121 many122 many123 many124 many125 many126 many127 many128 many129 many13 many130 many131 many132 many133 many134 many135 many136 many137 many138 many139 many14 many140 many141 many142 many143 many144 many145 many146 many147 many148 many149 many15 many150 many151 many152 many153 many154 many155 many156 many157 many158 many159 many
+RUN  ntfs: cache: mkdir works
+PASS ntfs: cache: mkdir works: OK
+RUN  ntfs: cache: create in the new directory fails
+FAIL ntfs: cache: create in the new directory fails: got 'NO_INIT', want 'ENOMEM'
+RUN  ntfs: off: that file is absent
+FAIL ntfs: off: that file is absent: got 'error 0x8000700c (Seek not allowed on file descriptor)', want 'ENOENT'
+RUN  ntfs: off: create in the new directory works
+FAIL ntfs: off: create in the new directory works: got 'EEXIST', want 'OK'
+RUN  ntfs: cache: symlink
+PASS ntfs: cache: symlink: UNSUPPORTED
+RUN  ntfs: off: symlink
+PASS ntfs: off: symlink: UNSUPPORTED
+RUN  ntfs: cache: link
+PASS ntfs: cache: link: EROFS
+RUN  ntfs: off: link
+PASS ntfs: off: link: EROFS
+RUN  ntfs: list and read everything
+FAIL ntfs: listing at the end: got 'a.bin b.bin c.bin dir many1 many10 many100 many101 many102 many103 many104 many105 many106 many107 many108 many109 many11 many110 many111 many112 many113 many114 many115 many116 many117 many118 many119 many12 many120 many121 many122 many123 many124 many125 many126 many127 many128 many129 many13 many130 many131 many132 many133 many134 many135 many136 many137 many138 many139 many14 many140 many141 many142 many143 many144 many145 many146 many147 many148 many149 many15 many150 many151 many152 many153 many154 many155 many156 many157 many158 many159 many16 many160
+PASS ntfs: checksums at the end
+RUN  ntfs: unmount 2
+unmount: unmounting failed: Device/File/Resource busy
+unmount: unmounting failed: Device/File/Resource busy
+unmount: unmounting failed: Device/File/Resource busy
+unmount: unmounting failed: Device/File/Resource busy
+unmount: unmounting failed: Device/File/Resource busy
+FAIL ntfs: unmount 2 (still busy)
+FAIL ntfs: volume is still mounted, stopping
+passed 17 failed 16
+FSTEST-END
+
+===== long-names.sh: only prints what happens
+RUN  no memory for the name while the file is loaded
+INFO rename: OK, folder: f3 
+INFO read: cat: /boot/home/fstest/mnt/i/f1: No such file or directory two 
+RUN  path of 362 bytes
+INFO read: cat: /boot/home/fstest/mnt/L/L/L: Out of memory
+INFO rename in the folder: ENOMEM, folder: L
+INFO move to the root: ENOMEM, folder: L, cat: /boot/home/fstest/mnt/short: No such file or directory
+passed 1 failed 0
+FSTEST-END

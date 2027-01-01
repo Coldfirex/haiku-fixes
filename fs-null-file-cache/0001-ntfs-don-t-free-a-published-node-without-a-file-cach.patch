@@ -1,0 +1,62 @@
+From d919630b907d8449528906a7c6f921a3043f1407 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Sat, 26 Dec 2026 15:32:41 -0600
+Subject: [PATCH 1/3] ntfs: don't free a published node without a file cache
+
+When a file is created, fs_init_vnode() publishes the node before it
+creates the file cache, as the cache needs the vnode. If there was no
+memory for the cache, the node was freed, but the VFS still had the
+vnode that pointed to it. The next access to the file used freed memory.
+The new file also stayed on the disk, although creating it had failed.
+
+Remove the vnode in this case, which frees the node, and return
+B_NO_MEMORY. Try to remove the new file from the disk again when its
+node can't be set up.
+
+Assisted-by: Claude Opus 5.6
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ .../file_systems/ntfs/kernel_interface.cpp    | 19 ++++++++++++++++---
+ 1 file changed, 16 insertions(+), 3 deletions(-)
+
+diff --git a/src/add-ons/kernel/file_systems/ntfs/kernel_interface.cpp b/src/add-ons/kernel/file_systems/ntfs/kernel_interface.cpp
+index dc2eaae7f4..5123e93a98 100644
+--- a/src/add-ons/kernel/file_systems/ntfs/kernel_interface.cpp
++++ b/src/add-ons/kernel/file_systems/ntfs/kernel_interface.cpp
+@@ -387,8 +387,15 @@ fs_init_vnode(fs_volume* _volume, ino_t parent, ino_t nid, vnode** _vnode, bool
+ 
+ 	if ((node->mode & S_IFDIR) == 0) {
+ 		node->file_cache = file_cache_create(_volume->id, nid, node->size);
+-		if (node->file_cache == NULL)
+-			return B_NO_INIT;
++		if (node->file_cache == NULL) {
++			if (publish) {
++				// The VFS knows the node already, so it has to free it.
++				vnodeDeleter.Detach();
++				remove_vnode(_volume, nid);
++				put_vnode(_volume, nid);
++			}
++			return B_NO_MEMORY;
++		}
+ 	}
+ 
+ 	vnodeDeleter.Detach();
+@@ -864,8 +871,14 @@ fs_generic_create(fs_volume* _volume, vnode* directory, const char* name, int mo
+ 
+ 	vnode* node;
+ 	status_t status = fs_init_vnode(_volume, directory->inode, inode, &node, true);
+-	if (status != B_OK)
++	if (status != B_OK) {
++		// The caller gets an error, so do not leave the new file on the disk.
++		if (ntfs_fuse_rm(&volume->lowntfs, directory->inode, name,
++				(RM_TYPES)(RM_ANY | RM_NO_CHECK_OPEN)) != 0) {
++			ERROR("create: could not remove \"%s\" again\n", name);
++		}
+ 		return status;
++	}
+ 
+ 	entry_cache_add(_volume->id, directory->inode, name, inode);
+ 	notify_entry_created(_volume->id, directory->inode, name, inode);
+-- 
+2.56.1.windows.2
+

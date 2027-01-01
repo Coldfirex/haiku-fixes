@@ -1,0 +1,88 @@
+diff --git a/src/add-ons/kernel/file_systems/ntfs/kernel_interface.cpp b/src/add-ons/kernel/file_systems/ntfs/kernel_interface.cpp
+index f8ec62f852..19111e8761 100644
+--- a/src/add-ons/kernel/file_systems/ntfs/kernel_interface.cpp
++++ b/src/add-ons/kernel/file_systems/ntfs/kernel_interface.cpp
+@@ -50,6 +50,22 @@ typedef CObjectDeleter<ntfs_attr, void, ntfs_attr_close> NtfsAttrCloser;
+ static status_t fs_access(fs_volume* _volume, fs_vnode* _node, int accessMode);
+ 
+ 
++// TEST ONLY
++static char*
++test_strdup(const char* string, bool init = false)
++{
++	thread_info info;
++	if (get_thread_info(find_thread(NULL), &info) == B_OK
++		&& (strncmp(info.name, "nmfail", 6) == 0
++			&& strcmp(info.name, "nmfailrm") != 0
++			|| (init && strncmp(info.name, "nminit", 6) == 0))) {
++		dprintf("ntfs: TEST: no memory for name \"%s\"\n", string);
++		return NULL;
++	}
++	return strdup(string);
++}
++
++
+ //	#pragma mark - Scanning
+ 
+ 
+@@ -377,7 +393,7 @@ fs_init_vnode(fs_volume* _volume, ino_t parent, ino_t nid, vnode** _vnode, bool
+ 	char path[B_FILE_NAME_LENGTH];
+ 	if (utils_inode_get_name(ni, path, sizeof(path)) == 0)
+ 		return B_NO_MEMORY;
+-	node->name = strdup(strrchr(path, '/') + 1);
++	node->name = test_strdup(strrchr(path, '/') + 1, true);
+ 	if (node->name == NULL)
+ 		return B_NO_MEMORY;
+ 
+@@ -1262,7 +1278,7 @@ rename_locked(fs_volume* _volume, fs_vnode* _oldDir, const char* oldName,
+ 	}
+ 
+ 	// Once the entry was renamed on disk, there is no way back.
+-	char* name = strdup(newName);
++	char* name = test_strdup(newName);
+ 	if (name == NULL)
+ 		return B_NO_MEMORY;
+ 	MemoryDeleter nameDeleter(name);
+diff --git a/src/system/kernel/cache/file_cache.cpp b/src/system/kernel/cache/file_cache.cpp
+index 3c72b4b4af..df0e9c5fc8 100644
+--- a/src/system/kernel/cache/file_cache.cpp
++++ b/src/system/kernel/cache/file_cache.cpp
+@@ -1388,6 +1388,10 @@ file_cache_create(dev_t mountID, ino_t vnodeID, off_t size)
+ 	TRACE(("file_cache_create(mountID = %ld, vnodeID = %lld, size = %lld)\n",
+ 		mountID, vnodeID, size));
+ 
++	// TEST ONLY
++	if (strncmp(thread_get_current_thread()->name, "fcfail", 6) == 0)
++		return NULL;
++
+ 	file_cache_ref* ref = new file_cache_ref;
+ 	if (ref == NULL)
+ 		return NULL;
+diff --git a/src/system/kernel/cache/file_map.cpp b/src/system/kernel/cache/file_map.cpp
+index 8aa17b22bf..09e9227a70 100644
+--- a/src/system/kernel/cache/file_map.cpp
++++ b/src/system/kernel/cache/file_map.cpp
+@@ -8,6 +8,10 @@
+ #include <stdlib.h>
+ #include <string.h>
+ 
++#ifndef FS_SHELL
++#include <thread.h>
++#endif
++
+ #ifdef FS_SHELL
+ #	include "vfs.h"
+ #	include "fssh_api_wrapper.h"
+@@ -602,6 +606,12 @@ file_map_init(void)
+ extern "C" void*
+ file_map_create(dev_t mountID, ino_t vnodeID, off_t size)
+ {
++#ifndef FS_SHELL
++	// TEST ONLY
++	if (strncmp(thread_get_current_thread()->name, "fmfail", 6) == 0)
++		return NULL;
++#endif
++
+ 	TRACE("file_map_create(mountID = %ld, vnodeID = %lld, size = %lld)\n",
+ 		mountID, vnodeID, size);
+ 
