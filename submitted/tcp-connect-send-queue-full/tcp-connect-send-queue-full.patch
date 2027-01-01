@@ -1,0 +1,59 @@
+From 53da6120ebb0769355a78fe58c3f9fe0a4732b63 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Thu, 31 Dec 2026 17:51:26 -0600
+Subject: [PATCH] tcp: retry the first SYN when it could not be queued
+
+connect() closed the connection and returned ENOBUFS when the send queue
+of the network device was full. A program that starts some hundred
+connections at once over Wi-Fi, where that queue holds 50 packets, lost
+about one in ten of them that way.
+
+A full queue usually empties within moments, so treat the SYN as lost:
+the retransmit timer sends it again. A blocking connect() still ends at
+its usual time limit, a non-blocking one keeps trying until the program
+gives up, as for a SYN that gets no answer. Do the same when memory is
+short. Any other error of the first attempt is still returned at once.
+
+Since the first SYN can now depend on that timer, start it with the
+initial timeout. On a socket that connects again, it still had the one
+an earlier attempt had backed off to, up to a minute.
+
+rainygirl proposed the retry in #124.
+
+Assisted-by: Claude Opus 5.6
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/add-ons/kernel/network/protocols/tcp/TCPEndpoint.cpp | 7 ++++++-
+ 1 file changed, 6 insertions(+), 1 deletion(-)
+
+diff --git a/src/add-ons/kernel/network/protocols/tcp/TCPEndpoint.cpp b/src/add-ons/kernel/network/protocols/tcp/TCPEndpoint.cpp
+index 12d29b94ce..e3e3a40e51 100644
+--- a/src/add-ons/kernel/network/protocols/tcp/TCPEndpoint.cpp
++++ b/src/add-ons/kernel/network/protocols/tcp/TCPEndpoint.cpp
+@@ -723,6 +723,8 @@ TCPEndpoint::Connect(const sockaddr* address)
+ 	fFlags &= ~(FLAG_SEND_ERROR_REPORTED | FLAG_WAS_ESTABLISHED
+ 		| FLAG_WAS_RESET);
+ 	socket->error = B_OK;
++	// an earlier attempt may have backed off to up to a minute
++	fRetransmitTimeout = TCP_SYN_RETRANSMIT_TIMEOUT;
+ 	fState = SYNCHRONIZE_SENT;
+ 	T(State(this));
+ 
+@@ -743,10 +745,13 @@ TCPEndpoint::Connect(const sockaddr* address)
+ 		default:
+ 			// send SYN
+ 			status = _SendAcknowledge();
+-			if (status != B_OK) {
++			if (status != B_OK && status != ENOBUFS && status != B_NO_MEMORY
++				&& status != B_WOULD_BLOCK) {
+ 				_Close();
+ 				return status;
+ 			}
++			// A full send queue or a lack of memory usually passes: treat the
++			// SYN as lost, the retransmit timer sends it again.
+ 
+ 			// If we are running over Loopback, after _SendQueued() returns we
+ 			// may be in ESTABLISHED already.
+-- 
+2.56.1.windows.2
+

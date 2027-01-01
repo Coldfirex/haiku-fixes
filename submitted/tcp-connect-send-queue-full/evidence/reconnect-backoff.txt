@@ -1,0 +1,46 @@
+Second connect() on the same socket after an attempt that backed off; the SYN is dropped by the peer's firewall, not by a full queue. VM 108 is x86_64, VM 109 x86_gcc2h. 'without' is the same build without the timeout line.
+built
+built
+== with VM 108
+edad036c604f701581b7afc2633ce1bb  /boot/system/non-packaged/add-ons/kernel/network/protocols/tcp
+first: connect() -1 (Operation now in progress)
+first: poll 1, error Connection refused, after 11.0 s
+second: connect() -1 (Operation now in progress)
+second: poll 1, error Connection refused, after 2.0 s
+RESULT: passed
+== with VM 109
+b64f3ba80a5841adcad84773807ba0f6  /boot/system/non-packaged/add-ons/kernel/network/protocols/tcp
+first: connect() -1 (Operation now in progress)
+first: poll 1, error Connection refused, after 11.0 s
+second: connect() -1 (Operation now in progress)
+second: poll 1, error Connection refused, after 2.0 s
+RESULT: passed
+== without VM 108
+3899b7f0964a8faa64e4e70bc24f9367  /boot/system/non-packaged/add-ons/kernel/network/protocols/tcp
+first: connect() -1 (Operation now in progress)
+first: poll 1, error Connection refused, after 11.0 s
+second: connect() -1 (Operation now in progress)
+second: poll 1, error Connection refused, after 8.0 s
+RESULT: FAILED
+== without VM 109
+d97f7405c7c47e9481eff875b17e2a2e  /boot/system/non-packaged/add-ons/kernel/network/protocols/tcp
+first: connect() -1 (Operation now in progress)
+first: poll 1, error Connection refused, after 11.0 s
+second: connect() -1 (Operation now in progress)
+second: poll 1, error Connection refused, after 8.0 s
+RESULT: FAILED
+== with-again VM 108
+edad036c604f701581b7afc2633ce1bb  /boot/system/non-packaged/add-ons/kernel/network/protocols/tcp
+first: connect() -1 (Operation now in progress)
+first: poll 1, error Connection refused, after 11.0 s
+second: connect() -1 (Operation now in progress)
+second: poll 1, error Connection refused, after 2.0 s
+RESULT: passed
+== with-again VM 109
+b64f3ba80a5841adcad84773807ba0f6  /boot/system/non-packaged/add-ons/kernel/network/protocols/tcp
+first: connect() -1 (Operation now in progress)
+first: poll 1, error Connection refused, after 11.0 s
+second: connect() -1 (Operation now in progress)
+second: poll 1, error Connection refused, after 2.0 s
+RESULT: passed
+RTOAB ENDED Thu Dec 31 19:48:38 CST 2026

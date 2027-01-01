@@ -1,0 +1,29 @@
+Laptop, x86_64, hrev60072+4281 (built 2026-12-25), Wi-Fi (iaxwifi200), 400 connects at once to a Linux VM, 2026-12-31.
+
+## Stock tcp module
+15654 0xffffffffb7ef2000 0xffffffffb7f03000     0          0 /boot/system/add-ons/kernel/network/protocols/tcp
+connect 1: connects: 400 under 0.5 s, 0 under 1.5 s, 0 under 3.5 s, 0 under 7.5 s, 0 longer, max 0.0 s | RESULT: FAILED, connect errors 41, (opened 400, finished 400)
+connect 2: connects: 400 under 0.5 s, 0 under 1.5 s, 0 under 3.5 s, 0 under 7.5 s, 0 longer, max 0.0 s | RESULT: FAILED, connect errors 42, (opened 400, finished 400)
+connect 3: connects: 400 under 0.5 s, 0 under 1.5 s, 0 under 3.5 s, 0 under 7.5 s, 0 longer, max 0.0 s | RESULT: FAILED, connect errors 36, (opened 400, finished 400)
+panics 0
+
+First errors of round 1:
+TCP ERROR: connect(): No buffer space available
+TCP ERROR: connect(): No buffer space available
+TCP ERROR: connect(): No buffer space available
+
+## TCP of main a9d43d758f with this change
+15642 0xffffffffb7adc000 0xffffffffb7aee000     0          0 /boot/system/non-packaged/add-ons/kernel/network/protocols/tcp
+connect 1: connects: 380 under 0.5 s, 20 under 1.5 s, 0 under 3.5 s, 0 under 7.5 s, 0 longer, max 1.0 s | RESULT: passed, connect errors 0, (opened 400, finished 400)
+connect 2: connects: 379 under 0.5 s, 21 under 1.5 s, 0 under 3.5 s, 0 under 7.5 s, 0 longer, max 1.0 s | RESULT: passed, connect errors 0, (opened 400, finished 400)
+connect 3: connects: 381 under 0.5 s, 19 under 1.5 s, 0 under 3.5 s, 0 under 7.5 s, 0 longer, max 1.0 s | RESULT: passed, connect errors 0, (opened 400, finished 400)
+listen1: RESULT: passed, stalls 0, errors 0,     80 s: 0 connections (opened 450, finished 450), in 212.0 MB, out 200.9 MB, errors 0, stalls 0, silence max 8.4 s, loop max 0.02 s, empty wakeups 0, udp sent 29990 received 29990 bad 0 foreign 0 failed 20
+listen1-linux: RESULT: passed, stalls 0, errors 0,     61 s: 0 connections (opened 450, finished 450), in 200.9 MB, out 212.0 MB, errors 0, stalls 0, silence max 8.6 s, loop max 0.02 s, empty wakeups 0, udp sent 29990 received 29970 bad 0 foreign 0 failed 0
+stuck on the laptop: 0
+listen2: RESULT: passed, stalls 0, errors 0,     80 s: 0 connections (opened 450, finished 450), in 210.5 MB, out 198.0 MB, errors 0, stalls 0, silence max 8.4 s, loop max 0.02 s, empty wakeups 0, udp sent 29999 received 29999 bad 0 foreign 0 failed 95
+listen2-linux: RESULT: passed, stalls 0, errors 0,     62 s: 0 connections (opened 450, finished 450), in 198.0 MB, out 210.5 MB, errors 0, stalls 0, silence max 9.1 s, loop max 0.02 s, empty wakeups 0, udp sent 29999 received 29904 bad 0 foreign 0 failed 0
+stuck on the laptop: 0
+listen3: RESULT: passed, stalls 0, errors 0,     80 s: 0 connections (opened 450, finished 450), in 225.8 MB, out 218.7 MB, errors 0, stalls 0, silence max 8.4 s, loop max 0.02 s, empty wakeups 0, udp sent 29999 received 29999 bad 0 foreign 0 failed 81
+listen3-linux: RESULT: passed, stalls 0, errors 0,     61 s: 0 connections (opened 450, finished 450), in 218.7 MB, out 225.8 MB, errors 0, stalls 0, silence max 8.5 s, loop max 0.02 s, empty wakeups 0, udp sent 29999 received 29918 bad 0 foreign 0 failed 0
+stuck on the laptop: 0
+panics 0

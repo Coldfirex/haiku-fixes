@@ -1017,7 +1017,7 @@ Fixed, see submitted/fs-test-scripts-device. The block size in fat_test.sh is st
 - HaikuPorts e2fsprogs: mkfs.ext3 does not start, the installed libuuid lacks the versioned uuid_generate. Works with the libuuid of util_linux.
 - Shared Kit suite: 3 tests fail on main (x86_64). Support Kit suite: stops in debugger() in ArchivableTest::Instantiate_PlainArchivable_ReturnsNull. Neither compiles with gcc2 (support: DateTimeTest.cpp:83 and 95, UrlTest.cpp:793).
 
-## Network: many long-lived connections at once, torrent-like load (user request, 2026-12-24; CLAIMED 2026-12-31 by "Network Testing - Torrent-like", record: net-torrent-load/, no fix branch yet)
+## Network: many long-lived connections at once, torrent-like load (user request, 2026-12-24; CLAIMED 2026-12-31 by "Network Testing - Torrent-like", record: net-torrent-load/README.md)
 Our network tests so far are either many short connections (tcpchurn, listenstress,
 stress-ng sock/sockmany) or a few fast streams (iperf3), almost all over loopback. A torrent client
 instead keeps hundreds of slow two-way connections open for hours on a real NIC, runs UDP (DHT, uTP)
@@ -1032,10 +1032,12 @@ order into large sparse files (BFS + file cache under network load; see ticket 1
 Before coding: check RenkuOS PRs, Haiku, forks for an existing test.
 Checked 2026-12-31: RenkuOS PRs and issues, and the tests on main (3f9a96ad18): no such test. The nearest are
 src/tests/system/network/tcp_parallel_upload_test.c and select_test_big.c. Haiku master, air/OS and R5OS searched too: none either.
-VM runs passed 2026-12-31 (stock 4281, both architectures, 75 min with loss). Laptop Wi-Fi: found the bug below.
+VM runs passed 2026-12-31 (stock 4281, both architectures, 75 min with loss). Laptop Wi-Fi: found the bug below, passes with its fix. Real client done over USB Ethernet, checksums right.
+All results and side findings: net-torrent-load/README.md. Left: reviews of the PR.
 
 ### Bug found by it: connect() fails with ENOBUFS when many connections start at once
 CLAIMED 2026-12-31 by "Network Testing - Torrent-like", RenkuOS branch tcp-connect-send-queue-full.
+PR #2682, open since 2026-12-31: submitted/tcp-connect-send-queue-full/STATUS.md.
 Stock 4281, Wi-Fi: 400 connects at once, 30 to 57 fail at once (4 of 4 runs); none with 100 or 50. The card queue holds 50
 packets; TCPEndpoint::Connect() closes the connection when the first SYN cannot be queued instead of letting the retransmit
 timer send it. Same code in Haiku and air/OS. RenkuOS #124 (rainygirl) proposed the same change; closed by its author the
