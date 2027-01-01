@@ -1,5 +1,7 @@
 # kernel-elf-load-page-fault (kernel/elf: don't crash when a program can't be loaded)
 
+**State: merged as RenkuOS PR #2382 (merge 17b7bfa1) on 2026-12-31 UTC.**
+
 Owner perf-scaling (4b00da), branch elf-user-image-fault, draft PR #2382. Found 2026-12-28: a low memory run of image-media-check-low-memory (#2351) panicked here. That change isn't involved.
 
 ## Bug

@@ -1,4 +1,6 @@
 # bfs: keep the rest of an attribute that is written in pieces
+
+**State: merged as RenkuOS PR #2527 (merge e981cd17) on 2026-12-31 UTC.**
 Owner: perf-scaling (4b00da). Branch `bfs-attr-partial-write`, head 1266f3ee29, on main 3a66aabdb9. PR #2527. Related: #2458 (panic in the same function).
 
 - Wrong data without any error when an attribute is written in pieces, see PR.md. Reproduced on hrev60072+4281 (with #2458, so that it doesn't panic): the new test fails in 9 of its 11 cases and in 100 of 100 random rounds.

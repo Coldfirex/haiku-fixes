@@ -1,5 +1,7 @@
 # bfs-attr-open-type: PR #2566, ready 2026-12-30 (owner perf-scaling)
 
+**State: merged as RenkuOS PR #2566 (merge 1389a427) on 2026-12-31 UTC.**
+
 Branch bfs-attr-open-type, e032a29807, one commit. Attribute::Open() doesn't set cookie->type; WriteAttribute() stores it.
 Reproduced on stock hrev60072+4859 with attrtype.c: x86_64 (G6VM 1) and x86_gcc2h (G6VM 12), type wrong 600 of 600 times each (small, large, and large that stays in its own file).
 Duplicates checked 2026-12-30: no RenkuOS PR or issue; same code in Haiku, R5OS and air/OS. Merges cleanly with main and #2527.

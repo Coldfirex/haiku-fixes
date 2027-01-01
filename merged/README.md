@@ -437,3 +437,10 @@ Move a folder here only after Gerrit status, or the RenkuOS PR, is **merged** (n
 | network-prefs-revert | [2529](https://github.com/RenkuOS/Source/pull/2529) | `72fde7bc` | Network preferences: keep the settings of services that are turned off |
 | usb-ecm-link-state | [2393](https://github.com/RenkuOS/Source/pull/2393) | `a98cb382` | usb_ecm: report the real link state and run at gigabit speed |
 | dhcp-deleted-address | [2591](https://github.com/RenkuOS/Source/pull/2591) | `1020c69c` | net_server: DHCP: work again after the address was deleted |
+| bfs-split-log-contents | [2543](https://github.com/RenkuOS/Source/pull/2543) | `4e3b7092` | bfs: keep later changes out of a split log entry |
+| fat-extendfile-flush-deadlock | [2056](https://github.com/RenkuOS/Source/pull/2056) | `510e2e17` | fat: no panic or deadlock in vn_fsync_buf() under low memory |
+| kernel-elf-load-page-fault | [2382](https://github.com/RenkuOS/Source/pull/2382) | `17b7bfa1` | kernel/elf: don't crash when a program can't be loaded |
+| ntfs-rename-existing | [2383](https://github.com/RenkuOS/Source/pull/2383) | `5e26d399` | ntfs: don't open a file twice when it is removed |
+| bfs-attr-partial-write | [2527](https://github.com/RenkuOS/Source/pull/2527) | `e981cd17` | bfs: keep the rest of an attribute that is written in pieces |
+| bfs-attr-open-type | [2566](https://github.com/RenkuOS/Source/pull/2566) | `1389a427` | bfs: keep the type of an attribute that is opened for writing |
+| ddm-delete-mounted-partition | [2567](https://github.com/RenkuOS/Source/pull/2567) | `939b555f` | kernel/disk_device_manager: don't delete mounted partitions |

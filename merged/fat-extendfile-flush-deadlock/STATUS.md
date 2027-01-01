@@ -1,5 +1,7 @@
 # FAT: extendfile() flushes the file's own cache with the node lock held (deadlock)
 
+**State: merged as RenkuOS PR #2056 (merge 510e2e17) on 2026-12-31 UTC.**
+
 Status (2026-12-18): found, not fixed. Stock code (also upstream Haiku, R5OS, air/OS: same vn_fsync_buf()).
 
 ## Found by

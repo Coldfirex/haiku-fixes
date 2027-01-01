@@ -1,5 +1,7 @@
 # ntfs-rename-existing (ntfs: don't open a file twice when it is removed)
 
+**State: merged as RenkuOS PR #2383 (merge 5e26d399) on 2026-12-31 UTC.**
+
 Owner perf-scaling (4b00da), branch ntfs-rename-existing (9c4b4c5fd9), PR #2383. Found 2026-12-28 while testing #2272.
 
 ## Bug

@@ -177,7 +177,7 @@ build/jam/UserBuildConfig turns the two errors into warnings for this directory.
 2026-12-23: DruSatori split the declarations and the two stub return values out of #1352 into #1912 ("broadcom43xxn: declare what the glue calls instead of relaxing errors", head 749c9b5787). Reviewed: Not ready (build-only testing); brcms_c_stf_phytxchain_sel() turned out to have no caller (brcms_c_beacon_phytxctl_txant_upd() is never called), so the only runtime change is brcms_b_txstatus() returning false. #1352 still carries the clang -Wno-error Jamfile lines. Recheck the gcc 15 native build and drop the VirtualBox UserBuildConfig when #1912 merges.
 
 ## FAT: extendfile() flushes the file's own cache with the node lock held (found 2026-12-18)
-fat-extendfile-flush-deadlock/: stock deadlock under low memory (cp in extendfile -> vn_fsync_buf ->
+merged/fat-extendfile-flush-deadlock/: stock deadlock under low memory (cp in extendfile -> vn_fsync_buf ->
 file_cache_disable waits for a page the FAT page writer holds; the page writer waits for cp's node lock).
 Seen in the FAT soak of vfs-notifier-vnode-free on VM 108 (control build). Owner perf-scaling. 2026-12-24: also a kernel PANIC (NULL file cache) when a directory grows under low memory; fix branch fat-fsync-buf-no-wait d593ad6180 covers both, testing.
 
@@ -725,7 +725,7 @@ slab-depot-percpu/STATUS. PR #2180, ready for review since 2026-12-30.
 
 ## FAT: a new file reads back as zeros or another file's data (found 2026-12-25)
 CLAIMED 2026-12-25 by perf-scaling (4b00da), branch fat-dirbuf-test (TEST ONLY so far). stress-ng dentry --verify next to
-revio/hdd/fallocate at vm 60%: wrong 8 bytes in 3 to 5 of 8 parts, with and without #2056 (fat-extendfile-flush-deadlock/
+revio/hdd/fallocate at vm 60%: wrong 8 bytes in 3 to 5 of 8 parts, with and without #2056 (merged/fat-extendfile-flush-deadlock/
 STATUS). Suspect: vfs_bio.c gives each thread its own copy of a directory cluster and writes the whole copy back, so
 neighboring entries go back to an old state. air/OS fixed that in 498fe31b93 (2026-12-25, only changed bytes written
 back). 2026-12-26: more likely a signal during write(), which #1772 (merged 2026-12-28) handles (test gq-108.sh running; see STATUS). Related air/OS 2f0ac0b02c (sync()
@@ -916,16 +916,6 @@ The usb_ecm and xhci fixes are merged as #2393, see merged/usb-ecm-link-state/ST
 - On the USB-C port, an adapter plugged in while running is not noticed (the port's USB controller is missing until a restart).
 - The first DHCP requests after link up get no answer. The wait of 60 s after that is fixed by #2441 (merged).
 
-## Kernel crash when a program is started while memory is short (found 2026-12-28)
-Owner perf-scaling (4b00da), branch elf-user-image-fault, PR #2382, ready for review since 2026-12-29, kernel-elf-load-page-fault/STATUS.md. `elf_load_user_image()` clears, reads and relocates the mapped runtime_loader with plain memory
-accesses; if one of those pages can't be loaded (out of memory, read error) the kernel panics ("unhandled page fault in kernel space")
-instead of failing the exec. Seen once, 64-bit, in the low memory rounds of #2351 (that change isn't involved). Haiku has the same code.
-
-## NTFS: kernel panic when a file is renamed over another one (found 2026-12-28)
-Owner perf-scaling (4b00da), branch ntfs-rename-existing, PR #2383, ready for review since 2026-12-29, ntfs-rename-existing/STATUS.md. `ntfs_fuse_rm()` gets the file's node from the VFS while it has the file and its folder
-open in the library. If the node isn't in memory, loading it opens both a second time: "ntfs_inode_close: N already in cache!". Seen on 32-bit with
-unchanged rename code. By reading, a rename over a file always gets there, because the node was freed before the temporary name is removed.
-
 ## ntfs: files in a compressed folder can't be written properly (NOT FIXED, found 2026-12-29)
 Writes over 64 KiB to a new file lose data, on main too. Not part of #2403 (merged). Cause by reading and test results: merged/ntfs-user-buffer-io/STATUS.md.
 
@@ -971,24 +961,6 @@ at most 0.1 % of full-size frames missed either way at fixed rates. So it is the
 Done: the real change, VM tests on 64 and 32-bit, a USB-C stick on the laptop (no faster, no harm), the network adapter on the laptop (USB-C 825-865 Mbit/s received instead of 366-499, USB-A no clear difference). Rebased on main after #2393 was merged. Open: reviews.
 Evidence: merged/usb-ecm-link-state/evidence/laptop-usb-c-direct.txt and laptop-usb-a-direct.txt
 
-## BFS: parts of an attribute lost when it changes between the inode and a file of its own (claimed by perf-scaling 2026-12-30, branch bfs-attr-partial-write, PR #2527 ready for review 2026-12-30)
-Both on hrev60072+4281, x86_64, test bfs-attr-write-lock/evidence/attrgrow.c:
-(a) 8192 bytes, then 10 bytes at position 100: the attribute is only 10 bytes long afterwards. `WriteAttribute()` puts it into the inode if the new part fits, and removes the file. Unchanged bfs add-on.
-(b) 100 bytes, then 8092 bytes at position 100: the first 100 bytes read as zeros. The small attribute is removed without copying it. Seen with #2458, without it the second write panics.
-air/OS has a fix in the same function (keeps the old data if the position isn't 0). Haiku and R5OS have the same code (read). No RenkuOS PR or issue found.
-Left over, by reading only, not claimed (all in main as well): O_TRUNC does nothing for an attribute in the inode, so old data stays if the first write is not at position 0; an attribute with its own file and an index keeps its old index key when it is opened with O_TRUNC and replaced; writes at a position other than 0 never update the index. The three belong together: truncating properly also has to update the index.
-
-## BFS: a split transaction logs changes that belong to the next entry (CLAIMED 2026-12-30, owner bfs-reset, PR #2543 ready for review, branch bfs-split-log-contents)
-When a transaction is too large for the log, `Journal::_WriteLogEntry()` detaches the sub transaction and logs only the finished part.
-The block numbers are the right ones, but the contents come from `block_cache_get()`, which has the newest data, so changes of the
-unfinished sub transaction are logged, too. A replay before the next log entry then restores half a change.
-Measured on main fdd082bfba with #1855 and #2535, x86_gcc2h, splits forced by a test patch: 391 of 1388 logged blocks differed from what the
-finished part had. It also causes the unreadable inodes seen after some replays: 24 of 40 rounds (x86_64) and 26 of 38 (x86_gcc2h) without the fix, 0 of 40 with it on both.
-Searched before any fix code: RenkuOS PRs and issues: none (#2401, #2535, #1855 are in the same area and don't change this). Haiku: same code.
-R5OS: fixed 2026-12-26 in f02d74ba27 (its issue #5862), `RunArrays` keeps the data pointer of `cache_next_block_in_transaction()`.
-air/OS: fixed as well, in its rewritten `_CommitTransaction()`. Decided (user, 2026-12-30): port the R5OS part, see submitted/bfs-split-log-contents.
-ext2 has the same pattern in `_WritePartialTransactionToLog()` (by reading; R5OS changed it in the same commit). For later, not claimed.
-
 ## mkfs: a disk image created again under the same name is not formatted (found 2026-12-30 by bfs-reset; NOT CLAIMED, for later)
 `mkfs` leaves the image registered as a file device, and `KDiskDeviceManager::CreateFileDevice()` finds registered files by path only.
 When the image is deleted and created again under the same name, mkfs reports success but formats the deleted file. The new image stays
@@ -1005,18 +977,6 @@ cancelled the pipe.
 **Compared 2026-12-31 (usb-nic), x86_gcc2:** stock went wrong in 14 of 249 rounds where the adapter came up (9 times all networking stopped answering, already
 while the adapter was still plugged in; 5 times the interface stayed), #2393 (merged 2026-12-31) in 0 of 209. So #2393 should take care of this; the cause is still not traced.
 Separate and on both builds: after about 48 rounds in one boot the adapter no longer comes up (not looked into). merged/usb-ecm-link-state/evidence/unplug-32bit.txt
-
-## BFS: an attribute opened for writing without O_CREAT loses its type (claimed 2026-12-30 by perf-scaling, started, branch bfs-attr-open-type)
-Attribute::Open() never sets the type in the cookie, the first write stores garbage as the type. Details: bfs-attr-open-type/STATUS.md.
-
-## Disk device manager: deleting a partition unmounts a volume that is in use (CLAIMED 2026-12-30, owner kernel-slab-disk (alan-be), branch ddm-delete-mounted-partition)
-REPRODUCED 2026-12-30 on stock 4859 (x86_64, disk image, t575): deleting a primary partition, a logical partition, or an extended partition with a mounted
-logical one works while a program writes to the volume. The volume is unmounted by force, the writes fail with "Bad file descriptor", the partition is gone.
-_user_delete_child_partition() never checks for mounted volumes. DriveSetup only looks at the selected partition, so it allows this for an extended partition.
-No RenkuOS PR or issue found, Haiku has the same code. Draft #2351 changes the same file elsewhere.
-PR #2567 (225c7bdb13), tests done (t576 on G6VM 3 and 11, t577 on the laptop). Forks: R5OS has the same check with the same error code since 2026-12-26 (55569f232c, found only after coding, credited in the PR); air/OS and Haiku do not.
-Results: main deletes mounted partitions, the fixed kernel answers B_BUSY; mount/delete race never both on the fixed kernel (200 rounds on each VM, 1000 on the laptop; main 137 and 128 of 200 on the VMs), 0 panics. Laptop: no run without the fix (test script mistake); 26 "still referenced" unmount messages in the first 6 s of the race, cause not known. Not tested: GPT.
-Reviews of 225c7bdb13: renkuos-code-reviewer (opus) no blockers, /code-review high no findings in the change, dupcheck only own draft #2351 (other functions). Own commit kept with credit to R5OS (user, 2026-12-30), ready for review since then.
 
 ## AHCI: a 36-byte INQUIRY returns an error (CLAIMED 2026-12-31, owner kernel-slab-disk (alan-be), branch ahci-short-inquiry, PR #2616, ready for review 2026-12-31)
 AHCIPort::ScsiInquiry() accepts buffers from 36 bytes on, but always copies its whole 96-byte answer, so a shorter request ends with a data overrun error, and the allocation length of the command is ignored. Reproduced on stock 4859 (x86_64). Buffers below 36 bytes were refused, too. Fix cf829b1949, 2026-12-31: 15 buffer and allocation length pairs right on x86_64 and 32-bit QEMU VMs (main: 6 refused), files and checkfs right, 0 panics. Reviewer agent (opus) on the first version, its two blockers fixed; /code-review high on the final version: nothing in the change. Stress run on x86_64, 10 min: 117,838 requests during file copies and raw reads, none wrong. Not tested on real hardware: no test machine has a disk on an AHCI controller.
@@ -1101,3 +1061,9 @@ changing the year on Feb 29 sets 1970, dragging the minute hand to just left of 
 the same day). Files: src/preferences/time (BaseView, DateTimeView, TimeWindow, AnalogClock), shared DateTimeEdit.cpp.
 CLAIMED 2026-12-31, same owner, second PR: the Time zone tab (selection jumps back in GMT mode, Revert button, hidden times), branch time-zone-tab-fixes, file src/preferences/time/ZoneView.*.
 Next, same owner: network time.
+
+## BFS attributes: truncating doesn't update everything (left over from #2527, NOT CLAIMED)
+Left over, by reading only, not claimed (all in main as well): O_TRUNC does nothing for an attribute in the inode, so old data stays if the first write is not at position 0; an attribute with its own file and an index keeps its old index key when it is opened with O_TRUNC and replaced; writes at a position other than 0 never update the index. The three belong together: truncating properly also has to update the index.
+
+## ext2: a split transaction may log changes of the next entry (left over from #2543, NOT CLAIMED)
+By reading: `_WritePartialTransactionToLog()` has the pattern that #2543 fixed in BFS. R5OS changed it in f02d74ba27. See merged/bfs-split-log-contents.
