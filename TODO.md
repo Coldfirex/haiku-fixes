@@ -322,7 +322,6 @@ Read in the code by pr-watch:
 Reported by the review agent, not checked:
 - getgrnam() may fail with ERANGE for groups with more than about 15-20 members (MAX_GROUP_BUFFER_SIZE, headers/private/libroot/user_group.h:32).
 - core_dump leaves a partial file after an error, so the next try fails with "File exists".
-- launch_daemon deletes jobs without unregistering their events (LaunchDaemon.cpp ~1618 and ~1781).
 - package_daemon: when the last volume of a root goes, ~Root() closes the job queue, and a queued _DeleteVolume job is dropped (the Volume leaks).
 - net_server: options or search lines that a user added to the generated resolv.conf are lost at the next rewrite, and a symbolic link there is replaced by a normal file.
 - x86_64 kernel with 32-bit programs: image_info may have no conversion for the 32-bit layout.
