@@ -1108,3 +1108,13 @@ nothing in it adds or removes a device later.
 - Open PRs in the same files: #2410 (pci.cpp, pci.h), #2260 (devfs.cpp), #2053 (freebsd_network
   device.c), #1553 (device_hooks.c).
 - Ported commits keep their author and need the Ported-from + Ported-from-license trailers.
+
+## ActivityMonitor: audit fixes (user request, 2026-12-31)
+Owner activity-monitor-audit ("Audit - Activity Monitor"), RenkuOS branches activitymonitor-*. No PR yet.
+Scope, all in src/apps/activitymonitor: graph lists out of step after removing a graph, leaks (views, CircularBuffer,
+right-click menu), network and page fault rates when a counter drops, settings window and always on top, zoom overflow,
+graph order with many CPUs, empty value range, CPU speed label and scale, media node count, failed sensor shown as 0,
+settings file erased before it is rebuilt, graph colors saved under translated names, debug output.
+Checked before coding: RenkuOS PRs and issues: none fix these (open #1242/#1245 change other lines of ActivityWindow.cpp).
+Haiku and air/OS: none. R5OS has two of them in its own changed copy (c1e5103671, 2026-12-13): the view
+history removed together with its graph, and the empty value range. Port or own fix for those two: user decides.
