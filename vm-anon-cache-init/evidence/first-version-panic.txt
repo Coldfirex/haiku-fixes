@@ -1,0 +1,25 @@
+x86_64 VM, 2 GB, stress-ng with little free memory, 2027-01-01. Kernel: main d3639d9006 with an unrelated change to the
+page allocator and the FIRST version of this fix (f01e4a57ad), which did not reset the reference count.
+
+low resource pages: critical -> normal
+Last message repeated 2 times.
+low resource pages: critical -> warning
+Last message repeated 2 times.
+PANIC: ASSERT FAILED (../src/system/kernel/vm/VMCache.cpp:626): fRefCount == 0 && page_count == 0 && fRemovedBusyPages.IsEmpty()
+Welcome to Kernel Debugging Land...
+revision: 
+Thread 16409 "stress-ng" running on CPU 1
+stack trace for thread 16409 "stress-ng"
+    kernel stack: 0xffffffff85d2a000 to 0xffffffff85d2f000
+      user stack: 0x00007f6b062d2000 to 0x00007f6b0a2d2000
+frame                       caller             <image>:function + offset
+ 0 ffffffff85d2e970 (+  32) ffffffff80179d7b   <kernel_x86_64> arch_debug_call_with_fault_handler + 0x1d
+ 1 ffffffff85d2e9c0 (+  80) ffffffff800c24d0   <kernel_x86_64> debug_call_with_fault_handler + 0x80
+ 2 ffffffff85d2ea20 (+  96) ffffffff800c3d59   <kernel_x86_64> kernel_debugger_loop(char const*, char const*, __va_list_tag*, int) + 0x1c9
+ 3 ffffffff85d2ea80 (+  96) ffffffff800c40e6   <kernel_x86_64> kernel_debugger_internal(char const*, char const*, __va_list_tag*, int) + 0x76
+ 4 ffffffff85d2eb70 (+ 240) ffffffff800c44d4   <kernel_x86_64> panic + 0xb4
+ 5 ffffffff85d2eb90 (+  32) ffffffff8016fcc2   <kernel_x86_64> VMCache::~VMCache() + 0x42
+ 6 ffffffff85d2ebc0 (+  48) ffffffff8016b26e   <kernel_x86_64> VMAnonymousCache::DeleteObject() + 0x1e
+ 7 ffffffff85d2ec00 (+  64) ffffffff801730d4   <kernel_x86_64> VMCache::Delete() + 0x1c4
+ 8 ffffffff85d2ec40 (+  64) ffffffff801731f7   <kernel_x86_64> VMCacheFactory::CreateAnonymousCache(VMCache*&, bool, int, int, bool, int) + 0xc7
+ 9 ffffffff85d2ed30 (+ 240) ffffffff80155a95   <kernel_x86_64> vm_create_anonymous_area + 0x275
