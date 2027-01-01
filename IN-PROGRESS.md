@@ -1119,8 +1119,24 @@ nothing in it adds or removes a device later.
     repeated with #1916 added (test build only).
   - Stock, 32-bit, only the USB disk pulled 4 times while written: "could not write back" without end (see #1448) and
     the shutdown hangs. So that part is not from this branch.
-- FOUND, separate fix: net_server keeps the DNS servers of an interface that the kernel removed (lookups get slow).
-  Branch net-server-removed-interface, local, not built or tested yet.
+- RESULTS 2027-01-01, later, local head 2a719e18a3 (14 commits, 7 of them not pushed yet). New since d0f1ab973a: XHCI::Start() gives up
+  when the controller leaves while it is started (review finding; registers then read as all ones), and 100 ms wait after the
+  link is up before the first access (PCIe 6.6.1).
+  - Start test, QEMU, NEC xHCI, registers forced to all ones from one of 4 points (test build). Without the fix, 32-bit: points 1
+    and 2 page fault in XHCI::Start, point 3 panic in the destructor; 64-bit: points 1 and 2 page faults. Points not listed were
+    not run. With the fix: 10 of 10 starts fine on both (2 normal, 8 with the controller gone).
+  - 32-bit, head: e1000e 3 rounds, xHCI with keyboard and tablet 20 of 20. 64-bit, head: still to be added.
+  - 32-bit, head + #1916, USB controller pulled with a disk: raw writes 10 of 10, idle mounted BFS 10 of 10, FAT being written
+    10 of 10, no panic. BFS being WRITTEN, 64-bit: #1916's panic is gone, but round 1 ends in "last transaction (2) still open!"
+    (cache_start_transaction <- Journal::Lock <- bfs_write), the known BFS bug of #1855/#1962. Both conflict with main, not tried.
+  - 32-bit: port without a power controller 3 of 3; cards with a 256 MB and a 4 GB BAR are refused ("cannot be used, it has no
+    address space"), a normal card works afterwards; tunnel interface deleted and added again under tcpdump 20 of 20.
+  - The deliberate crash on the build without the fix left G6VM 11's QEMU aborted and held by debug_server (NVMM "Unexpected VM exit").
+- net_server and removed interfaces: NOT A BUG as first noted here. Tested on 32-bit, 3 pulls each: the name servers of a pulled card
+  leave resolv.conf with and without the change, so branch net-server-removed-interface is dropped (local only, no PR).
+  REAL, separate, not worked on: after "ifconfig --delete <interface>" with the card still there, its name servers stay in
+  resolv.conf (stock net_server too).
+
 
 ## ActivityMonitor: audit fixes (user request, 2026-12-31)
 Owner activity-monitor-audit ("Audit - Activity Monitor"), RenkuOS branches activitymonitor-*.
