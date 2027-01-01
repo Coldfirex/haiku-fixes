@@ -1179,6 +1179,10 @@ nothing in it adds or removes a device later.
   REAL, separate, not worked on: after "ifconfig --delete <interface>" with the card still there, its name servers stay in
   resolv.conf (stock net_server too).
 
+- Hands-on test on the Dell 2027-01-01 (build 29, USB-C network adapter): pulling it out is handled cleanly. Plugging it back in found nothing. The cause is a
+  separate bug, "ACPI: events signalled while the kernel starts are lost" below. With the lost signal replaced by hand, the same replug worked without a restart.
+- For the QEMU crash of G6VM 1 (note of 45bf991d). Commands of one round of that test, by the script: `device_add nec-usb-xhci,id=x1,bus=rp2,msi=on,msix=off`, 5 s,
+  usb-kbd and usb-tablet added to it, 4 s, `device_del x1`, then at once (next ssh command) the test program in the guest turns the slot's power off (slot 0:4.0).
 
 ## ActivityMonitor: audit fixes (user request, 2026-12-31)
 Owner activity-monitor-audit ("Audit - Activity Monitor"), RenkuOS branches activitymonitor-*.
@@ -1214,6 +1218,10 @@ for ever on acpi_task. The firmware then never sets up the USB-C controller, and
 Proof: acpi_task was waiting on the event's semaphore with two jobs queued. Releasing that semaphore once, with a throwaway test driver,
 ran both jobs, and the adapter that had not come back after a replug was found within 10 seconds, without a restart.
 Checked before coding: same code in RenkuOS main, Haiku master and air/OS. Nothing found in RenkuOS PRs or issues.
+- R5OS has the same code too. Fix written 2027-01-01 (one file, 75 lines; sem.cpp is not changed): units signalled while gKernelStartup is set
+  are queued and released before the first wait after the startup.
+- Reproduced in a VM on stock 4281, no laptop needed: an extra SSDT (QEMU `-acpitable file=evt.aml`) signals events in an _INI method, and
+  `acpi_call` then counts the units that arrived. One early signal counts as 0, three count as 0. The control, signalled after boot, is right.
 
 ## QEMU 8.2.2 on NVMM: two crashes on the HP server (HP iLO (alan-be), claimed 2027-01-01, user request)
 Both seen once, 2027-01-01, during PCIe hot plug tests. Causes are from the crash reports and by reading, not reproduced yet.
@@ -1226,3 +1234,7 @@ Both seen once, 2027-01-01, during PCIe hot plug tests. Causes are from the cras
   dev->msi_trigger, which pci_qdev_unrealize() sets to NULL. Likely a guest write to the controller that was waiting for
   QEMU's main lock while the controller was unplugged. QEMU master still has the same code path. Next: reproduce, also with
   a newer QEMU.
+
+## Kernel debugger: "reboot" did nothing on the Dell laptop (seen once 2027-01-01, NOT CLAIMED)
+After the /dev/misc/mem panic the KDL command "reboot" was accepted but the machine stayed on, and it had to be power-cycled.
+Seen on a hot plug test build. Not checked on stock, cause not known. Planned after the PCIe hotplug work, together with the mem driver fix.
