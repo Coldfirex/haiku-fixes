@@ -1,0 +1,165 @@
+From 86c84dc83131e6e980d47e8a94cc4be504f8ab17 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Thu, 31 Dec 2026 23:55:27 -0600
+Subject: [PATCH] ActivityMonitor: fix the settings window feel and some values
+
+With "Always on top", the settings window was modal for all
+applications and blocked the whole desktop. It also stayed modal after
+turning the option off. Let it float above all other applications
+instead, and restore its normal feel. Clicking the main window can now
+cover it.
+
+Count every media node once. The media server sends all existing nodes
+for each StartWatching() call, and a message can contain several nodes.
+
+Call the CPU speed "CPU speed" instead of "CPU usage" on a machine with
+one CPU, and don't print unknown messages.
+
+Assisted-by: Claude Opus 5.6
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/apps/activitymonitor/ActivityWindow.cpp   | 14 +++++-----
+ src/apps/activitymonitor/DataSource.cpp       |  2 +-
+ src/apps/activitymonitor/SettingsWindow.cpp   |  2 +-
+ .../activitymonitor/SystemInfoHandler.cpp     | 26 ++++++++++++++++---
+ src/apps/activitymonitor/SystemInfoHandler.h  |  3 +++
+ 5 files changed, 35 insertions(+), 12 deletions(-)
+
+diff --git a/src/apps/activitymonitor/ActivityWindow.cpp b/src/apps/activitymonitor/ActivityWindow.cpp
+index 2e7a027264..64e379c419 100644
+--- a/src/apps/activitymonitor/ActivityWindow.cpp
++++ b/src/apps/activitymonitor/ActivityWindow.cpp
+@@ -367,11 +367,13 @@ ActivityWindow::_SetAlwaysOnTop(bool alwaysOnTop)
+ {
+ 	SetFeel(alwaysOnTop ? B_FLOATING_ALL_WINDOW_FEEL : B_NORMAL_WINDOW_FEEL);
+ 	fAlwaysOnTop->SetMarked(alwaysOnTop);
+-	if (fSettingsWindow.IsValid() && alwaysOnTop) {
+-		// Change the settings window feel to modal (via scripting)
+-		BMessage toFront(B_SET_PROPERTY);
+-		toFront.AddSpecifier("Feel");
+-		toFront.AddInt32("data", B_MODAL_ALL_WINDOW_FEEL);
+-		fSettingsWindow.SendMessage(&toFront);
++	if (fSettingsWindow.IsValid()) {
++		// Keep the settings window in front of other applications, too (via
++		// scripting). With the same feel, this window can still cover it.
++		BMessage setFeel(B_SET_PROPERTY);
++		setFeel.AddSpecifier("Feel");
++		setFeel.AddInt32("data", alwaysOnTop
++			? B_FLOATING_ALL_WINDOW_FEEL : B_FLOATING_APP_WINDOW_FEEL);
++		fSettingsWindow.SendMessage(&setFeel);
+ 	}
+ }
+diff --git a/src/apps/activitymonitor/DataSource.cpp b/src/apps/activitymonitor/DataSource.cpp
+index 59fb80743a..8add6454d5 100644
+--- a/src/apps/activitymonitor/DataSource.cpp
++++ b/src/apps/activitymonitor/DataSource.cpp
+@@ -955,7 +955,7 @@ CPUFrequencyDataSource::_SetCPU(int32 cpu)
+ 		fLabel.SetToFormat(B_TRANSLATE("CPU %d speed"), (int)cpu + 1);
+ 		fShortLabel.SetToFormat(B_TRANSLATE("CPU %d"), (int)cpu + 1);
+ 	} else {
+-		fLabel = B_TRANSLATE("CPU usage");
++		fLabel = B_TRANSLATE("CPU speed");
+ 		fShortLabel = B_TRANSLATE("CPU");
+ 	}
+ 
+diff --git a/src/apps/activitymonitor/SettingsWindow.cpp b/src/apps/activitymonitor/SettingsWindow.cpp
+index aab376fbcf..c2e03846cf 100644
+--- a/src/apps/activitymonitor/SettingsWindow.cpp
++++ b/src/apps/activitymonitor/SettingsWindow.cpp
+@@ -106,7 +106,7 @@ SettingsWindow::SettingsWindow(ActivityWindow* target)
+ 		.SetInsets(B_USE_WINDOW_SPACING);
+ 
+ 	if (target->IsAlwaysOnTop())
+-		SetFeel(B_MODAL_ALL_WINDOW_FEEL);
++		SetFeel(B_FLOATING_ALL_WINDOW_FEEL);
+ 
+ 	MoveOnScreen(B_MOVE_IF_PARTIALLY_OFFSCREEN);
+ }
+diff --git a/src/apps/activitymonitor/SystemInfoHandler.cpp b/src/apps/activitymonitor/SystemInfoHandler.cpp
+index c844f58da9..73b0b2a16b 100644
+--- a/src/apps/activitymonitor/SystemInfoHandler.cpp
++++ b/src/apps/activitymonitor/SystemInfoHandler.cpp
+@@ -195,6 +195,7 @@ SystemInfoHandler::StartWatching()
+ 	fRunningApps = 0;
+ 	fClipboardSize = 0;
+ 	fClipboardTextSize = 0;
++	fMediaNodeIDs.clear();
+ 	fMediaNodes = 0;
+ 	fMediaConnections = 0;
+ 	fMediaBuffers = 0;
+@@ -270,10 +271,8 @@ SystemInfoHandler::MessageReceived(BMessage* message)
+ 			_UpdateClipboardData();
+ 			break;
+ 		case B_MEDIA_NODE_CREATED:
+-			fMediaNodes++;
+-			break;
+ 		case B_MEDIA_NODE_DELETED:
+-			fMediaNodes--;
++			_UpdateMediaNodes(message);
+ 			break;
+ 		case B_MEDIA_CONNECTION_MADE:
+ 			fMediaConnections++;
+@@ -288,12 +287,31 @@ SystemInfoHandler::MessageReceived(BMessage* message)
+ 			fMediaBuffers--;
+ 			break;
+ 		default:
+-			message->PrintToStream();
+ 			BHandler::MessageReceived(message);
+ 	}
+ }
+ 
+ 
++/*!	A message can contain several nodes, and the media server sends all
++	existing nodes again for every StartWatching() call. Each node must only
++	count once.
++*/
++void
++SystemInfoHandler::_UpdateMediaNodes(const BMessage* message)
++{
++	int32 id;
++	for (int32 i = 0; message->FindInt32("media_node_id", i, &id) == B_OK;
++			i++) {
++		if (message->what == B_MEDIA_NODE_CREATED)
++			fMediaNodeIDs.insert(id);
++		else
++			fMediaNodeIDs.erase(id);
++	}
++
++	fMediaNodes = fMediaNodeIDs.size();
++}
++
++
+ uint32
+ SystemInfoHandler::RunningApps() const
+ {
+diff --git a/src/apps/activitymonitor/SystemInfoHandler.h b/src/apps/activitymonitor/SystemInfoHandler.h
+index 13b0b047c2..cd18109e78 100644
+--- a/src/apps/activitymonitor/SystemInfoHandler.h
++++ b/src/apps/activitymonitor/SystemInfoHandler.h
+@@ -6,6 +6,7 @@
+ #define SYSTEM_INFO_HANDLER_H
+ 
+ 
++#include <set>
+ #include <vector>
+ 
+ #include <Handler.h>
+@@ -43,6 +44,7 @@ private:
+ 	typedef std::vector<thermal_sensor> ThermalSensorList;
+ 
+ 			void		_UpdateClipboardData();
++			void		_UpdateMediaNodes(const BMessage* message);
+ 	static	const ThermalSensorList& _ThermalSensors();
+ 	static	void		_AddThermalSensors(const char* directory,
+ 							ThermalSensorList& sensors);
+@@ -52,6 +54,7 @@ private:
+ 	uint32				fClipboardSize;
+ 	uint32				fClipboardTextSize;
+ 	uint32				fMediaNodes;
++	std::set<int32>		fMediaNodeIDs;
+ 	uint32				fMediaConnections;
+ 	uint32				fMediaBuffers;
+ 
+-- 
+2.56.1.windows.2
+

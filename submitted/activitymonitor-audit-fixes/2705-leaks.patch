@@ -1,0 +1,120 @@
+From ad5771690e21ce8ad260e73606db2517f2b5b3ac Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Thu, 31 Dec 2026 23:55:23 -0600
+Subject: [PATCH] ActivityMonitor: fix leaks, and keep the graph lists in step
+
+Removing a data source from a graph did not remove its item from
+fViewValues. The sources after it then used the view history of another
+source. R5OS fixed this part first (c1e510367110).
+
+Also free what was leaked: the sources and histories of a removed view,
+its scales, the old buffer in CircularBuffer::SetSize(), the context
+menu of a graph, and the sources passed to AddDataSource() for a new
+graph, as it only adds a copy.
+
+Assisted-by: Claude Opus 5.6
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/apps/activitymonitor/ActivityView.cpp   | 16 ++++++++++++++--
+ src/apps/activitymonitor/ActivityWindow.cpp | 14 +++++++-------
+ src/apps/activitymonitor/CircularBuffer.h   |  2 ++
+ 3 files changed, 23 insertions(+), 9 deletions(-)
+
+diff --git a/src/apps/activitymonitor/ActivityView.cpp b/src/apps/activitymonitor/ActivityView.cpp
+index eb10e5982a..3d11d9ca56 100644
+--- a/src/apps/activitymonitor/ActivityView.cpp
++++ b/src/apps/activitymonitor/ActivityView.cpp
+@@ -605,6 +605,12 @@ ActivityView::ActivityView(BMessage* archive)
+ 
+ ActivityView::~ActivityView()
+ {
++	RemoveAllDataSources();
++
++	std::map<scale_type, ::Scale*>::iterator iterator = fScales.begin();
++	for (; iterator != fScales.end(); iterator++)
++		delete iterator->second;
++
+ 	delete fOffscreen;
+ 	delete fSystemInfoHandler;
+ }
+@@ -866,6 +872,8 @@ ActivityView::RemoveDataSource(const DataSource* remove)
+ 		delete source;
+ 		DataHistory* values = fValues.RemoveItemAt(index);
+ 		delete values;
++		ViewHistory* viewValues = fViewValues.RemoveItemAt(index);
++		delete viewValues;
+ 		removed = true;
+ 	}
+ 
+@@ -881,8 +889,11 @@ ActivityView::RemoveAllDataSources()
+ {
+ 	BAutolock _(fSourcesLock);
+ 
+-	fSources.MakeEmpty();
+-	fValues.MakeEmpty();
++	for (int32 i = fSources.CountItems(); i-- > 0;) {
++		delete fSources.RemoveItemAt(i);
++		delete fValues.RemoveItemAt(i);
++		delete fViewValues.RemoveItemAt(i);
++	}
+ }
+ 
+ 
+@@ -1033,6 +1044,7 @@ ActivityView::MouseDown(BPoint where)
+ 	}
+ 
+ 	ConvertToScreen(&where);
++	menu->SetAsyncAutoDestruct(true);
+ 	menu->Go(where, true, false, true);
+ }
+ 
+diff --git a/src/apps/activitymonitor/ActivityWindow.cpp b/src/apps/activitymonitor/ActivityWindow.cpp
+index 2e7a027264..fe7cdf984d 100644
+--- a/src/apps/activitymonitor/ActivityWindow.cpp
++++ b/src/apps/activitymonitor/ActivityWindow.cpp
+@@ -328,22 +328,22 @@ ActivityWindow::_AddDefaultView()
+ 	switch (ActivityViewCount()) {
+ 		case 0:
+ 			// The first view defaults to memory usage
+-			view->AddDataSource(new UsedMemoryDataSource());
+-			view->AddDataSource(new CachedMemoryDataSource());
+-			view->AddDataSource(new SwapSpaceDataSource());
++			view->AddDataSource(DataSource::FindSource("Used memory"));
++			view->AddDataSource(DataSource::FindSource("Cached memory"));
++			view->AddDataSource(DataSource::FindSource("Swap space"));
+ 			break;
+ 		case 2:
+ 			// The third view defaults to network in/out
+-			view->AddDataSource(new NetworkUsageDataSource(true));
+-			view->AddDataSource(new NetworkUsageDataSource(false));
++			view->AddDataSource(DataSource::FindSource("Network receive"));
++			view->AddDataSource(DataSource::FindSource("Network send"));
+ 			break;
+ 		case 3:
+-			view->AddDataSource(new CPUFrequencyDataSource());
++			view->AddDataSource(DataSource::FindSource("CPU speed"));
+ 			break;
+ 		case 1:
+ 		default:
+ 			// Everything beyond that defaults to a CPU usage view
+-			view->AddDataSource(new CPUUsageDataSource());
++			view->AddDataSource(DataSource::FindSource("CPU usage"));
+ 			break;
+ 	}
+ 
+diff --git a/src/apps/activitymonitor/CircularBuffer.h b/src/apps/activitymonitor/CircularBuffer.h
+index 6bce954f94..7ac5765cc9 100644
+--- a/src/apps/activitymonitor/CircularBuffer.h
++++ b/src/apps/activitymonitor/CircularBuffer.h
+@@ -39,6 +39,8 @@ public:
+ 		if (fSize == size)
+ 			return B_OK;
+ 
++		free(fBuffer);
++
+ 		fSize = size;
+ 		fBuffer = (Type*)malloc(fSize * sizeof(Type));
+ 		if (fBuffer == NULL) {
+-- 
+2.56.1.windows.2
+

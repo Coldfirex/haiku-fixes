@@ -1,0 +1,124 @@
+From 0523a9aa142d3d2e93a37ab637df86e9cc35aee7 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Thu, 31 Dec 2026 23:55:30 -0600
+Subject: [PATCH] ActivityMonitor: make saving the settings more robust
+
+The settings file was erased before the new settings were complete. If
+collecting them failed, all settings were lost. Write the file last.
+
+Save the graph colors under the internal name of the source. The
+translated name changes with the language, and the colors were lost
+then. Colors saved under the old names are still read.
+
+Compare sources by their internal name, too. Two sources with the same
+translation were taken for the same one.
+
+Assisted-by: Claude Opus 5.6
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/apps/activitymonitor/ActivityView.cpp   | 14 ++++++++++----
+ src/apps/activitymonitor/ActivityWindow.cpp | 19 ++++++++-----------
+ src/apps/activitymonitor/DataSource.cpp     |  4 ++--
+ 3 files changed, 20 insertions(+), 17 deletions(-)
+
+diff --git a/src/apps/activitymonitor/ActivityView.cpp b/src/apps/activitymonitor/ActivityView.cpp
+index eb10e5982a..ddba773d79 100644
+--- a/src/apps/activitymonitor/ActivityView.cpp
++++ b/src/apps/activitymonitor/ActivityView.cpp
+@@ -709,7 +709,7 @@ ActivityView::SaveState(BMessage& state) const
+ 		if (status != B_OK)
+ 			return status;
+ 
+-		BString name = source->Name();
++		BString name = source->InternalName();
+ 		name << " color";
+ 		rgb_color color = source->Color();
+ 		state.AddData(name.String(), B_RGB_COLOR_TYPE, &color,
+@@ -766,7 +766,7 @@ ActivityView::FindDataSource(const DataSource* search)
+ 
+ 	for (int32 i = fSources.CountItems(); i-- > 0;) {
+ 		DataSource* source = fSources.ItemAt(i);
+-		if (!strcmp(source->Name(), search->Name()))
++		if (!strcmp(source->InternalName(), search->InternalName()))
+ 			return source;
+ 	}
+ 
+@@ -819,9 +819,15 @@ ActivityView::AddDataSource(const DataSource* source, const BMessage* state)
+ 		if (sourceDeleter.Failed())
+ 			return B_NO_MEMORY;
+ 
+-		BString colorName = source->Name();
+-		colorName << " color";
+ 		if (state != NULL) {
++			BString colorName = source->InternalName();
++			colorName << " color";
++			if (!state->HasData(colorName.String(), B_RGB_COLOR_TYPE)) {
++				// older settings used the translated name
++				colorName = source->Name();
++				colorName << " color";
++			}
++
+ 			const rgb_color* color = NULL;
+ 			ssize_t colorLength;
+ 			if (state->FindData(colorName.String(), B_RGB_COLOR_TYPE, i,
+diff --git a/src/apps/activitymonitor/ActivityWindow.cpp b/src/apps/activitymonitor/ActivityWindow.cpp
+index 2e7a027264..93057dc558 100644
+--- a/src/apps/activitymonitor/ActivityWindow.cpp
++++ b/src/apps/activitymonitor/ActivityWindow.cpp
+@@ -276,14 +276,8 @@ ActivityWindow::_LoadSettings(BMessage& settings)
+ status_t
+ ActivityWindow::_SaveSettings()
+ {
+-	BFile file;
+-	status_t status = _OpenSettings(file, B_WRITE_ONLY | B_CREATE_FILE
+-		| B_ERASE_FILE);
+-	if (status < B_OK)
+-		return status;
+-
+ 	BMessage settings('actm');
+-	status = settings.AddRect("window frame", Frame());
++	status_t status = settings.AddRect("window frame", Frame());
+ 	if (status != B_OK)
+ 		return status;
+ 
+@@ -307,13 +301,16 @@ ActivityWindow::_SaveSettings()
+ 		if (status == B_OK)
+ 			status = settings.AddMessage("activity view", &viewState);
+ 		if (status != B_OK)
+-			break;
++			return status;
+ 	}
+ 
+-	if (status == B_OK)
+-		status = settings.Flatten(&file);
++	// Only replace the old settings once the new ones are complete
++	BFile file;
++	status = _OpenSettings(file, B_WRITE_ONLY | B_CREATE_FILE | B_ERASE_FILE);
++	if (status != B_OK)
++		return status;
+ 
+-	return status;
++	return settings.Flatten(&file);
+ }
+ 
+ 
+diff --git a/src/apps/activitymonitor/DataSource.cpp b/src/apps/activitymonitor/DataSource.cpp
+index 59fb80743a..f85a9a3b8d 100644
+--- a/src/apps/activitymonitor/DataSource.cpp
++++ b/src/apps/activitymonitor/DataSource.cpp
+@@ -291,10 +291,10 @@ DataSource::FindSource(const char* internalName)
+ /*static*/ int32
+ DataSource::IndexOf(const DataSource* source)
+ {
+-	const char* name = source->Name();
++	const char* name = source->InternalName();
+ 
+ 	for (uint32 i = 0; i < kSourcesCount; i++) {
+-		if (!strcmp(kSources[i]->Name(), name))
++		if (!strcmp(kSources[i]->InternalName(), name))
+ 			return i;
+ 	}
+ 
+-- 
+2.56.1.windows.2
+
