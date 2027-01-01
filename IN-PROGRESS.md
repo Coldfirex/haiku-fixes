@@ -728,6 +728,13 @@ minor leftovers fold into this one). Plan and findings: sched-audit/STATUS.
   Related: #1906 (jasonkfirth) fixes the leak, which would make it an endless spin; checked RenkuOS/air/OS/R5OS/Haiku:
   no fix. Needs fault injection to prove. Details: sched-audit/STATUS I1.
 
+## Scheduler: a woken real-time thread can wait for a busy CPU while others run lower priorities (found 2027-01-01, unclaimed)
+Found by perf-scaling (4b00da) while testing #2738. Test (kernel driver, 8 CPUs, x86_64 G6 VM): a priority 110 thread keeps one CPU busy
+without a pause, priority 90 threads keep the others busy, and a priority 99 thread is woken through a semaphore. Main (hrev60072+4859):
+it was still not running after 500 ms in 16 of 60 tries; at priority 115 never (0 of 60). In each late case it was ready, and it ran
+within 0.25 ms once the 110 thread paused, on the CPU of that thread. No other CPU took it over. Not a locking problem. Cause in the
+scheduler code not traced, no fix started. Test and output: mutex-spin-kdebug/evidence/busy-realtime-thread-probe.*
+
 ## SMP/debugger leftovers from the 2026-12-12 audit (unclaimed)
 Investigated by reading on 2026-12-12 (smp-audit/README.md), split out of the 2026-12-25 scheduler audit as not scheduler code:
 debug.cpp:875 sCPUsTrapped count; invoke_smp_msg() with haltCPU NULL; x2APIC ICR write barrier. None reproduced or fixed.
