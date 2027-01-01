@@ -260,3 +260,14 @@ investigate the wiredFull heuristic (kills with 3.8 GB free) separately.
 - **Open: the one x86_64 round that did not finish.** The VM stopped answering in round 3 of its first run. All 4 CPUs were halted with interrupts enabled, no panic, sshd was not
   killed. The VM was reset before its threads were looked at, so the cause is not known. The #1529 network deadlock would look the same. The same kernel passed 24 more rounds.
 - To do before ready: the soak on the laptop with a level 1 build, duplicate check, push, new PR text (draft exists), CI.
+
+## 2027-01-01: laptop runs, long VM runs, ready for the PR
+- Branch port-mutex-spin-v3 = the same three commits (range-diff identical to 960d469c9a) on main a9d43d758f: e98b021d3f, 4ede1db36a, 320fc8d0e4. The .patch files here are this version.
+- VMs (evidence/soak-level1-a9d43d758f.txt), x86_64, level 1, 15-minute rounds: 44 of 44 passed, no panics, checkfs found no errors. Two of the rounds ran while a USB mouse was plugged in
+  and out 79 times. Lock test driver before and after the long runs: all rounds right. The hang of 2026-12-31 (1 of 51 rounds on d3639d9006) did not come back; its cause is still not known.
+- Laptop (i7-7700HQ, 8 CPUs), level 1, full load (evidence/laptop-full-load.txt): rounds 1 and 2 passed, about 5 minutes into round 3 the laptop switched itself off. No panic seen, nothing in the
+  syslog. Cause not known. Heat is suspected: the same load without the change reached 95 C in under 5 minutes (another program of mine used about 1.5 CPUs then).
+- Laptop, lighter load (evidence/laptop-bursts.txt, script laptop-bursts.sh): 40 of 40 one-minute bursts passed, at most 86 C, checkfs found no errors before and after.
+- Reviews: renkuos-code-reviewer on each step of the third commit, /code-review on the whole of 960d469c9a: no findings. It did not get to all callers of the destroy functions; those were
+  searched by hand for callers with interrupts disabled (25 lines before each call): none found.
+- Not done: 32-bit on a9d43d758f (4 of 4 rounds passed on d3639d9006 with the same commits), a full-load run of more than 35 minutes on real hardware.
