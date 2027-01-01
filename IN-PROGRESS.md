@@ -1257,9 +1257,11 @@ Both seen once, 2027-01-01, during PCIe hot plug tests. The first is reproduced,
   64-bit guest (no task gate there): KDL comes up and QEMU keeps running. NetBSD trunk, DragonFlyBSD master and QEMU master
   don't handle it either, so a newer QEMU alone does not help. No open RenkuOS PR or issue covers it.
   Options: small, report the task switch as a shutdown (guest restarts, crash information lost); full, emulate the task switch so the
-  guest reaches KDL. Chosen: full. CLAIMED by HP iLO (alan-be) 2027-01-01, branch nvmm-task-switch, draft PR #2796 (compiles on x86_64, VMX tests not run yet): nvmm_x86_vmx.c reports the task switch as a
-  new exit, libnvmm carries it out inside nvmm_vcpu_run(), so QEMU should need no change. Written, draft PR #2796; the tests on real
-  VMX are still to come (VM 110).
+  guest reaches KDL. Chosen: full. CLAIMED by HP iLO (alan-be) 2027-01-01, branch nvmm-task-switch, PR #2796: nvmm_x86_vmx.c
+  reports the task switch as a new exit, libnvmm carries it out inside nvmm_vcpu_run(), QEMU needs no change.
+  TESTED 2027-01-01 in VM 110 (nested VMX, stock 4281 + driver and library of the branch): unit test 36 of 36 cases, 200 runs; double fault in a
+  32-bit guest enters KDL and QEMU goes on (old build: QEMU aborts); 64-bit guest boots and copies files. Not on bare metal yet.
+  Agent review done, findings worked in. The unit test is in the branch nvmm-task-switch-test, own PR later (size limit).
 - 64-bit guest, jump to address 0 below xhci_pci_intr_raise(): the registers match msi_send_message() calling
   dev->msi_trigger, which pci_qdev_unrealize() sets to NULL. Likely a guest write to the controller that was waiting for
   QEMU's main lock while the controller was unplugged. QEMU master still has the same code path.
@@ -1273,6 +1275,13 @@ Both seen once, 2027-01-01, during PCIe hot plug tests. The first is reproduced,
   (not tested). A web search found no existing fix.
   Possible small fix for the port: ignore register accesses once the device is no longer realized. Not written.
   Next: run the same test on 11.2 when the port exists.
+
+## 32-bit kernel: a double fault with PAE does not enter KDL (found 2027-01-01 by HP iLO (alan-be), NOT CLAIMED)
+init_double_fault() (x86/32/descriptors.cpp) stores the CR3 of the boot loader in the double fault TSS. Later _EnablePAE()
+(X86PagingMethodPAE.cpp) turns PAE on and changes CR3, but not the TSS. The old page directory holds no valid PAE entries, so the task switch fails.
+PROVEN on stock hrev60072+4281, 2 CPUs: directly under KVM the CPU hangs on the faulting instruction (no KDL); under NVMM with #2796 the guest restarts.
+Control, same double fault after setting the TSS's CR3 to the current one: KDL comes up in both. On real hardware not tested, a restart is likely.
+Possible fix: set the CR3 of each CPU's double fault TSS in _EnablePAE(). Upstream Haiku has the same code. No RenkuOS PR or issue found.
 
 ## Kernel debugger: "reboot" did nothing on the Dell laptop (seen once 2027-01-01, NOT CLAIMED)
 After the /dev/misc/mem panic the KDL command "reboot" was accepted but the machine stayed on, and it had to be power-cycled.
