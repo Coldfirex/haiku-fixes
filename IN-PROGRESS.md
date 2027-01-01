@@ -1157,6 +1157,15 @@ nothing in it adds or removes a device later.
   - Reviews: renkuos-code-reviewer with re-reviews of each change, last one without findings; /code-review once (12 findings, dealt with).
   - Known limits: see the PR. Windows are aligned to powers of two; a device too large for the port can still keep others behind its bridge out.
   - OPEN: plugging into the empty USB-C port of the Dell by hand; PR size (label or split).
+  - OPEN, 2027-01-01, Dell, final state 7f028623bf: 5 software link off and on rounds. 1 to 3 good; in 4 and 5 the PCI devices came
+    back and the xHCI controller started, but "failed to enable slot: Operation timed out", adapter gone. An earlier state passed
+    11 of 11 with the same script and timing, so a regression is not ruled out. Cause not known. Read live in the failed state:
+    controller running, no error in USBSTS, command ring active, bus master on, PCIe device status 0x14 (fatal error detected; not
+    yet compared with a good round). Not it: lost interrupts (the forced look at the event ring found nothing), packet sizes
+    (whole chain at 128). The laptop then went silent while state was read with /dev/misc/poke and /dev/misc/mem; the last
+    access was an uncached read of the event ring, which may have caused it. Do not read RAM that way.
+  - OPEN, by reading only: nothing sets the maximum payload size of a hot plugged device. Behind a port that the firmware set to
+    256 bytes, a device that starts at 128 could reject replies. Check the spec and Linux pci_configure_mps(), then decide.
 - net_server and removed interfaces: NOT A BUG as first noted here. Tested on 32-bit, 3 pulls each: the name servers of a pulled card
   leave resolv.conf with and without the change, so branch net-server-removed-interface is dropped (local only, no PR).
   REAL, separate, not worked on: after "ifconfig --delete <interface>" with the card still there, its name servers stay in
