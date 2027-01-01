@@ -1257,7 +1257,7 @@ Both seen once, 2027-01-01, during PCIe hot plug tests. The first is reproduced,
   64-bit guest (no task gate there): KDL comes up and QEMU keeps running. NetBSD trunk, DragonFlyBSD master and QEMU master
   don't handle it either, so a newer QEMU alone does not help. No open RenkuOS PR or issue covers it.
   Options: small, report the task switch as a shutdown (guest restarts, crash information lost); full, emulate the task switch so the
-  guest reaches KDL. Chosen: full. CLAIMED by HP iLO (alan-be) 2027-01-01, branch nvmm-task-switch, PR #2796: nvmm_x86_vmx.c
+  guest reaches KDL. Chosen: full. CLAIMED by HP iLO (alan-be) 2027-01-01, branch nvmm-task-switch, PR #2796 (ready for review 2027-01-01, reviews done, checks green): nvmm_x86_vmx.c
   reports the task switch as a new exit, libnvmm carries it out inside nvmm_vcpu_run(), QEMU needs no change.
   TESTED 2027-01-01 in VM 110 (nested VMX, stock 4281 + driver and library of the branch): unit test 36 of 36 cases, 200 runs; double fault in a
   32-bit guest enters KDL and QEMU goes on (old build: QEMU aborts); 64-bit guest boots and copies files. Not on bare metal yet.
@@ -1281,7 +1281,7 @@ init_double_fault() (x86/32/descriptors.cpp) stores the CR3 of the boot loader i
 (X86PagingMethodPAE.cpp) turns PAE on and changes CR3, but not the TSS. The old page directory holds no valid PAE entries, so the task switch fails.
 PROVEN on stock hrev60072+4281, 2 CPUs: directly under KVM the CPU hangs on the faulting instruction (no KDL); under NVMM with #2796 the guest restarts.
 Control, same double fault after setting the TSS's CR3 to the current one: KDL comes up in both. On real hardware not tested, a restart is likely.
-Possible fix: set the CR3 of each CPU's double fault TSS in _EnablePAE(). Upstream Haiku has the same code. No RenkuOS PR or issue found.
+Fix: draft PR #2797 (head 4f4727ca8a) sets the CR3 of each CPU's double fault TSS in _EnablePAE(). Reviewed, VM test still open. Upstream Haiku has the same code. No RenkuOS PR or issue found.
 
 ## Kernel debugger: "reboot" did nothing on the Dell laptop (seen once 2027-01-01, NOT CLAIMED)
 After the /dev/misc/mem panic the KDL command "reboot" was accepted but the machine stayed on, and it had to be power-cycled.
