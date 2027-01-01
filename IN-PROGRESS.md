@@ -1253,11 +1253,21 @@ Both seen once, 2027-01-01, during PCIe hot plug tests. The first is reproduced,
   don't handle it either, so a newer QEMU alone does not help. No open RenkuOS PR or issue covers it.
   Options: small, report the task switch as a shutdown (guest restarts, crash information lost); full, emulate the task switch so the
   guest reaches KDL. Chosen: full. CLAIMED by HP iLO (alan-be) 2027-01-01, branch nvmm-task-switch, draft PR #2796 (compiles on x86_64, VMX tests not run yet): nvmm_x86_vmx.c reports the task switch as a
-  new exit, libnvmm carries it out inside nvmm_vcpu_run(), so QEMU should need no change. Nothing written yet.
+  new exit, libnvmm carries it out inside nvmm_vcpu_run(), so QEMU should need no change. Written, draft PR #2796; the tests on real
+  VMX are still to come (VM 110).
 - 64-bit guest, jump to address 0 below xhci_pci_intr_raise(): the registers match msi_send_message() calling
   dev->msi_trigger, which pci_qdev_unrealize() sets to NULL. Likely a guest write to the controller that was waiting for
-  QEMU's main lock while the controller was unplugged. QEMU master still has the same code path. Next: reproduce, also with
-  a newer QEMU.
+  QEMU's main lock while the controller was unplugged. QEMU master still has the same code path.
+- Crash 2 (USB controller unplugged, 64-bit guest): reproduced 2027-01-01 on the server, host and guest hrev60072+4859, 2 of 2
+  tries; the crash is the same call as in the first report (xhci_pci_intr_raise() + 0xb7 calls address 0). The control run, same
+  load without the unplug, kept running. Stock guest: the controller (nec-usb-xhci, MSI) sits behind a PCIe port from the start,
+  a test program keeps its interrupt busy from three threads and switches the slot's power off.
+  Not a fault of RenkuOS's hot plug code or NVMM, by reading: one virtual CPU looks the device's registers up, then waits for QEMU's
+  main lock while another one removes the device. It gets the lock afterwards and still writes to the removed device, whose MSI
+  function is already NULL. QEMU 11.2.0 has the same code in all places involved, so the update alone should not fix it
+  (not tested). A web search found no existing fix.
+  Possible small fix for the port: ignore register accesses once the device is no longer realized. Not written.
+  Next: run the same test on 11.2 when the port exists.
 
 ## Kernel debugger: "reboot" did nothing on the Dell laptop (seen once 2027-01-01, NOT CLAIMED)
 After the /dev/misc/mem panic the KDL command "reboot" was accepted but the machine stayed on, and it had to be power-cycled.
