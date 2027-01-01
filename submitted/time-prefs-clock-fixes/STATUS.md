@@ -1,6 +1,6 @@
 # Time: clock set wrong by Revert, February 29 and the minute hand
 
-PR: https://github.com/RenkuOS/Source/pull/2667 (ready for review since 2026-12-31; CI on the new head of 2027-01-01 is running), branch time-prefs-clock-fixes, head d4675da1d5, three commits on main a9d43d758f. Owner "Audit - Time Preferences".
+PR: https://github.com/RenkuOS/Source/pull/2667 (ready for review since 2026-12-31; all CI checks passed on the new head of 2027-01-01), branch time-prefs-clock-fixes, head d4675da1d5, three commits on main a9d43d758f. Owner "Audit - Time Preferences".
 
 ## Checked for duplicates (2026-12-31)
 
