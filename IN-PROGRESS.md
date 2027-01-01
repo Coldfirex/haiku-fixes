@@ -1202,3 +1202,15 @@ Idea, not tested: map with B_KERNEL_READ_AREA / B_KERNEL_WRITE_AREA.
 Same mapping calls in Haiku master and air/OS. No RenkuOS issue or PR found for "dev/misc/mem", "mem_copy", "SMAP violation".
 To do: repeat the check for known fixes, reproduce on stock in a VM with SMAP (--cpu host; the default VMs hide it), fix, test read
 and write on 64-bit and 32-bit, look for other drivers that map memory this way and touch it from the kernel, review, PR.
+
+
+## ACPI: events signalled while the kernel starts are lost (found 2027-01-01)
+CLAIMED 2027-01-01 by "PCIe HotPlug Support", branch acpi-early-signal. File: bus_managers/acpi/ACPICAHaiku.cpp (semaphore functions)
+and acpica/include/platform/achaiku.h. Own PR, separate from #2699; the USB-C replug on the Dell laptop needs both.
+Cause: release_sem_etc() returns B_OK without doing anything while gKernelStartup is set. The ACPI bus manager runs the firmware's
+_INI methods in that phase, so an AML Signal() there is lost, and a later Wait(event, 0xFFFF) never ends.
+Effect on the Dell XPS 15 9560: \_SB.PCI0._INI signals WFEV once. The first Thunderbolt plug event (GPE 0x42, XTBT) waits for WFEV
+for ever on acpi_task. The firmware then never sets up the USB-C controller, and every later ACPI event is stuck behind it.
+Proof: acpi_task was waiting on the event's semaphore with two jobs queued. Releasing that semaphore once, with a throwaway test driver,
+ran both jobs, and the adapter that had not come back after a replug was found within 10 seconds, without a restart.
+Checked before coding: same code in RenkuOS main, Haiku master and air/OS. Nothing found in RenkuOS PRs or issues.
