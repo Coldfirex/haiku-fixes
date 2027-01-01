@@ -1,7 +1,7 @@
-From 889101195c02d1cad17c7e2cdaf77df3c36ba62c Mon Sep 17 00:00:00 2001
+From 2b060111a8ff45fa05cbf50811e6a4f9177edbc5 Mon Sep 17 00:00:00 2001
 From: jmgasper <jmgasper@gmail.com>
 Date: Fri, 13 Nov 2026 01:15:15 +0000
-Subject: [PATCH 1/2] kernel locks: mutexes spin while the holder runs, no
+Subject: [PATCH 1/3] kernel locks: mutexes spin while the holder runs, no
  direct hand-off
 
 A contended mutex used to put the caller to sleep at once and hand the
@@ -13,7 +13,8 @@ Builds without KDEBUG (KDEBUG_LEVEL 1 or 0; in RenkuOS today the arm64
 nightlies):
 - mutex_lock() and friends are functions now, not inline: they record the
   holder and the CPU it took the mutex on in what was padding of struct
-  mutex (its size is unchanged on 64 bit). cpu_ent::running_thread_id lets
+  mutex (its size is unchanged on 64 bit; on 32 bit it grows from 20 to
+  24 bytes). cpu_ent::running_thread_id lets
   a contender see whether the holder is running without touching a Thread
   that may be gone.
 - A contender spins (up to 25 us) while the holder runs on another CPU,
@@ -26,11 +27,13 @@ nightlies):
 - Woken competitors are counted in the mutex (the former padding byte), and
   mutex_destroy() waits until they have taken it or queued up again, so
   that no waiter queues on a destroyed and freed mutex.
-- rw_lock writers spin briefly before queuing: while a writer holder runs,
-  or up to 25 us while readers hold it, as long as nobody is queued.
 - The count protocol is unchanged, so add-ons built with the old inline
-  code still work. KDEBUG builds (KDEBUG_LEVEL 2, the x86 nightlies) keep
-  the old mutex.
+  code still work, on 32 bit after a rebuild if they embed a mutex.
+  KDEBUG builds (KDEBUG_LEVEL 2, the x86 nightlies) keep the old mutex.
+
+All builds, KDEBUG ones included (as in air/OS): rw_lock writers spin
+briefly before queuing: while a writer holder runs, or up to 25 us while
+readers hold it, as long as nobody is queued.
 
 This is air/OS 72d400ef13 (airos-works/haiku#96). RenkuOS's cpu_ent has
 no capacity field, so running_thread_id goes at its end.
@@ -41,12 +44,12 @@ Assisted-by: Claude Opus 5.5
 Signed-off-by: Alan Shearer <sakison@gmail.com>
 ---
  headers/private/kernel/cpu.h                  |   4 +
- headers/private/kernel/lock.h                 |  52 +-
- src/system/kernel/locks/lock.cpp              | 581 ++++++++++++++----
+ headers/private/kernel/lock.h                 |  53 +-
+ src/system/kernel/locks/lock.cpp              | 583 ++++++++++++++----
  src/system/kernel/scheduler/scheduler.cpp     |   1 +
  src/system/kernel/thread.cpp                  |   1 +
  .../add-ons/kernel/kernelland_emu/lock.cpp    |  10 +-
- 6 files changed, 491 insertions(+), 158 deletions(-)
+ 6 files changed, 494 insertions(+), 158 deletions(-)
 
 diff --git a/headers/private/kernel/cpu.h b/headers/private/kernel/cpu.h
 index 9a9ea636a0..fe8dbb8ee8 100644
@@ -64,10 +67,10 @@ index 9a9ea636a0..fe8dbb8ee8 100644
  
  
 diff --git a/headers/private/kernel/lock.h b/headers/private/kernel/lock.h
-index 7c77609dbf..dae55b2f82 100644
+index 7c77609dbf..9a2c0e3718 100644
 --- a/headers/private/kernel/lock.h
 +++ b/headers/private/kernel/lock.h
-@@ -28,6 +28,17 @@ typedef struct mutex {
+@@ -28,6 +28,18 @@ typedef struct mutex {
  	int32					count;
  #endif
  	uint8					flags;
@@ -80,12 +83,13 @@ index 7c77609dbf..dae55b2f82 100644
 +	thread_id				holder;
 +		// 0 when not known. Both are hints for contending threads, which
 +		// spin instead of sleeping while the holder is running (#96).
-+		// They fill what used to be padding on 64 bit.
++		// They fill what used to be padding on 64 bit; on 32 bit they make
++		// struct mutex 4 bytes larger.
 +#endif
  } mutex;
  
  #define MUTEX_FLAG_CLONE_NAME	0x1
-@@ -224,47 +235,6 @@ rw_lock_write_unlock(rw_lock* lock)
+@@ -224,47 +236,6 @@ rw_lock_write_unlock(rw_lock* lock)
  }
  
  
@@ -134,7 +138,7 @@ index 7c77609dbf..dae55b2f82 100644
  
  
 diff --git a/src/system/kernel/locks/lock.cpp b/src/system/kernel/locks/lock.cpp
-index 3d2772e0d4..171a498b2c 100644
+index 3d2772e0d4..88f46577c2 100644
 --- a/src/system/kernel/locks/lock.cpp
 +++ b/src/system/kernel/locks/lock.cpp
 @@ -12,11 +12,13 @@
@@ -524,7 +528,7 @@ index 3d2772e0d4..171a498b2c 100644
  	InterruptsSpinLocker _(lock->lock);
  
  	if (lock->holder < 0) {
-@@ -1248,45 +1249,393 @@ mutex_trylock(mutex* lock)
+@@ -1248,45 +1249,395 @@ mutex_trylock(mutex* lock)
  		panic("_mutex_trylock(): using uninitialized lock %p", lock);
  	}
  	return B_WOULD_BLOCK;
@@ -583,7 +587,9 @@ index 3d2772e0d4..171a498b2c 100644
 +
 +	The protocol of "count" is unchanged, so modules built with the former
 +	inline fast paths still work with this; they only do not record the
-+	holder, which makes the spinning bounded by time instead.
++	holder, which makes the spinning bounded by time instead. On 32 bit,
++	struct mutex is 4 bytes larger than before, so a module that embeds one
++	has to be rebuilt.
 +*/
 +
 +
@@ -935,7 +941,7 @@ index 3d2772e0d4..171a498b2c 100644
  }
  
  
-@@ -1312,6 +1661,8 @@ dump_mutex_info(int argc, char** argv)
+@@ -1312,6 +1663,8 @@ dump_mutex_info(int argc, char** argv)
  	kprintf("  holder:          %" B_PRId32 "\n", lock->holder);
  #else
  	kprintf("  count:           %" B_PRId32 "\n", lock->count);
@@ -945,10 +951,10 @@ index 3d2772e0d4..171a498b2c 100644
  
  	kprintf("  waiting threads:");
 diff --git a/src/system/kernel/scheduler/scheduler.cpp b/src/system/kernel/scheduler/scheduler.cpp
-index 074ad2ce6e..f31e57609a 100644
+index 8fa8a38d50..be16588fc3 100644
 --- a/src/system/kernel/scheduler/scheduler.cpp
 +++ b/src/system/kernel/scheduler/scheduler.cpp
-@@ -309,6 +309,7 @@ switch_thread(Thread* fromThread, Thread* toThread)
+@@ -372,6 +372,7 @@ switch_thread(Thread* fromThread, Thread* toThread)
  	toThread->previous_cpu = toThread->cpu = cpu;
  	fromThread->cpu = NULL;
  	cpu->running_thread = toThread;
@@ -957,10 +963,10 @@ index 074ad2ce6e..f31e57609a 100644
  
  	arch_thread_set_current_thread(toThread);
 diff --git a/src/system/kernel/thread.cpp b/src/system/kernel/thread.cpp
-index 5c31592a51..f0ea9d52a5 100644
+index 6fbb1b0e1f..202b63a8fe 100644
 --- a/src/system/kernel/thread.cpp
 +++ b/src/system/kernel/thread.cpp
-@@ -2898,6 +2898,7 @@ thread_init(kernel_args *args)
+@@ -2943,6 +2943,7 @@ thread_init(kernel_args *args)
  		}
  
  		gCPU[i].running_thread = thread;

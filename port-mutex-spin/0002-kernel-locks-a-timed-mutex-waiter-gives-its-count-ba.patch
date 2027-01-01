@@ -1,7 +1,7 @@
-From af473c867f8fd6f63a5859927597e9bf5a4d7cad Mon Sep 17 00:00:00 2001
+From 8b156096099d62fe97df8c2227019bdda7bb4e3a Mon Sep 17 00:00:00 2001
 From: jmgasper <jmgasper@gmail.com>
 Date: Tue, 24 Nov 2026 05:27:41 +0000
-Subject: [PATCH 2/2] kernel locks: a timed mutex waiter gives its count back
+Subject: [PATCH 2/3] kernel locks: a timed mutex waiter gives its count back
  atomically
 
 A waiter whose timeout ran out gave its count back without regard to an
@@ -27,10 +27,10 @@ Signed-off-by: Alan Shearer <sakison@gmail.com>
  1 file changed, 54 insertions(+), 3 deletions(-)
 
 diff --git a/src/system/kernel/locks/lock.cpp b/src/system/kernel/locks/lock.cpp
-index 171a498b2c..78f5e31bb6 100644
+index 88f46577c2..cbf8da20d7 100644
 --- a/src/system/kernel/locks/lock.cpp
 +++ b/src/system/kernel/locks/lock.cpp
-@@ -1472,9 +1472,60 @@ mutex_wait(mutex* lock, InterruptsSpinLocker* locker, uint32 timeoutFlags,
+@@ -1474,9 +1474,60 @@ mutex_wait(mutex* lock, InterruptsSpinLocker* locker, uint32 timeoutFlags,
  			}
  		}
  

@@ -245,3 +245,18 @@ investigate the wiredFull heuristic (kills with 3.8 GB free) separately.
   (it sleeps only with interrupts enabled; "normally over long before that" was not measured): corrected, code unchanged.
   Not taken: marking the holder as not running before the wait, so waiters stop spinning sooner (optional, untested).
 - The first two test rounds on the G6 VMs tested nothing: the test driver, then the package, did not build (test setup errors).
+
+## 2026-12-31: third commit replaced, load tests, one hung round
+- Local branch port-mutex-spin-v2 = both ported commits plus "kernel locks: destroying a lock waits for the threads that spin for it" (960d469c9a), on main 6550b3eb7a. It replaces
+  6ae5266f14. Not on the PR yet; the .patch files here are this version.
+- Why: reviews found that mutex_destroy() and rw_lock_destroy() don't know about a thread that still spins and is not queued yet. It then queued on the destroyed lock and slept forever.
+  The counter of woken waiters is gone: "count" already has every thread that wants the mutex. The rw_lock counts its spinning writers in free bits of "flags". A waiter woken by
+  rw_lock_destroy() returns without touching the lock.
+- Test driver (evidence/mtxdtest.cpp, results in evidence/mtxdtest-results.txt), level 1, x86_64 and x86_gcc2h: without the sleep the real-time destroyer starves its waiter (not done
+  after 5 s); with 6ae5266f14 a spinning thread is lost in the first round, for both lock types; with 960d469c9a 20 of 20, 200 of 200, and 200 of 200 rounds are right. "mid" in that
+  file is an earlier state of the new commit where the woken writer still touched the lock (200 of 200 times).
+- Load (evidence/soak-level1-g6-vms.txt), level 1, 15-minute rounds of a lock-heavy stress-ng mix on main d3639d9006: x86_gcc2h 4 of 4 passed, x86_64 50 of 51; without the change
+  24 of 24 passed on x86_64. checkfs clean after every finished run, no panics.
+- **Open: the one x86_64 round that did not finish.** The VM stopped answering in round 3 of its first run. All 4 CPUs were halted with interrupts enabled, no panic, sshd was not
+  killed. The VM was reset before its threads were looked at, so the cause is not known. The #1529 network deadlock would look the same. The same kernel passed 24 more rounds.
+- To do before ready: the soak on the laptop with a level 1 build, duplicate check, push, new PR text (draft exists), CI.

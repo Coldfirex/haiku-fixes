@@ -4,6 +4,9 @@
  *
  * TEST ONLY. open() of /dev/misc/mtxdtest: a real-time thread unlocks a mutex, which wakes a waiter of low priority that may
  * only use the same CPU, then destroys the mutex. Prints how long mutex_destroy() took, or STARVED when it needs > 5 s.
+ * Then (MTXS): the holder destroys a mutex while a thread on another CPU spins for it; that thread must get an error, LOST when
+ * it is still asleep 3 s later. MTXR: the same with an rw_lock and a second writer; "met" counts the rounds in which
+ * rw_lock_destroy() was called while the lock had a counted spinner (always 0 on the old kernel, which doesn't count them).
  */
 #include <Drivers.h>
 #include <KernelExport.h>
@@ -15,7 +18,8 @@
 #include <thread_types.h>
 
 int32 api_version = B_CUR_DRIVER_API_VERSION;
-static mutex sLock;
+static mutex sLock, sLock2;
+static volatile int32 sSpinResult, sSpinCount;
 static sem_id sLocked, sDone;
 static int32 sWaiterCPU, sDestroyerCPU, sWoken, sWaiterResult;
 static bigtime_t sTime;
@@ -39,7 +43,7 @@ destroyer(void*)
 	sDestroyerCPU = smp_get_current_cpu();
 	mutex_unlock(&sLock);
 #if !KDEBUG
-	sWoken = sLock.woken;
+	sWoken = -atomic_get(&sLock.count);
 #endif
 	bigtime_t start = system_time();
 	mutex_destroy(&sLock);
@@ -61,6 +65,138 @@ start(thread_func function, const char* name, int32 priority, int32 cpu)
 	thread->ReleaseReference();
 	resume_thread(id);
 	return id;
+}
+
+static status_t
+spinner(void*)
+{
+	acquire_sem(sLocked);
+	sSpinResult = mutex_lock(&sLock2);
+	release_sem(sDone);
+	return B_OK;
+}
+
+static status_t
+spin_destroyer(void*)
+{
+	mutex_lock(&sLock2);
+	release_sem(sLocked);
+#if !KDEBUG
+	// running all the time, so that the other thread spins
+	bigtime_t start = system_time();
+	while (atomic_get(&sLock2.count) != -2 && system_time() - start < 1000000)
+		cpu_pause();
+	sSpinCount = atomic_get(&sLock2.count);
+	start = system_time();
+	mutex_destroy(&sLock2);
+	sTime = system_time() - start;
+#endif
+	release_sem(sDone);
+	return B_OK;
+}
+
+static void
+spin_test()
+{
+	for (int32 round = 1; round <= 200; round++) {
+		sLocked = create_sem(0, "mtxs locked");
+		sDone = create_sem(0, "mtxs done");
+		sSpinResult = 1;
+		sSpinCount = 0;
+		sTime = -1;
+		mutex_init(&sLock2, "mtxs test");
+		start(spinner, "mtxs spinner", 110, 0);
+		snooze(2000);
+		start(spin_destroyer, "mtxs destroyer", 110, 1);
+		bool lost = acquire_sem_etc(sDone, 2, B_RELATIVE_TIMEOUT, 3000000)
+			!= B_OK;
+		if (lost || round % 20 == 0 || sSpinCount != -2
+			|| sSpinResult != B_ERROR) {
+			dprintf("MTXS round %d: %s, count %d, destroy took %d us, "
+				"spinner result %d\n", (int)round, lost ? "LOST" : "ok",
+				(int)sSpinCount, (int)sTime, (int)sSpinResult);
+		}
+		delete_sem(sLocked);
+		delete_sem(sDone);
+		if (lost)
+			break;
+	}
+}
+
+static rw_lock sRWLock;
+static vint32 sGo;
+static bigtime_t sDestroyed;
+static bigtime_t sWriterBack;
+
+static status_t
+rw_spinner(void*)
+{
+	acquire_sem(sLocked);
+	sGo = 1;
+	sSpinResult = rw_lock_write_lock(&sRWLock);
+	sWriterBack = system_time();
+	release_sem(sDone);
+	return B_OK;
+}
+
+static status_t
+rw_destroyer(void*)
+{
+	rw_lock_write_lock(&sRWLock);
+	release_sem(sLocked);
+	bigtime_t start = system_time();
+	while (sGo == 0 && system_time() - start < 1000000)
+		cpu_pause();
+	start = system_time();
+	while (system_time() - start < 5)
+		cpu_pause();
+	sSpinCount = atomic_get((int32*)&sRWLock.flags) >> 8;
+	start = system_time();
+	rw_lock_destroy(&sRWLock);
+	// the memory is used for something else now: whoever still takes the
+	// spinlock has to wait for 20 ms
+	atomic_set(&sRWLock.lock.lock, 1);
+	sDestroyed = system_time();
+	sTime = sDestroyed - start;
+	while (system_time() - sDestroyed < 20000)
+		cpu_pause();
+	atomic_set(&sRWLock.lock.lock, 0);
+	release_sem(sDone);
+	return B_OK;
+}
+
+static void
+rw_spin_test()
+{
+	int32 met = 0;
+	int32 touched = 0;
+	for (int32 round = 1; round <= 200; round++) {
+		sLocked = create_sem(0, "mtxr locked");
+		sDone = create_sem(0, "mtxr done");
+		sSpinResult = 1;
+		sSpinCount = 0;
+		sGo = 0;
+		sTime = -1;
+		rw_lock_init(&sRWLock, "mtxr test");
+		start(rw_spinner, "mtxr spinner", 110, 0);
+		snooze(2000);
+		start(rw_destroyer, "mtxr destroyer", 110, 1);
+		bool lost = acquire_sem_etc(sDone, 2, B_RELATIVE_TIMEOUT, 3000000)
+			!= B_OK;
+		if (sSpinCount == 1)
+			met++;
+		if (!lost && sWriterBack - sDestroyed > 15000)
+			touched++;
+		if (lost || round % 40 == 0 || sSpinResult != B_ERROR) {
+			dprintf("MTXR round %d: %s, met %d, touched %d, destroy took %d us, "
+				"writer result %d\n", (int)round, lost ? "LOST" : "ok",
+				(int)met, (int)touched, (int)sTime, (int)sSpinResult);
+		}
+		delete_sem(sLocked);
+		delete_sem(sDone);
+		if (lost)
+			break;
+	}
 }
 
 static status_t
@@ -91,6 +227,8 @@ master(void*)
 		if (starved)
 			break;
 	}
+	spin_test();
+	rw_spin_test();
 	dprintf("MTXD-END\n");
 	return B_OK;
 }

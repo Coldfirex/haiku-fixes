@@ -1,0 +1,312 @@
+From 960d469c9a757a6e619c4ba6d17387a7f41b23b5 Mon Sep 17 00:00:00 2001
+From: Alan Shearer <sakison@gmail.com>
+Date: Thu, 31 Dec 2026 00:32:41 -0600
+Subject: [PATCH 3/3] kernel locks: destroying a lock waits for the threads
+ that spin for it
+
+In builds without KDEBUG, a thread that finds a mutex held first spins
+for up to 25 us and only then queues up. mutex_destroy() didn't know
+about it: it woke the queued waiters with an error and returned. The
+spinning thread then queued up on the destroyed mutex and slept forever,
+or used memory that had been freed. Code that destroys a mutex it holds
+and expects the others to get an error, like the USB ControlPipe, relies
+on this. Without the spinning, the gap was a few instructions long.
+
+"count" already includes every thread that wants the mutex. So wait
+until all of them, except for the holder, are queued. This includes the
+waiters that were woken to compete, so the counter for those goes away.
+
+The wait never gave up the CPU either. If a thread it waits for needs
+the CPU of a caller with a higher real-time priority, that thread never
+ran, and the caller waited forever. If interrupts are enabled, sleep for
+a moment after every 1024 rounds. A caller with interrupts disabled
+can't sleep and still spins; none was found in the tree.
+
+Writers of an rw_lock spin before they queue up too, in all builds, and
+rw_lock_destroy() didn't know about them either. The low memory handler
+of the block cache, for example, expects an error when the cache is
+deleted meanwhile. Count the spinning writers in the unused bits of
+"flags", and wait until they have queued up. A waiter that was woken by
+rw_lock_destroy() also took the spinlock of the lock again, whose memory
+may be gone by then. Return at once instead, like the mutex code does.
+
+All were found by review and reproduced with a test driver, not seen in
+practice.
+
+Assisted-by: Claude Opus 5.6
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ headers/private/kernel/lock.h    |   6 +-
+ src/system/kernel/locks/lock.cpp | 110 ++++++++++++++++++++-----------
+ 2 files changed, 75 insertions(+), 41 deletions(-)
+
+diff --git a/headers/private/kernel/lock.h b/headers/private/kernel/lock.h
+index 9a2c0e3718..34de1ace8c 100644
+--- a/headers/private/kernel/lock.h
++++ b/headers/private/kernel/lock.h
+@@ -29,9 +29,6 @@ typedef struct mutex {
+ #endif
+ 	uint8					flags;
+ #if !KDEBUG
+-	uint8					woken;
+-		// waiters woken to compete that have not yet taken the mutex or
+-		// queued up again; mutex_destroy() waits for them
+ 	uint16					holder_cpu;
+ 		// CPU the holder was running on when it took the lock
+ 	thread_id				holder;
+@@ -79,6 +76,9 @@ typedef struct rw_lock {
+ #define RW_LOCK_WRITER_COUNT_BASE	0x10000
+ 
+ #define RW_LOCK_FLAG_CLONE_NAME	0x1
++#define RW_LOCK_SPINNER_COUNT_BASE	0x100
++	// the bits above count the writers that spin before they queue up
++#define RW_LOCK_SPINNER_MASK	0x7fffff00
+ 
+ 
+ #if KDEBUG
+diff --git a/src/system/kernel/locks/lock.cpp b/src/system/kernel/locks/lock.cpp
+index cbf8da20d7..a304b5f7cb 100644
+--- a/src/system/kernel/locks/lock.cpp
++++ b/src/system/kernel/locks/lock.cpp
+@@ -30,7 +30,6 @@ struct mutex_waiter {
+ #if !KDEBUG
+ 	bool			hand_off;	// the unlocker hands the mutex to this one
+ 	bool			acquired;	// set by the unlocker when it did
+-	bool			woken;		// woken to compete, counted in mutex::woken
+ 	uint8			lost;		// how often it was woken but the mutex taken
+ #endif
+ };
+@@ -337,6 +336,10 @@ rw_lock_wait(rw_lock* lock, bool writer, InterruptsSpinLocker& locker)
+ 	locker.Unlock();
+ 
+ 	status_t result = thread_block();
++	if (result == B_ERROR && waiter.thread == NULL) {
++		// The lock was destroyed, and its memory may be gone already.
++		return result;
++	}
+ 
+ 	locker.Lock();
+ 	while (waiter.thread != NULL) {
+@@ -356,6 +359,8 @@ rw_lock_wait(rw_lock* lock, bool writer, InterruptsSpinLocker& locker)
+ 			lock);
+ 		locker.Unlock();
+ 		result = thread_block();
++		if (result == B_ERROR && waiter.thread == NULL)
++			return result;
+ 		locker.Lock();
+ 	}
+ 	return result;
+@@ -470,6 +475,19 @@ rw_lock_destroy(rw_lock* lock)
+ 	}
+ #endif
+ 
++	// Writers that spin before they queue up still look at the lock; once they
++	// have queued up, they are dealt with below.
++	for (uint32 i = 1; (atomic_get((int32*)&lock->flags)
++			& RW_LOCK_SPINNER_MASK) != 0; i++) {
++		locker.Unlock();
++		if ((i % 1024) == 0 && are_interrupts_enabled()) {
++			// They may need this CPU, but have a lower priority than we do.
++			snooze(100);
++		} else
++			cpu_pause();
++		locker.Lock();
++	}
++
+ 	while (rw_lock_waiter* waiter = lock->waiters) {
+ 		// dequeue
+ 		lock->waiters = waiter->next;
+@@ -750,14 +768,11 @@ _rw_lock_read_unlock(rw_lock* lock)
+ 	briefly, i.e. by a writer that is running on a CPU, or by readers for a
+ 	bounded time, and nobody is queued yet. Returns as soon as the lock looks
+ 	free, or when waiting is better done asleep; the caller then takes the
+-	usual path either way.
++	usual path either way. The caller must have counted itself as a spinner.
+ */
+ static void
+ rw_lock_spin_for_write(rw_lock* lock)
+ {
+-	if (gKernelStartup || smp_get_num_cpus() < 2)
+-		return;
+-
+ 	static const bigtime_t kSpinTime = 25;
+ 	bigtime_t deadline = 0;
+ 	for (uint32 i = 1; ; i++) {
+@@ -803,10 +818,18 @@ rw_lock_write_lock(rw_lock* lock)
+ 	}
+ #endif
+ 
+-	if (lock->holder != thread_get_current_thread_id())
++	bool spin = lock->holder != thread_get_current_thread_id()
++		&& atomic_get(&lock->count) != 0 && !gKernelStartup
++		&& smp_get_num_cpus() > 1;
++	if (spin) {
++		// rw_lock_destroy() waits for us until we have the spinlock
++		atomic_add((int32*)&lock->flags, RW_LOCK_SPINNER_COUNT_BASE);
+ 		rw_lock_spin_for_write(lock);
++	}
+ 
+ 	InterruptsSpinLocker locker(lock->lock);
++	if (spin)
++		atomic_add((int32*)&lock->flags, -RW_LOCK_SPINNER_COUNT_BASE);
+ 
+ 	// If we're already the lock holder, we just need to increment the owner
+ 	// count.
+@@ -966,7 +989,6 @@ mutex_init_etc(mutex* lock, const char *name, uint32 flags)
+ 	lock->holder = -1;
+ #else
+ 	lock->count = 0;
+-	lock->woken = 0;
+ 	lock->holder_cpu = 0;
+ 	lock->holder = 0;
+ #endif
+@@ -977,6 +999,33 @@ mutex_init_etc(mutex* lock, const char *name, uint32 flags)
+ }
+ 
+ 
++#if !KDEBUG
++/*!	Returns whether threads have decremented the count, but neither hold the
++	mutex nor are queued. The caller must hold the mutex's spinlock.
++*/
++static bool
++mutex_has_unqueued_threads(mutex* lock)
++{
++	int32 count = atomic_get(&lock->count);
++	if (count >= 0 || count <= INT16_MIN / 2) {
++		// not in use, or already destroyed
++		return false;
++	}
++
++	int32 unqueued = -count;
++	if ((lock->flags & MUTEX_FLAG_RELEASED) == 0) {
++		// the holder
++		unqueued--;
++	}
++	for (mutex_waiter* waiter = lock->waiters; waiter != NULL;
++			waiter = waiter->next) {
++		unqueued--;
++	}
++	return unqueued > 0;
++}
++#endif
++
++
+ void
+ mutex_destroy(mutex* lock)
+ {
+@@ -1000,11 +1049,17 @@ mutex_destroy(mutex* lock)
+ #endif
+ 
+ #if !KDEBUG
+-	// Waiters woken to compete still look at the mutex; once they have
+-	// taken it or queued up again, they are dealt with below.
+-	while (lock->woken != 0) {
++	// Threads that spin for the mutex, or were woken to compete for it, still
++	// look at it; once they have taken it or queued up, they are dealt with
++	// below.
++	for (uint32 i = 1; mutex_has_unqueued_threads(lock); i++) {
+ 		locker.Unlock();
+-		cpu_pause();
++		if ((i % 1024) == 0 && are_interrupts_enabled()) {
++			// They may need this CPU, but have a lower priority than we do.
++			// With interrupts disabled we can only spin.
++			snooze(100);
++		} else
++			cpu_pause();
+ 		locker.Lock();
+ 	}
+ #endif
+@@ -1313,22 +1368,11 @@ mutex_set_holder(mutex* lock)
+ }
+ 
+ 
+-static inline void
+-mutex_settle_waiter(mutex* lock, mutex_waiter* waiter)
+-{
+-	if (waiter != NULL && waiter->woken) {
+-		waiter->woken = false;
+-		lock->woken--;
+-	}
+-}
+-
+-
+ /*!	Called with interrupts enabled and no spinlock held by a thread that has
+-	already decremented the count. Returns whether it got the mutex. A
+-	\a waiter woken to compete is settled when it does.
++	already decremented the count. Returns whether it got the mutex.
+ */
+ static bool
+-mutex_spin(mutex* lock, mutex_waiter* waiter = NULL)
++mutex_spin(mutex* lock)
+ {
+ 	if (gKernelStartup || smp_get_num_cpus() < 2)
+ 		return false;
+@@ -1339,7 +1383,6 @@ mutex_spin(mutex* lock, mutex_waiter* waiter = NULL)
+ 			InterruptsSpinLocker locker(lock->lock);
+ 			if ((lock->flags & MUTEX_FLAG_RELEASED) != 0) {
+ 				lock->flags &= ~MUTEX_FLAG_RELEASED;
+-				mutex_settle_waiter(lock, waiter);
+ 				locker.Unlock();
+ 				mutex_set_holder(lock);
+ 				return true;
+@@ -1389,12 +1432,8 @@ mutex_wait(mutex* lock, InterruptsSpinLocker* locker, uint32 timeoutFlags,
+ 	mutex_waiter waiter;
+ 	waiter.thread = thread_get_current_thread();
+ 	waiter.lost = 0;
+-	waiter.woken = false;
+ 
+ 	while (true) {
+-		// a waiter woken to compete has the spinlock again here
+-		mutex_settle_waiter(lock, &waiter);
+-
+ 		// Might have been released after we decremented the count, but
+ 		// before we acquired the spinlock; or we were woken to compete.
+ 		if ((lock->flags & MUTEX_FLAG_RELEASED) != 0) {
+@@ -1438,7 +1477,7 @@ mutex_wait(mutex* lock, InterruptsSpinLocker* locker, uint32 timeoutFlags,
+ 			// Woken to compete: the mutex is released, unless a running
+ 			// thread has taken it meanwhile. Then wait for that one as if
+ 			// we were new, but keep our place in the queue.
+-			if (mutex_spin(lock, &waiter))
++			if (mutex_spin(lock))
+ 				return B_OK;
+ 
+ 			locker->Lock();
+@@ -1457,7 +1496,6 @@ mutex_wait(mutex* lock, InterruptsSpinLocker* locker, uint32 timeoutFlags,
+ 		// if we resume due to a timeout before our thread is set to NULL.
+ 
+ 		locker->Lock();
+-		mutex_settle_waiter(lock, &waiter);
+ 
+ 		if (!mutex_dequeue_waiter(lock, &waiter)) {
+ 			// We were dequeued and woken before the timeout took effect:
+@@ -1520,7 +1558,6 @@ mutex_wait(mutex* lock, InterruptsSpinLocker* locker, uint32 timeoutFlags,
+ 				return B_ERROR;
+ 
+ 			locker->Lock();
+-			mutex_settle_waiter(lock, &waiter);
+ 			if (!mutex_dequeue_waiter(lock, &waiter) && waiter.acquired) {
+ 				mutex_set_holder(lock);
+ 				locker->Unlock();
+@@ -1587,16 +1624,13 @@ _mutex_unlock(mutex* lock)
+ 	if (lock->waiters != NULL)
+ 		lock->waiters->last = waiter->last;
+ 
+-	if (waiter->hand_off || lock->woken == 255) {
+-		// it has lost often enough (or too many compete already)
++	if (waiter->hand_off) {
++		// it has lost often enough
+ 		waiter->acquired = true;
+ 		lock->holder_cpu = kMutexHolderNotRunning;
+ 		lock->holder = waiter->thread->id;
+-	} else {
++	} else
+ 		lock->flags |= MUTEX_FLAG_RELEASED;
+-		waiter->woken = true;
+-		lock->woken++;
+-	}
+ 
+ 	thread_unblock(waiter->thread, B_OK);
+ }
+-- 
+2.56.1.windows.2
+
