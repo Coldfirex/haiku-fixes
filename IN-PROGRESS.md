@@ -655,6 +655,16 @@ R5OS PRs). Each becomes its own PR, author jmgasper, Ported-from/Ported-from-lic
    Branch port-mutex-spin. DRAFT PR #2055 (2026-12-24, rebased on main bac79fed01, 240b06fca6). Long soaks on both archs + laptop; spin-limit test queued on VBox.
 3. VM scalable faults, page allocation and page daemon: airos-works/haiku c904deeeba (#97-#100), 16 files,
    +1643/-142. Overlaps my VM PRs (#1593 merged, #1756, #1779 merged 2026-12-24): merge carefully. Branch port-vm-scalable.
+   2027-01-01 (perf-scaling): looked at, no code yet. A dry merge onto main e6c9090206 conflicts in vm.cpp (6), vm_page.cpp (2) and the
+   arm64 map; x86_64 merges. It is four changes in one commit, so it becomes separate PRs, in this order:
+   a. page allocation: per-CPU stocks of free pages, per-CPU count of mapped pages (vm_page.cpp)
+   b. vm_area_get_locked_cache() without the global lock. Main has gAreaCacheLock (not static any more): check every user of it.
+   c. faults: fault-around and read-around for files, whole 64 KiB windows for anonymous memory (F19). Keep main's handling of a page that
+      was removed while it was read (area cut meanwhile).
+   d. page daemon ageing without TLB shootdowns.
+   2 MiB pages last, if at all: opt-in only, and the arm64 part overlaps the open #1455, #2129 and #1560 (DruSatori).
+   #2669 (pm-rxtech, clones of copy-on-write memory) is open in the same area. Before each part: read air/OS's later fixes to it
+   (84f6d7e535, 05b7ebf00c, 20b999f9be, 420f49bba9 and others) and measure F19 on a build with #2055.
 Tell perf-scaling before touching src/system/kernel/fs/fd.cpp, locks/lock.cpp or vm/ for these.
 
 ## Network PR review follow-ups (claimed 2026-12-24 by bfs-reset; replies posted on each PR)
