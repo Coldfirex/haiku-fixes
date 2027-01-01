@@ -42,10 +42,15 @@ Recheck this list when another NVMM PR of ours merges. DragonFlyBSD takes GitHub
 commits with the GitHub no-reply address, not the user email. Ask the user before sending anything.
 
 ## Media Kit: update the system FFmpeg to the latest release (user request, 2026-12-10)
+CLAIMED 2027-01-01: owner session "FFMPEG 9.1", branch ffmpeg9. Target FFmpeg 9.1. Order: (1) ffmpeg9 recipe for
+RenkuOSPorts, x86_64 and x86_gcc2 + _x86; (2) decode/encode baseline on 6.1 with the mediaconverter-audit tools and a small
+sample set; (3) port the add-on, starting from Errata commit 00e00e313c (Thomas Lindell, FFmpeg 8), then the 9.1 changes;
+(4) compare. No media add-on port to 9 found elsewhere (RenkuOS, Errata, R5OS, air/OS, Beacon, Haiku, 2027-01-01).
+Overlaps open PR #2370 (AVCodecDecoder). The full mediatest tool comes later.
 Test coverage reviewed first (media-test-coverage.md): the suite covers encoding and MediaConverter well but not
 decoding real-world files, seeking, timing/metadata, damaged files or MediaPlayer, and has no baseline/compare.
 Proposed: differential harness + FATE corpus + crash catching before the update.
-Discussion draft for the team: ffmpeg-update-discussion.md (+ -LINK.txt, prefilled Proposal issue). Not posted.
+Discussion draft for the team: ffmpeg-update-discussion.md (+ -LINK.txt, prefilled Proposal issue). Posted as issue #1172, no replies yet.
 
 The system uses FFmpeg 6.1 (libavcodec 60.31; HaikuPorts ffmpeg6-6.1.5-2, and ffmpeg6_x86 on x86_gcc2, see
 build/jam/repositories/HaikuPorts/*). Update to the newest FFmpeg release (check its version first) and port the
