@@ -1382,7 +1382,10 @@ Possible fix: clear the array after allocating it, and give the members safe sta
 
 ## Kernel debugger: "reboot" did nothing on the Dell laptop (seen once 2027-01-01, NOT CLAIMED)
 After the /dev/misc/mem panic the KDL command "reboot" was accepted but the machine stayed on, and it had to be power-cycled.
-Seen on a hot plug test build. Not checked on stock, cause not known. Planned after the PCIe hotplug work, together with the mem driver fix.
+Seen on a hot plug test build. Not checked on stock, cause not known.
+By reading, main 3209f74722: inside KDL, acpi_shutdown() returns at once, so arch_cpu_shutdown() only tries the keyboard controller (0xfe to port
+0x64) and then a triple fault. ACPI reset register and port 0xcf9 are never tried there. Haiku does the same. No RenkuOS PR or issue found.
+Idea, not tested: also try the ACPI reset register and 0xcf9 before the triple fault. A laptop test needs somebody at its keyboard.
 
 ## generic/dpc: work queued while the kernel starts stays behind (left over from acpi-early-signal, NOT CLAIMED)
 By reading, in main: queue_dpc() stores the item, but its release_sem_etc() does nothing while gKernelStartup is set. dpc_thread() runs one item
