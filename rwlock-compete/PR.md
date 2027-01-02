@@ -29,7 +29,7 @@ Revert the last commit. #2055 and #2738 work without it. Nothing on disk and no 
 
 ## How this was tested
 
-All kernels used here are at KDEBUG_LEVEL 2, like the x86 nightlies, on main d3639d9006. "Before" is that with #2055 and #2738. The kernels took turns over 4 boots, and the running kernel was checked by checksum after each boot. After these tests only two comments were reworded.
+Unless noted, the kernels used here are at KDEBUG_LEVEL 2, like the x86 nightlies, on main d3639d9006. "Before" is that with #2055 and #2738. The kernels took turns over 4 boots, and the running kernel was checked by checksum after each boot. After these tests only two comments were reworded.
 
 - **Cause:** in kernel debugger samples of 8 processes that create and delete areas, nearly all waited for the "areas tree" lock ([sample](https://github.com/Coldfirex/haiku-fixes/blob/main/rwlock-compete/evidence/debugger-sample-areas.txt)). With 8 processes that start programs it was the "area->cache" lock ([sample](https://github.com/Coldfirex/haiku-fixes/blob/main/rwlock-compete/evidence/debugger-sample-programs.txt)).
 - **Speed:** operations per second of all processes together, median of 8 runs ([x86_64](https://github.com/Coldfirex/haiku-fixes/blob/main/rwlock-compete/evidence/x86_64-8-cpus.txt), [x86_gcc2h](https://github.com/Coldfirex/haiku-fixes/blob/main/rwlock-compete/evidence/x86_gcc2h-2-cpus.txt), there "t2f" is before and "rwc" is this PR; [test program](https://github.com/Coldfirex/haiku-fixes/blob/main/rwlock-compete/evidence/areap.c)):
@@ -68,7 +68,9 @@ The ranges of the single runs overlap for page faults and for 1 process, so thos
 - **Destroying and timeouts:** 300 locks were destroyed per run while 6 threads each wanted them; every thread came back. Readers with a timeout also work. The kernel before this change panics in that part of the test ([panic](https://github.com/Coldfirex/haiku-fixes/blob/main/rwlock-compete/evidence/before-panic-timed-reader.txt)), so the comparison above was made without it.
 - **Load:** 30 minutes of stress-ng (fork, vfork, pthread, mutex, sem, mmap, dentry, dir, poll, with `--verify`) passed on each architecture. No panics, and `checkfs` found no errors.
 
-**Still to do before this is ready:** #2055 and #2738 have to be merged, a run on real hardware, and a run without KDEBUG. arm64 was not tested.
+- **Without KDEBUG:** the x86_64 comparison was repeated with both kernels at KDEBUG_LEVEL 1, over 4 boots ([log](https://github.com/Coldfirex/haiku-fixes/blob/main/rwlock-compete/evidence/x86_64-without-kdebug.txt)). The result is the same: with 4 and 8 processes, creating and deleting areas went from 1,800 to 22,800 and from 1,500 to 12,300 per second, and starting programs from 132 to 324 and from 62 to 272. The lock test ran twice per kernel. It is again slower only with 200 us holds: by 4% with 2 threads and 13% with 4 at 10% writes (no difference with 8), and by 2 to 7% at 1% writes. The longest wait of the low priority writer was 4.0 ms before and 6.3 ms now. The destroy and timeout tests and another 30 minutes of stress-ng passed, without panics, and `checkfs` found no errors.
+
+**Still to do before this is ready:** #2055 and #2738 have to be merged, and a run on real hardware. arm64 was not tested.
 
 Assisted-by: Claude Opus 5.6
 

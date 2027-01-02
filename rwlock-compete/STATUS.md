@@ -9,4 +9,5 @@ PR: RenkuOS/Source 2831 (draft). Owner perf-scaling (4b00da). Branch rwlock-comp
 - 2027-01-01: the first lock driver comparison was not valid (kernel before the change at KDEBUG_LEVEL 1, after it at 2) and was removed from the PR. Repeated with both at level 2, 8 runs per kernel, 768 test lines with broken 0, lost 0: 10% writes with 200 us holds 5 to 18% slower, 1% writes 2 to 9% slower, everything else equal or faster.
 - The kernel before the change panics in the timed reader test at level 2, too (evidence/before-panic-timed-reader.txt).
 - Handing over sooner after long holds (evidence/long-hold-experiment.diff) was dropped: up to 10% faster with 10% writes, up to 15% slower with more.
-- Open: #2055 and #2738 merged first, then rebase; real hardware; a kernel without KDEBUG; dupcheck before ready. High-risk path: two approvals.
+- 2027-01-02: repeated with both kernels at KDEBUG_LEVEL 1 on x86_64 (evidence/x86_64-without-kdebug.txt; driver 2 runs per kernel, 212 test lines with broken 0, lost 0): same result, 30 minutes of stress-ng and checkfs clean, no panics.
+- Open: #2055 and #2738 merged first, then rebase; real hardware; dupcheck before ready. High-risk path: two approvals.
