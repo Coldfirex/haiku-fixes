@@ -19,8 +19,8 @@ The change is ported from air/OS (efabfee08d, by jmgasper), with a few differenc
 
 ## Known limits
 
-- **The cost with long holds is being measured again.** An earlier version of this text gave factors for the lock test and said that it gets slower with few writers and long holds. The kernel before this change was built without KDEBUG in that comparison and the one with it was built with KDEBUG, so those numbers are not valid and were removed.
-- **A low priority writer among busy real-time threads can wait longer.** On 2 CPUs its longest wait went from 0.8 to 7.8 ms. On 8 CPUs it is up to 38 ms now; the value before is being measured again. The 2 ms limit is only checked when the lock is unlocked, and the writer still needs a CPU afterwards.
+- **Slower when the lock is held for long and there are few writers.** With 10% writes and the lock held for 200 us each time, throughput fell by 11% with 2 threads, 18% with 4 and 5% with 8. With 1% writes it fell by 2 to 9%. Handing over sooner when the lock is held for long won back 2 to 10% at 10% writes, but cost 3 to 15% with more writes, so it is not included ([diff](https://github.com/Coldfirex/haiku-fixes/blob/main/rwlock-compete/evidence/long-hold-experiment.diff), [results](https://github.com/Coldfirex/haiku-fixes/blob/main/rwlock-compete/evidence/lock-test-x86_64-long-hold-experiment.txt): "rwc" is this PR, "rwe" the experiment).
+- **A low priority writer among busy real-time threads can wait longer.** On 2 CPUs its longest wait went from 0.8 to 7.8 ms. On 8 CPUs it went from 5.1 to 6.8 ms in one comparison; in an earlier run with this change, on another VM, it reached 38 ms. The 2 ms limit is only checked when the lock is unlocked, and the writer still needs a CPU afterwards.
 - Waiting threads use more CPU time while they spin.
 
 ## Revert plan
@@ -48,12 +48,27 @@ All kernels used here are at KDEBUG_LEVEL 2, like the x86 nightlies, on main d36
 
 The ranges of the single runs overlap for page faults and for 1 process, so those rows show no reliable difference. The exception is starting programs on x86_gcc2h, where 1 process was faster in every run.
 
-- **Lock test:** a [test driver](https://github.com/Coldfirex/haiku-fixes/blob/main/rwlock-compete/evidence/rwhold.cpp) uses one lock from 1 to 8 threads with 1 to 100% writes and holds it for 1 to 200 us. A writer never shared the lock with anyone, and no update was lost, on either architecture. The speed comparison is being repeated, see above.
+- **Lock test:** a [test driver](https://github.com/Coldfirex/haiku-fixes/blob/main/rwlock-compete/evidence/rwhold.cpp) uses one lock from 1 to 8 threads with 1 to 100% writes and holds it for 1 to 200 us. A writer never shared the lock with anyone, and no update was lost, on either architecture. Throughput now compared with before, x86_64 with 8 CPUs, median of 8 runs per kernel ([log](https://github.com/Coldfirex/haiku-fixes/blob/main/rwlock-compete/evidence/lock-test-x86_64.txt)). With 1 thread there is no difference.
+
+| Writes, time held | 2 threads | 4 threads | 8 threads |
+|---|---|---|---|
+| 100%, 1 us | 53x | 46x | 55x |
+| 100%, 20 us | 6.0x | 4.5x | 5.5x |
+| 100%, 200 us | 1.24x | 1.48x | 1.21x |
+| 50%, 1 us | 48x | 18x | 16x |
+| 50%, 20 us | 5.9x | 3.0x | 2.7x |
+| 50%, 200 us | 1.13x | 1.11x | 1.11x |
+| 10%, 1 us | 2.2x | 4.6x | 4.5x |
+| 10%, 20 us | 1.73x | 1.40x | 1.53x |
+| 10%, 200 us | 0.89x | 0.82x | 0.95x |
+| 1%, 1 us | 1.10x | 2.8x | 1.60x |
+| 1%, 20 us | 1.07x | 1.07x | 1.16x |
+| 1%, 200 us | 0.98x | 0.94x | 0.91x |
 - **Starvation:** as many priority 100 threads as CPUs use the lock while one priority 5 writer wants it. Without the 2 ms limit it waited up to 1.96 s, with it at most 38 ms.
-- **Destroying and timeouts:** 300 locks were destroyed per run while 6 threads each wanted them; every thread came back. Readers with a timeout also work.
+- **Destroying and timeouts:** 300 locks were destroyed per run while 6 threads each wanted them; every thread came back. Readers with a timeout also work. The kernel before this change panics in that part of the test ([panic](https://github.com/Coldfirex/haiku-fixes/blob/main/rwlock-compete/evidence/before-panic-timed-reader.txt)), so the comparison above was made without it.
 - **Load:** 30 minutes of stress-ng (fork, vfork, pthread, mutex, sem, mmap, dentry, dir, poll, with `--verify`) passed on each architecture. No panics, and `checkfs` found no errors.
 
-**Still to do before this is ready:** the repeated lock speed comparison; #2055 and #2738 have to be merged, a run on real hardware, and a run without KDEBUG. arm64 was not tested.
+**Still to do before this is ready:** #2055 and #2738 have to be merged, a run on real hardware, and a run without KDEBUG. arm64 was not tested.
 
 Assisted-by: Claude Opus 5.6
 

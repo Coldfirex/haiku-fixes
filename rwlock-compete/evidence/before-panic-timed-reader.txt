@@ -1,0 +1,26 @@
+PANIC: page fault, but interrupts were disabled. Touching address 0x0000000000000008 from ip 0xffffffff800a7b63
+
+Welcome to Kernel Debugging Land...
+revision: 
+Thread 581 "rwhold" running on CPU 7
+stack trace for thread 581 "rwhold"
+    kernel stack: 0xffffffff81109000 to 0xffffffff8110e000
+frame                       caller             <image>:function + offset
+ 0 ffffffff8110da30 (+  32) ffffffff80178e7b   <kernel_x86_64> arch_debug_call_with_fault_handler + 0x1d
+ 1 ffffffff8110da80 (+  80) ffffffff800c2bd0   <kernel_x86_64> debug_call_with_fault_handler + 0x80
+ 2 ffffffff8110dae0 (+  96) ffffffff800c4459   <kernel_x86_64> kernel_debugger_loop(char const*, char const*, __va_list_tag*, int) + 0x1c9
+ 3 ffffffff8110db40 (+  96) ffffffff800c47e6   <kernel_x86_64> kernel_debugger_internal(char const*, char const*, __va_list_tag*, int) + 0x76
+ 4 ffffffff8110dc30 (+ 240) ffffffff800c4bd4   <kernel_x86_64> panic + 0xb4
+ 5 ffffffff8110de58 (+ 552) ffffffff8017ab53   <kernel_x86_64> intr_bottom + 0x80
+kernel iframe at 0xffffffff8110de58 (end = 0xffffffff8110df20)
+ rax 0x0                   rbx 0x80000009            rcx 0x3250
+ rdx 0x0                   rsi 0x0                   rdi 0xffffffff85d9e770
+ rbp 0xffffffff8110df80     r8 0x0                    r9 0xffffffff801f08e8
+ r10 0x59c62cd             r11 0x59c9058             r12 0x1
+ r13 0xffffffff85d9e648    r14 0xffffffff85d9e760    r15 0xffffffff8110df30
+ rip 0xffffffff800a7b63    rsp 0xffffffff8110df20 rflags 0x10003
+ vector: 0xe, error code: 0x0
+ 6 ffffffff8110df80 (+ 296) ffffffff800a7b63   <kernel_x86_64> _rw_lock_read_lock_with_timeout + 0x133
+ 7 ffffffff8110dfb0 (+  48) ffffffff85d9c934   </boot/home/config/non-packaged/add-ons/kernel/drivers/dev/misc/rwhold> worker(void*) + 0x1f4
+ 8 ffffffff8110dfd0 (+  32) ffffffff80099098   <kernel_x86_64> common_thread_entry(void*) + 0x38
+ 9 0000000000000000 (+   0) ffffffff8110dfe0   7504:rwhold_581_kstack@0xffffffff81109000 + 0x4fe0
