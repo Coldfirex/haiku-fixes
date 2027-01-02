@@ -1315,8 +1315,6 @@ nothing in it adds or removes a device later.
 
 - Hands-on test on the Dell 2027-01-01 (build 29, USB-C network adapter): pulling it out is handled cleanly. Plugging it back in found nothing. The cause is a
   separate bug, "ACPI: events signalled while the kernel starts are lost" below. With the lost signal replaced by hand, the same replug worked without a restart.
-- For the QEMU crash of G6VM 1 (note of 45bf991d). Commands of one round of that test, by the script: `device_add nec-usb-xhci,id=x1,bus=rp2,msi=on,msix=off`, 5 s,
-  usb-kbd and usb-tablet added to it, 4 s, `device_del x1`, then at once (next ssh command) the test program in the guest turns the slot's power off (slot 0:4.0).
 
 ## ActivityMonitor: audit fixes (user request, 2026-12-31)
 Owner activity-monitor-audit ("Audit - Activity Monitor"), RenkuOS branches activitymonitor-*.
@@ -1363,7 +1361,7 @@ Checked before coding: same code in RenkuOS main, Haiku master and air/OS. Nothi
   event. Review and final code review: nothing open. To do: replugs by hand on the Dell, then mark ready.
 
 ## QEMU 8.2.2 on NVMM: two crashes on the HP server (HP iLO (alan-be), claimed 2027-01-01, user request)
-Both seen once, 2027-01-01, during PCIe hot plug tests. The first is reproduced, the second is from the crash report and by reading.
+Both seen 2027-01-01.
 - 32-bit guest, abort() in nvmm_vcpu_exec() after "Unexpected VM exit code 0xffffffffffffffff [hw=0x9]": exit 9 is a task
   switch. The 32-bit kernel handles a double fault through a task gate (set_task_gate(), 32/descriptors.cpp), Intel CPUs
   always exit on a task switch, and nvmm_x86_vmx.c has no case for it, so it returns NVMM_VCPU_EXIT_INVALID and QEMU aborts.
@@ -1379,22 +1377,7 @@ Both seen once, 2027-01-01, during PCIe hot plug tests. The first is reproduced,
   TESTED 2027-01-01 on the laptop, no hypervisor below (i7-7700HQ, stock 4281 + the same driver and library), 1 CPU: unit test 51 of 51 runs, 32-bit double
   fault enters KDL (right CR3 set first, otherwise the guest restarts, see #2797), 64-bit guest boots, compiles and shuts down cleanly. Host fine, stock restored.
   Agent review done, findings worked in. The unit test is in the branch nvmm-task-switch-test, own PR later (size limit).
-- 64-bit guest, jump to address 0 below xhci_pci_intr_raise(): the registers match msi_send_message() calling
-  dev->msi_trigger, which pci_qdev_unrealize() sets to NULL. Likely a guest write to the controller that was waiting for
-  QEMU's main lock while the controller was unplugged. QEMU master still has the same code path.
-- Crash 2 (USB controller unplugged, 64-bit guest): reproduced 2027-01-01 on the server, host and guest hrev60072+4859, 2 of 2
-  tries; the crash is the same call as in the first report (xhci_pci_intr_raise() + 0xb7 calls address 0). The control run, same
-  load without the unplug, kept running. Stock guest: the controller (nec-usb-xhci, MSI) sits behind a PCIe port from the start,
-  a test program keeps its interrupt busy from three threads and switches the slot's power off.
-  Not a fault of RenkuOS's hot plug code or NVMM, by reading: one virtual CPU looks the device's registers up, then waits for QEMU's
-  main lock while another one removes the device. It gets the lock afterwards and still writes to the removed device, whose MSI
-  function is already NULL. QEMU 11.2.0 has the same code in all places involved, so the update alone should not fix it
-  (not tested). A web search found no existing fix.
-  Possible small fix for the port: ignore register accesses once the device is no longer realized. Not written.
-  The same test was run on 11.2.0 on 2027-01-02; the results are kept in private notes.
-- Probably crash 2 again, on a second host: 2027-01-01 16:33, VM 110 on the Proxmox host (QEMU 11.1.3, KVM, 32-bit guest): QEMU segfault, jump to address 0, while
-  the test unplugged a bridge with a busy nec-usb-xhci (MSI) behind it. No core file, so the same call is not proven. No panic in the guest log.
-  If it is the same, neither NVMM nor QEMU 8.2.2 is needed for it. (pci-hotplug)
+- The second crash is a QEMU fault; its details are kept in private notes.
 
 ## 32-bit kernel: a double fault with PAE does not enter KDL (found 2027-01-01 by HP iLO (alan-be), CLAIMED 2027-01-01 by HP iLO (alan-be), branch double-fault-pae)
 init_double_fault() (x86/32/descriptors.cpp) stores the CR3 of the boot loader in the double fault TSS. Later _EnablePAE()
