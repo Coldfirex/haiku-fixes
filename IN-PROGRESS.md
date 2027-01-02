@@ -97,12 +97,19 @@ with 11.2.1 or later. Ask before falling back to 11.1.x.
   land on the thread's stack. QEMU's tests failed at random (RCU and aio assertions). A 40 line program shows it: thousands
   of threads are fine without -pie, the first few are corrupt with it. This hits any port that uses -pie and __thread.
   Not looked at: whether our gcc or ld should refuse or ignore -pie.
-- Window and sound rewritten: C++ files with only Haiku API, C files with only QEMU API. Being built.
-- Unit tests that fail for other reasons: link() on BFS (TLS tests), sign of strtod("-...") underflow (test-cutils), stdin
-  on /dev/null (test-char).
-- Left: unit and qtest results, recipe, NVMM guests on the HP server and the laptop, speed against 8.2.2, disk snapshots,
-  USB and PCIe hot plug, the two 8.2.2 crashes, window, keyboard, mouse and sound by hand. Check HaikuPorts for an open
-  QEMU pull request again before submitting.
+- 2027-01-02: window and sound rewritten (C++ files with only Haiku API, C files with only QEMU API). By hand in software
+  emulation: text, typing, mouse grab, full screen, mode switch, resize, close, console scrolling, four sound setups start
+  and stop. Not checked: whether sound from a guest can be heard.
+- 2027-01-02, full test run: unit 100 OK, 5 failed, 3 skipped. qtest x86_64 67 OK, 1 failed (migration-test, in its first
+  TLS case), 3 skipped. Fixed on the way: QEMU with sound did not end after quit; accept() in the tests gives ETIMEDOUT;
+  accepted sockets inherit the listener's receive timeout (as on BSD, not on Linux).
+- TLS fails: QEMU is built with positive error numbers and hands EAGAIN to GnuTLS, which checks for the negative one. Fix
+  written, being built, not tested yet. Affects test-crypto-tlssession and migration-test.
+- Unit tests that fail for other reasons: no link() on BFS (test-crypto-tlscredsx509, test-io-channel-tls), sign of
+  strtod("-...") underflow (test-cutils), stdin on /dev/null (test-char).
+- The package must be built with #2618 (libposix_error_mapper.a): 11 of 80 parallel starts hung without it, 0 of 160 with it.
+- Left: TLS result, recipe build, NVMM guests on the HP server and the laptop, speed against 8.2.2, disk snapshots, USB and
+  PCIe hot plug, the two 8.2.2 crashes. Check HaikuPorts for an open QEMU pull request again before submitting.
 
 ## Ports: libvpx 1.17.0 (user request, 2027-01-01)
 CLAIMED 2027-01-01: owner session "FFMPEG 9.1", RenkuOSPorts branch libvpx-1.17. Replaces the libvpx1.16 recipe (same library
