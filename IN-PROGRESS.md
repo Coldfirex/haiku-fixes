@@ -1281,7 +1281,8 @@ history removed together with its graph, and the empty value range. Own fixes, R
 
 
 ## mem driver: reading /dev/misc/mem panics with a SMAP violation (found 2027-01-01, user request: fix it)
-QUEUED by "PCIe HotPlug Support", starts after the PCIe hotplug work (#2699). Not started, no branch yet.
+CLAIMED 2027-01-02 by "PCIe HotPlug Support", branch mem-driver-smap. File: drivers/misc/mem.c (the two protection flags only).
+Check for known fixes repeated 2027-01-02: none in RenkuOS PRs or issues. Waits for a test VM with SMAP.
 Seen once on the Dell laptop (SMAP on), dd as root with bs=16: "SMAP violation user-mapped address ... touched from kernel",
 mem_copy() <- mem_read() <- common_user_io(). Not caused by the hotplug branch, which does not touch this driver.
 Cause, by reading: mem_read() and mem_write() (src/add-ons/kernel/drivers/misc/mem.c) map the physical memory with B_READ_AREA and
