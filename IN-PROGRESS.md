@@ -1401,8 +1401,12 @@ By reading, main 3209f74722: inside KDL, acpi_shutdown() returns at once, so arc
 0x64) and then a triple fault. ACPI reset register and port 0xcf9 are never tried there. Haiku does the same. No RenkuOS PR or issue found.
 Idea, not tested: also try the ACPI reset register and 0xcf9 before the triple fault. A laptop test needs somebody at its keyboard.
 Plan: read the reset register from the ACPI FADT table at boot, keep it, and write to it in arch_cpu_shutdown() after the keyboard controller and
-before the triple fault. Only a register in I/O space, so nothing is mapped or allocated in the debugger. Main, Haiku and air/OS all lack this (2027-01-02).
-air/OS notes that a 0xcf9 reset clears the saved syslog on a 2017 iMac, so the keyboard controller stays first.
+before the triple fault. Only a register in I/O space, so nothing is mapped or allocated in the debugger. Main and Haiku have neither (2027-01-02).
+air/OS added a 0xcf9 reset before the triple fault (48b5d91920) and took it out again: on a 2017 iMac the triple fault works and keeps the saved syslog, 0xcf9 clears it.
+R5OS writes to 0xcf9 before it tries the keyboard controller.
+Status 2027-01-02: written and reviewed, not pushed. VM tests passed in both widths, with the triple fault taken out of the test kernels. On the Dell laptop
+"reboot" from KDL (entered by key) worked with the fix AND on stock, so the laptop shows no gain, and the hang of 2027-01-01 (after a real panic) is unexplained.
+Open: on a machine like that iMac the fix would lose the saved syslog. Next: try "reboot" on stock after the same /dev/misc/mem panic, then decide.
 PR #2838 (reboot by itself after 60 s in KDL, by ltouati) calls arch_cpu_shutdown() and does not change it: no overlap, and it needs this to work.
 
 ## generic/dpc: work queued while the kernel starts stays behind (left over from acpi-early-signal, NOT CLAIMED)
