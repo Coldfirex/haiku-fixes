@@ -1,6 +1,6 @@
 **Draft: depends on #2055 and #2738, which must be merged first.** Until then the diff here also shows their five commits; only the last commit, "kernel locks: let rw_lock writers compete for the lock", belongs to this PR. The policy check fails on its 1000-line cap for the same reason: this PR alone changes 357 lines.
 
-When several processes create and delete memory areas or start programs at the same time, they get much slower together than one process is alone. They queue for two kernel read/write locks, and every time such a lock changes hands a sleeping thread has to be woken first. With this change, 4 processes on a VM with 8 CPUs create and delete areas about 11 times as fast, and start programs about 3 times as fast.
+When several processes create and delete memory areas or start programs at the same time, they get much slower together than one process is alone. They queue for two kernel read/write locks, and every time such a lock changes hands a sleeping thread has to be woken first. With this change, 4 processes on a VM with 8 CPUs create and delete areas about 11 times as fast, and start programs about 3 times as fast. On a laptop with 4 cores (8 threads) the gain is smaller: 2.4 and 1.4 times. Locks that are mostly read get slower there when all 8 threads use them, see the known limits.
 
 The change is ported from air/OS (efabfee08d, by jmgasper), with a few differences listed below.
 
@@ -19,7 +19,8 @@ The change is ported from air/OS (efabfee08d, by jmgasper), with a few differenc
 
 ## Known limits
 
-- **Slower when the lock is held for long and there are few writers.** With 10% writes and the lock held for 200 us each time, throughput fell by 11% with 2 threads, 18% with 4 and 5% with 8. With 1% writes it fell by 2 to 9%. Handing over sooner when the lock is held for long won back 2 to 10% at 10% writes, but cost 3 to 15% with more writes, so it is not included ([diff](https://github.com/Coldfirex/haiku-fixes/blob/main/rwlock-compete/evidence/long-hold-experiment.diff), [results](https://github.com/Coldfirex/haiku-fixes/blob/main/rwlock-compete/evidence/lock-test-x86_64-long-hold-experiment.txt): "rwc" is this PR, "rwe" the experiment).
+- **Slower on real hardware when 8 threads mostly read.** On the laptop, throughput in the lock test fell by 20 to 30% with 10% writes and by 8 to 16% with 1% writes, for all hold times. With 4 threads it fell only with 200 us holds (15% and 3%) and with 20 us at 10% writes (4%). The VMs did not show this for short holds. The cause is not known yet; this PR stays a draft until that is looked into.
+- **Slower when the lock is held for long and there are few writers.** In the x86_64 VM, with 10% writes and the lock held for 200 us each time, throughput fell by 11% with 2 threads, 18% with 4 and 5% with 8. With 1% writes it fell by 2 to 9%. Handing over sooner when the lock is held for long won back 2 to 10% at 10% writes, but cost 3 to 15% with more writes, so it is not included ([diff](https://github.com/Coldfirex/haiku-fixes/blob/main/rwlock-compete/evidence/long-hold-experiment.diff), [results](https://github.com/Coldfirex/haiku-fixes/blob/main/rwlock-compete/evidence/lock-test-x86_64-long-hold-experiment.txt): "rwc" is this PR, "rwe" the experiment).
 - **A low priority writer among busy real-time threads can wait longer.** On 2 CPUs its longest wait went from 0.8 to 7.8 ms. On 8 CPUs it went from 5.1 to 6.8 ms in one comparison; in an earlier run with this change, on another VM, it reached 38 ms. The 2 ms limit is only checked when the lock is unlocked, and the writer still needs a CPU afterwards.
 - Waiting threads use more CPU time while they spin.
 
@@ -70,7 +71,37 @@ The ranges of the single runs overlap for page faults and for 1 process, so thos
 
 - **Without KDEBUG:** the x86_64 comparison was repeated with both kernels at KDEBUG_LEVEL 1, over 4 boots ([log](https://github.com/Coldfirex/haiku-fixes/blob/main/rwlock-compete/evidence/x86_64-without-kdebug.txt)). The result is the same: with 4 and 8 processes, creating and deleting areas went from 1,800 to 22,800 and from 1,500 to 12,300 per second, and starting programs from 132 to 324 and from 62 to 272. The lock test ran twice per kernel. It is again slower only with 200 us holds: by 4% with 2 threads and 13% with 4 at 10% writes (no difference with 8), and by 2 to 7% at 1% writes. The longest wait of the low priority writer was 4.0 ms before and 6.3 ms now. The destroy and timeout tests and another 30 minutes of stress-ng passed, without panics, and `checkfs` found no errors.
 
-**Still to do before this is ready:** #2055 and #2738 have to be merged, and a run on real hardware. arm64 was not tested.
+- **Real hardware:** Dell XPS 15 9560 (Core i7-7700HQ, 4 cores, 8 threads), the same comparison on main bec45c8f90 at KDEBUG_LEVEL 2, over 4 alternating boots. Median of 8 runs ([log](https://github.com/Coldfirex/haiku-fixes/blob/main/rwlock-compete/evidence/laptop-x86_64.txt)):
+
+| | Before | Now |
+|---|---|---|
+| Create and delete an area, 1 process | 172,700 | 184,100 |
+| 4 processes | 127,800 | 305,600 |
+| 8 processes | 92,200 | 151,200 |
+| Start a program, 1 process | 4,785 | 4,759 |
+| 4 processes | 7,015 | 9,820 |
+| 8 processes | 3,726 | 5,702 |
+
+With 1 process the ranges overlap. Lock test on the laptop, now compared with before, median of 6 runs per kernel, no lost updates. With 1 thread there is no difference.
+
+| Writes, time held | 2 threads | 4 threads | 8 threads |
+|---|---|---|---|
+| 100%, 1 us | 1.00x | 2.24x | 1.95x |
+| 100%, 20 us | 1.00x | 1.08x | 1.08x |
+| 100%, 200 us | 1.00x | 1.05x | 1.05x |
+| 50%, 1 us | 1.02x | 1.77x | 1.12x |
+| 50%, 20 us | 1.04x | 1.09x | 0.99x |
+| 50%, 200 us | 0.94x | 0.91x | 0.92x |
+| 10%, 1 us | 1.01x | 1.16x | 0.70x |
+| 10%, 20 us | 1.02x | 0.96x | 0.80x |
+| 10%, 200 us | 0.94x | 0.85x | 0.74x |
+| 1%, 1 us | 1.00x | 1.01x | 0.84x |
+| 1%, 20 us | 1.00x | 0.99x | 0.92x |
+| 1%, 200 us | 0.99x | 0.97x | 0.92x |
+
+An [earlier run](https://github.com/Coldfirex/haiku-fixes/blob/main/rwlock-compete/evidence/laptop-x86_64-first-run.txt) with one boot per kernel also did the destroy and timeout tests and six 60 second bursts of stress-ng with this change. All passed, without panics, and `checkfs` found no errors. The longest wait of the low priority writer was 0.1 to 0.6 ms before and 2.6 to 3.4 ms now.
+
+**Still to do before this is ready:** the slowdown with 8 mostly reading threads on real hardware has to be looked into, and #2055 and #2738 have to be merged. arm64 was not tested.
 
 Assisted-by: Claude Opus 5.6
 
