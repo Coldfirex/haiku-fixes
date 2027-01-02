@@ -90,7 +90,7 @@ FFmpeg libraries in the image (packages linked against ffmpeg6).
 ## QEMU 11.2 port for 64-bit (user request, 2027-01-01; owner HP iLO (alan-be) since 2027-01-02, branch qemu-11.2)
 DECIDED (user): 11.2.x for 64-bit, 32-bit keeps the 8.2.2 recipe (QEMU 11.0 removed 32-bit hosts). Port on 11.2.0, publish
 with 11.2.1 or later. Ask before falling back to 11.1.x.
-- 2027-01-02: 11.2.0 builds on hrev60072+4859 with the HaikuPorts packages. NVMM is found. No guest started with NVMM yet.
+- 2027-01-02: 11.2.0 builds on hrev60072+4859 with the HaikuPorts packages. NVMM is found.
 - Still needed from 8.2.2: nanomips integer types, EPROGMISMATCH, NVMM detection, no PIE. Not needed: loadavg, libgcrypt,
   mkvenv, notify.
 - NEVER link with -pie: ld turns thread-local variables into static TLS (local-exec), which we do not have, and they
@@ -110,8 +110,19 @@ with 11.2.1 or later. Ask before falling back to 11.1.x.
 - The package must be built with #2618 (libposix_error_mapper.a): 11 of 80 parallel starts hung without it, 0 of 160 with it.
 - 2027-01-02, packages: the recipe builds 8 packages (15 machine types) with the strict policy check. Installed in a VM: all
   programs start, NVMM is listed. A RenkuOS guest in software emulation boots to the desktop and powers off cleanly.
-- Left: NVMM guests on the HP server and the laptop, speed against 8.2.2, disk snapshots, USB and
-  PCIe hot plug, the two 8.2.2 crashes. Check HaikuPorts for an open QEMU pull request again before submitting.
+- 2027-01-02, laptop (i7-7700HQ, stock 4281 + the #2796 driver and library), NVMM, 64-bit guests: 1, 2 and 4 CPUs compile for
+  60 s with identical results, copies match, clean shutdown; 15 of 15 start/stop rounds; USB stick plugged and unplugged 10 of
+  10, contents right; speed equal to 8.2.2 (compile, process starts, disk writes, 6 runs each). No host problems.
+- A PCIe network card plugged behind a root port is there for QEMU but does not show up in the guest (2 of 2). Cause not known.
+- Live snapshots: QEMU refuses them with NVMM ("Migration not supported"), as 8.2.2.
+- Left: a guest on the HP server, disk snapshots of a guest that is off. Check HaikuPorts for an open QEMU pull request again
+  before submitting.
+
+## ssh to a guest with one CPU: a command that ends at once never returns (found 2027-01-02, not claimed)
+`ssh guest true` hangs 12 of 12 times with 1 CPU (hrev60072+4281, QEMU 8.2.2 and 11.2.0), 0 of 12 with 2 or 4 CPUs; `sleep 1`
+always returns. sshd never sends the exit status. By reading only: sshd blocks SIGCHLD except in ppoll(), and ppoll() leaves
+its temporary mask in place, so the signal can come before the wait. Open PR #2834 (atomozero) restores the mask; not tested
+against this. The same guest shows a load average in the hundreds of thousands (cause not known).
 
 ## Power button during desktop start: start and shutdown wait for each other (found 2027-01-02, nobody works on it)
 Press the power button (or call shutdown) while app_server starts the desktop: black screen for good, ssh still works.
@@ -1380,7 +1391,7 @@ Both seen once, 2027-01-01, during PCIe hot plug tests. The first is reproduced,
   function is already NULL. QEMU 11.2.0 has the same code in all places involved, so the update alone should not fix it
   (not tested). A web search found no existing fix.
   Possible small fix for the port: ignore register accesses once the device is no longer realized. Not written.
-  Next: run the same test on 11.2 when the port exists.
+  The same test was run on 11.2.0 on 2027-01-02; the results are kept in private notes.
 - Probably crash 2 again, on a second host: 2027-01-01 16:33, VM 110 on the Proxmox host (QEMU 11.1.3, KVM, 32-bit guest): QEMU segfault, jump to address 0, while
   the test unplugged a bridge with a busy nec-usb-xhci (MSI) behind it. No core file, so the same call is not proven. No panic in the guest log.
   If it is the same, neither NVMM nor QEMU 8.2.2 is needed for it. (pci-hotplug)
