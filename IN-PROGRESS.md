@@ -64,6 +64,10 @@ package build (haiku_datatranslators, haiku_secondary), /code-review of #2810, h
 STATUS 2027-01-01 (night): Source #2810 and RenkuOSPorts #116 are ready for review, all reviews done, no findings left. 32-bit
 packages (haiku_datatranslators, haiku_x86) build with 9.1 and 6.1 and need the right libraries. Left: approvals (two for
 #2810), hosting of the ffmpeg9 packages (x86_gcc2 has no repository), then the package list entries, arm64, real hardware.
+STATUS 2027-01-01 (laptop): tested on real hardware (Core i7-7700HQ, build 4281, x86_64). Add-on compare same as in the VM (40
+samples, no crashes). Eight 1080p clips decode to identical frames on 6.1 and 9.1, also without CPU code; H.264/HEVC/VP9 4 to
+9 % faster on 9.1, AV1 about the same. MediaPlayer plays all eight, position follows the clock. Left: sound and picture judged
+by a person, approvals (two for #2810), hosting, then the package list entries, arm64.
 Test coverage reviewed first (media-test-coverage.md): the suite covers encoding and MediaConverter well but not
 decoding real-world files, seeking, timing/metadata, damaged files or MediaPlayer, and has no baseline/compare.
 Proposed: differential harness + FATE corpus + crash catching before the update.
