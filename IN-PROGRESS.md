@@ -1174,7 +1174,7 @@ nothing in it adds or removes a device later.
 - Open PRs in the same files: #2410 (pci.cpp, pci.h), #2260 (devfs.cpp), #2053 (freebsd_network
   device.c), #1553 (device_hooks.c).
 - Ported commits keep their author and need the Ported-from + Ported-from-license trailers.
-- RESULTS 2027-01-01, local head d0f1ab973a (draft PR #2699 still shows the first 7 of 12 commits):
+- RESULTS 2027-01-01, local head d0f1ab973a (draft PR #2699 had the first 7 of 12 commits then):
   - Dell XPS 15 9560, USB-C port 0:29.6 with a USB LAN adapter, link switched off and on by software: 11 of 11 rounds,
     controller and adapter gone after 1 s, back after 2 s; IPv4 address about 30 s later, as at boot. Stock 4281, same
     test once: the controller left and did not come back in 20 s. NOT TESTED: a real plug into the empty port after boot.
@@ -1231,6 +1231,21 @@ nothing in it adds or removes a device later.
     bug in the mem driver, not in the hotplug code (see "mem driver: reading /dev/misc/mem panics").
   - OPEN, by reading only: nothing sets the maximum payload size of a hot plugged device. Behind a port that the firmware set to
     256 bytes, a device that starts at 128 could reject replies. Check the spec and Linux pci_configure_mps(), then decide.
+- RESULTS 2027-01-01 evening, final head f0ca570857 (21 commits, all in draft PR #2699). New: a changed bridge setup is started over three times at once,
+  then after 5 s up to a minute; the addresses of a pulled device stay taken while its driver still uses them; drivers without detach.
+  - Dell, unplugged and plugged in by hand, 3 slow and 3 quick rounds: the adapter was found every time and worked at the end. In the quick
+    ones it dropped out and came back a few times, up to 12 s. An address takes about 33 s after link up, also after a plain restart; cause not looked at.
+  - Dell, link switched by software 70 times on the final state: the controller answered every time. The "failed to enable slot" state of
+    the earlier builds (7 boots) was not seen again. CAUSE STILL NOT KNOWN; never seen after a real unplug.
+  - QEMU q35: full set on 64-bit and 32-bit without a panic. Pings right after a plug-in are lost in 5 of 40 rounds (64-bit), also on
+    the build before (5 of 30); cause not known yet, being tested. Sound and two-card tests are running.
+  - On stock, after a restart with the adapter plugged in, its controller was missing once and there after the next restart. Seen once, cause not known.
+  - LIMIT, also on main: usb_ecm takes a number with create_id() for each interface and never frees it, and a name has only 64 of them
+    (device_manager/id_generator.cpp). After 64 plug-ins in one boot the adapter gets no interface. Other drivers create ids
+    without a free call in the same file (usb_disk, nvme_disk, virtio_net and more; by grep only). Not worked on.
+  - REAL, separate, not worked on: net_server keeps one thread for each removed interface (about 64 after 64 removals), and still sends
+    DHCP requests for removed ones. Seen on the Dell on the test build, not checked on stock.
+  - Possible follow-up, not started: drivers for hot-added NVMe, SATA and sound devices. Today they get one at the next boot.
 - net_server and removed interfaces: NOT A BUG as first noted here. Tested on 32-bit, 3 pulls each: the name servers of a pulled card
   leave resolv.conf with and without the change, so branch net-server-removed-interface is dropped (local only, no PR).
   REAL, separate, not worked on: after "ifconfig --delete <interface>" with the card still there, its name servers stay in
