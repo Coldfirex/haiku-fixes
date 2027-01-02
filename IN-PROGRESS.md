@@ -1250,7 +1250,10 @@ nothing in it adds or removes a device later.
     sends a line every 2 s, `ifconfig <card> down`, 16 s, `ifconfig <card> auto-config up`, ping. Stock hrev60072+4281, 64 and 32-bit:
     the first 13 pings are lost in 2 of 2 rounds each, 0 of 2 without the connection. The route and ARP parts are by reading.
     No PR or issue found for it in RenkuOS by a title search; search again before a fix.
-  - PR rebased on main 3209f74722 (one small conflict with #1522 in usb BusManager.cpp), test build 52, not pushed yet.
+  - PR rebased on main 3209f74722 (one small conflict with #1522 in usb BusManager.cpp), pushed 2027-01-02 as 4cdbe13fee.
+    Test build 52 (with #2784 added), 64 and 32-bit in QEMU: card 3/3, USB controller 10/10, card in use 10/10 pulls, pulled NVMe disk 2/2, no panic.
+    Pings after a plug-in lost in 1 of 10 (64-bit) and 2 of 10 rounds (32-bit), the known lost-ping case.
+  - Seen once on the Dell, test build 39: iaxwifi200 logged "fatal firmware error". Not looked at; #2594 touches that driver.
   - On stock, after a restart with the adapter plugged in, its controller was missing once and there after the next restart. Seen once, cause not known.
   - LIMIT, also on main: usb_ecm takes a number with create_id() for each interface and never frees it, and a name has only 64 of them
     (device_manager/id_generator.cpp). After 64 plug-ins in one boot the adapter gets no interface. Other drivers create ids
@@ -1282,7 +1285,8 @@ history removed together with its graph, and the empty value range. Own fixes, R
 
 ## mem driver: reading /dev/misc/mem panics with a SMAP violation (found 2027-01-01, user request: fix it)
 CLAIMED 2027-01-02 by "PCIe HotPlug Support", branch mem-driver-smap. File: drivers/misc/mem.c (the two protection flags only).
-Check for known fixes repeated 2027-01-02: none in RenkuOS PRs or issues. Waits for a test VM with SMAP.
+Check for known fixes repeated 2027-01-02: none in RenkuOS PRs or issues. Reproduced on stock hrev60072+4281, x86_64, VM with --cpu host: dd bs=16 from 0xf0000 panics in mem_copy(). 32-bit and the fix: test running.
+Other drivers with userland flags on map_physical_memory(), NOT CHECKED whether they can panic: 53c8xx, buslogic, etherpci, several graphics drivers.
 Seen once on the Dell laptop (SMAP on), dd as root with bs=16: "SMAP violation user-mapped address ... touched from kernel",
 mem_copy() <- mem_read() <- common_user_io(). Not caused by the hotplug branch, which does not touch this driver.
 Cause, by reading: mem_read() and mem_write() (src/add-ons/kernel/drivers/misc/mem.c) map the physical memory with B_READ_AREA and
