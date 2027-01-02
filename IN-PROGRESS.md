@@ -61,6 +61,9 @@ in it: test arm64 first. Review done, no code defects. Left: full image, MediaPl
 STATUS 2027-01-01 (evening): full x86_64 image with FFmpeg 9.1 built, boots by UEFI in a VM; MediaPlayer plays VP9/Opus,
 VP8/Vorbis, MPEG-4/MP3 and MPEG-2/AC-3; 240 random seeks, no crash, WebM seek positions same as on 6.1. Left: 32-bit
 package build (haiku_datatranslators, haiku_secondary), /code-review of #2810, hosting, arm64, real hardware.
+STATUS 2027-01-01 (night): Source #2810 and RenkuOSPorts #116 are ready for review, all reviews done, no findings left. 32-bit
+packages (haiku_datatranslators, haiku_x86) build with 9.1 and 6.1 and need the right libraries. Left: approvals (two for
+#2810), hosting of the ffmpeg9 packages (x86_gcc2 has no repository), then the package list entries, arm64, real hardware.
 Test coverage reviewed first (media-test-coverage.md): the suite covers encoding and MediaConverter well but not
 decoding real-world files, seeking, timing/metadata, damaged files or MediaPlayer, and has no baseline/compare.
 Proposed: differential harness + FATE corpus + crash catching before the update.
