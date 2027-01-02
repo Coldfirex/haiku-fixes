@@ -1350,7 +1350,14 @@ init_double_fault() (x86/32/descriptors.cpp) stores the CR3 of the boot loader i
 (X86PagingMethodPAE.cpp) turns PAE on and changes CR3, but not the TSS. The old page directory holds no valid PAE entries, so the task switch fails.
 PROVEN on stock hrev60072+4281, 2 CPUs: directly under KVM the CPU hangs on the faulting instruction (no KDL); under NVMM with #2796 the guest restarts.
 Control, same double fault after setting the TSS's CR3 to the current one: KDL comes up in both. On real hardware not tested, a restart is likely.
-Fix: draft PR #2797 (head 4f4727ca8a) sets the CR3 of each CPU's double fault TSS in _EnablePAE(). Reviewed, VM test still open. Upstream Haiku has the same code. No RenkuOS PR or issue found.
+Fix: draft PR #2797 (head 4f4727ca8a) sets the CR3 of each CPU's double fault TSS in _EnablePAE(). Reviewed. VM test 2027-01-02 passed: KDL on CPU 0 and 1 with PAE and on CPU 1 without PAE, the old kernel hangs. Final code review running. Upstream Haiku has the same code. No RenkuOS PR or issue found.
+
+## virtio: panic at boot when a queue has size 0 (found 2027-01-02 by HP iLO (alan-be), NOT CLAIMED)
+PROVEN on 32-bit hrev60072+4281 under KVM, virtio graphics card, kernel setting 4gb_memory_limit (no PAE): page fault at 0xccccccf4 in VirtioQueue::~VirtioQueue(),
+called by VirtioDevice::AllocateQueues() from virtio_gpu_init_device(). Same panic with two kernels, standard VGA boots fine. With PAE the same card works.
+By reading, also in main (3209f74722): if get_queue_ring_size() returns 0 or a bad size, AllocateQueues() calls _DestroyQueues(index + 1), which deletes fQueues[index], never set.
+~VirtioQueue() also deletes fDescriptors entries that were never set if the constructor stopped early. Why the card reports size 0 without PAE is not known yet.
+Possible fix: clear the array after allocating it, and give the members safe start values. Related open PR: #2584 (virtio_gpu, different code).
 
 ## Kernel debugger: "reboot" did nothing on the Dell laptop (seen once 2027-01-01, NOT CLAIMED)
 After the /dev/misc/mem panic the KDL command "reboot" was accepted but the machine stayed on, and it had to be power-cycled.
