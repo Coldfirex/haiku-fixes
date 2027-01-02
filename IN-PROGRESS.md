@@ -1241,8 +1241,16 @@ nothing in it adds or removes a device later.
     ones it dropped out and came back a few times, up to 12 s. An address takes about 33 s after link up, also after a plain restart; cause not looked at.
   - Dell, link switched by software 70 times on the final state: the controller answered every time. The "failed to enable slot" state of
     the earlier builds (7 boots) was not seen again. CAUSE STILL NOT KNOWN; never seen after a real unplug.
-  - QEMU q35: full set on 64-bit and 32-bit without a panic. Pings right after a plug-in are lost in 5 of 40 rounds (64-bit), also on
-    the build before (5 of 30); cause not known yet, being tested. Sound and two-card tests are running.
+  - QEMU q35: full set on 64-bit and 32-bit without a panic. Sound card pull passes in both widths (one round
+    each), two cards pulled while in use 5 of 5 (64-bit, build 47). Pings right after a plug-in are lost in 5 of 40 rounds (64-bit).
+  - OLD BUG, not from this branch, not worked on, no owner: a TCP connection that is still open when an interface goes down or is
+    removed keeps its route (TCPEndpoint fRoute, taken once in _PrepareSendPath) and keeps sending through the old interface. That makes
+    an ARP entry for the gateway, which fails after 5 s and is then rejected for 20 s (ARP_REJECT_TIMEOUT). The ARP cache is shared by all
+    interfaces, so the new interface gets "No route to host" until that runs out. Steps: second card, open `nc` to its gateway that
+    sends a line every 2 s, `ifconfig <card> down`, 16 s, `ifconfig <card> auto-config up`, ping. Stock hrev60072+4281, 64 and 32-bit:
+    the first 13 pings are lost in 2 of 2 rounds each, 0 of 2 without the connection. The route and ARP parts are by reading.
+    No PR or issue found for it in RenkuOS by a title search; search again before a fix.
+  - PR rebased on main 3209f74722 (one small conflict with #1522 in usb BusManager.cpp), test build 52, not pushed yet.
   - On stock, after a restart with the adapter plugged in, its controller was missing once and there after the next restart. Seen once, cause not known.
   - LIMIT, also on main: usb_ecm takes a number with create_id() for each interface and never frees it, and a name has only 64 of them
     (device_manager/id_generator.cpp). After 64 plug-ins in one boot the adapter gets no interface. Other drivers create ids
