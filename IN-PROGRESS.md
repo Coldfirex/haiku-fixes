@@ -694,7 +694,7 @@ R5OS PRs). Each becomes its own PR, author jmgasper, Ported-from/Ported-from-lic
       a contiguous run took 3-7 times as long (1 MiB, 8 CPUs: 3-5 ms without, 13-21 ms with). The pauses that let others allocate during a
       search cause that; without them searches are as fast as on main, but there is still no gain. Local branch vm-page-stocks.
    b. vm_area_get_locked_cache() without the global lock. Main has gAreaCacheLock (not static any more): check every user of it.
-   c. faults: fault-around and read-around for files, whole 64 KiB windows for anonymous memory (F19). Keep main's handling of a page that
+   c. faults: fault-around and read-around for files, whole 64 KiB windows for anonymous memory (F19). Measured 2027-01-01: a fixed 16-page window for anonymous areas is not worth a PR in this form; a window that grows with sequential touching might be. Keep main's handling of a page that
       was removed while it was read (area cut meanwhile).
    d. page daemon ageing without TLB shootdowns.
    2 MiB pages last, if at all: opt-in only, and the arm64 part overlaps the open #1455, #2129 and #1560 (DruSatori).
