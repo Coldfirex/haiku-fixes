@@ -1410,12 +1410,16 @@ By reading, also in main (3209f74722): if get_queue_ring_size() returns 0 or a b
 ~VirtioQueue() also deletes fDescriptors entries that were never set if the constructor stopped early. Why the card reports size 0 without PAE is not known yet.
 Possible fix: clear the array after allocating it, and give the members safe start values. Related open PR: #2584 (virtio_gpu, different code).
 
-## Kernel debugger: "reboot" did nothing on the Dell laptop (seen once 2027-01-01, NOT CLAIMED)
+## Kernel debugger: "reboot" did nothing on the Dell laptop (seen once 2027-01-01, CLAIMED 2027-01-02 by PCIe HotPlug Support (alan-be), branch kdl-reboot)
 After the /dev/misc/mem panic the KDL command "reboot" was accepted but the machine stayed on, and it had to be power-cycled.
 Seen on a hot plug test build. Not checked on stock, cause not known.
 By reading, main 3209f74722: inside KDL, acpi_shutdown() returns at once, so arch_cpu_shutdown() only tries the keyboard controller (0xfe to port
 0x64) and then a triple fault. ACPI reset register and port 0xcf9 are never tried there. Haiku does the same. No RenkuOS PR or issue found.
 Idea, not tested: also try the ACPI reset register and 0xcf9 before the triple fault. A laptop test needs somebody at its keyboard.
+Plan: read the reset register from the ACPI FADT table at boot, keep it, and write to it in arch_cpu_shutdown() after the keyboard controller and
+before the triple fault. Only a register in I/O space, so nothing is mapped or allocated in the debugger. Main, Haiku and air/OS all lack this (2027-01-02).
+air/OS notes that a 0xcf9 reset clears the saved syslog on a 2017 iMac, so the keyboard controller stays first.
+PR #2838 (reboot by itself after 60 s in KDL, by ltouati) calls arch_cpu_shutdown() and does not change it: no overlap, and it needs this to work.
 
 ## generic/dpc: work queued while the kernel starts stays behind (left over from acpi-early-signal, NOT CLAIMED)
 By reading, in main: queue_dpc() stores the item, but its release_sem_etc() does nothing while gKernelStartup is set. dpc_thread() runs one item
