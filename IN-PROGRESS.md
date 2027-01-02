@@ -1302,16 +1302,16 @@ history removed together with its graph, and the empty value range. Own fixes, R
 
 ## mem driver: reading /dev/misc/mem panics with a SMAP violation (found 2027-01-01, user request: fix it)
 CLAIMED 2027-01-02 by "PCIe HotPlug Support", branch mem-driver-smap. File: drivers/misc/mem.c (the two protection flags only).
-Check for known fixes repeated 2027-01-02: none in RenkuOS PRs or issues. Reproduced on stock hrev60072+4281, x86_64, VM with --cpu host: dd bs=16 from 0xf0000 panics in mem_copy(). 32-bit and the fix: test running.
+Check for known fixes repeated 2027-01-02: none in RenkuOS PRs or issues. Reproduced on stock hrev60072+4281, x86_64, VM with --cpu host: dd bs=16 from 0xf0000 panics in mem_copy(). 32-bit does not panic, its kernel never turns SMAP on.
+FIX: PR #2835 (bfd9d99695), open since 2027-01-02. Tested in QEMU on 64 and 32-bit (read and write) and on the Dell XPS 15 9560. Reviewed.
 Other drivers with userland flags on map_physical_memory(), NOT CHECKED whether they can panic: 53c8xx, buslogic, etherpci, several graphics drivers.
 Seen once on the Dell laptop (SMAP on), dd as root with bs=16: "SMAP violation user-mapped address ... touched from kernel",
 mem_copy() <- mem_read() <- common_user_io(). Not caused by the hotplug branch, which does not touch this driver.
 Cause, by reading: mem_read() and mem_write() (src/add-ons/kernel/drivers/misc/mem.c) map the physical memory with B_READ_AREA and
 B_WRITE_AREA, so its pages are user accessible, and mem_copy() then touches them directly from the kernel. Root only.
-Idea, not tested: map with B_KERNEL_READ_AREA / B_KERNEL_WRITE_AREA.
-Same mapping calls in Haiku master and air/OS. No RenkuOS issue or PR found for "dev/misc/mem", "mem_copy", "SMAP violation".
-To do: repeat the check for known fixes, reproduce on stock in a VM with SMAP (--cpu host; the default VMs hide it), fix, test read
-and write on 64-bit and 32-bit, look for other drivers that map memory this way and touch it from the kernel, review, PR.
+Regression from 98ae49f34d (#573), which added the direct accesses. Haiku master and air/OS have the same mapping calls, but still copy with
+user_memcpy() only, so they do not panic. No RenkuOS issue or PR found for "dev/misc/mem", "mem_copy", "SMAP violation".
+To do: wait for the PR; check the other drivers listed above.
 
 
 ## ACPI: events signalled while the kernel starts are lost (found 2027-01-01)
