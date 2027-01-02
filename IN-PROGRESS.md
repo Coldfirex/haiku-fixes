@@ -90,7 +90,7 @@ FFmpeg libraries in the image (packages linked against ffmpeg6).
 ## QEMU 11.2 port for 64-bit (user request, 2027-01-01; owner HP iLO (alan-be) since 2027-01-02, branch qemu-11.2)
 DECIDED (user): 11.2.x for 64-bit, 32-bit keeps the 8.2.2 recipe (QEMU 11.0 removed 32-bit hosts). Port on 11.2.0, publish
 with 11.2.1 or later. Ask before falling back to 11.1.x.
-- 2027-01-02: 11.2.0 builds on hrev60072+4859 with the HaikuPorts packages. NVMM is found. No guest started on it yet.
+- 2027-01-02: 11.2.0 builds on hrev60072+4859 with the HaikuPorts packages. NVMM is found. No guest started with NVMM yet.
 - Still needed from 8.2.2: nanomips integer types, EPROGMISMATCH, NVMM detection, no PIE. Not needed: loadavg, libgcrypt,
   mkvenv, notify.
 - NEVER link with -pie: ld turns thread-local variables into static TLS (local-exec), which we do not have, and they
@@ -103,13 +103,22 @@ with 11.2.1 or later. Ask before falling back to 11.1.x.
 - 2027-01-02, full test run: unit 100 OK, 5 failed, 3 skipped. qtest x86_64 67 OK, 1 failed (migration-test, in its first
   TLS case), 3 skipped. Fixed on the way: QEMU with sound did not end after quit; accept() in the tests gives ETIMEDOUT;
   accepted sockets inherit the listener's receive timeout (as on BSD, not on Linux).
-- TLS fails: QEMU is built with positive error numbers and hands EAGAIN to GnuTLS, which checks for the negative one. Fix
-  written, being built, not tested yet. Affects test-crypto-tlssession and migration-test.
-- Unit tests that fail for other reasons: no link() on BFS (test-crypto-tlscredsx509, test-io-channel-tls), sign of
+- TLS fixed: QEMU is built with positive error numbers and handed EAGAIN to GnuTLS, which checks for the negative one. With
+  the fix migration-test passes (11 OK, 1 skipped), and test-crypto-tlssession 19 of 19 once its link() calls are replaced.
+- Unit tests that fail for other reasons: no link() on BFS (test-crypto-tlssession, test-crypto-tlscredsx509, test-io-channel-tls), sign of
   strtod("-...") underflow (test-cutils), stdin on /dev/null (test-char).
 - The package must be built with #2618 (libposix_error_mapper.a): 11 of 80 parallel starts hung without it, 0 of 160 with it.
-- Left: TLS result, recipe build, NVMM guests on the HP server and the laptop, speed against 8.2.2, disk snapshots, USB and
+- 2027-01-02, packages: the recipe builds 8 packages (15 machine types) with the strict policy check. Installed in a VM: all
+  programs start, NVMM is listed. A RenkuOS guest in software emulation boots to the desktop and powers off cleanly.
+- Left: NVMM guests on the HP server and the laptop, speed against 8.2.2, disk snapshots, USB and
   PCIe hot plug, the two 8.2.2 crashes. Check HaikuPorts for an open QEMU pull request again before submitting.
+
+## Power button during desktop start: start and shutdown wait for each other (found 2027-01-02, nobody works on it)
+Press the power button (or call shutdown) while app_server starts the desktop: black screen for good, ssh still works.
+- registrar main thread: Registrar::_HandleShutDown -> ShutdownProcess::Init -> BServer::InitGUIContext waits for app_server.
+- app_server main thread: Desktop::Init -> _LaunchInputServer -> BRoster::_AddApplication waits for the registrar.
+Seen 2 of 2 times in a slow guest (software emulation) on hrev60072+4859; the same guest powers off in 8 s once the desktop
+is up. Stacks were taken in the kernel debugger. Not checked: open PRs, upstream Haiku.
 
 ## Ports: libvpx 1.17.0 (user request, 2027-01-01)
 CLAIMED 2027-01-01: owner session "FFMPEG 9.1", RenkuOSPorts branch libvpx-1.17. Replaces the libvpx1.16 recipe (same library
@@ -1124,7 +1133,7 @@ order into large sparse files (BFS + file cache under network load; see ticket 1
 2. Then a real client (e.g. Transmission from HaikuDepot) downloading a large public Linux ISO on
    the laptop's real NIC; compare the published checksum, run checkfs after.
 Before coding: check RenkuOS PRs, Haiku, forks for an existing test.
-Checked 2026-12-31: RenkuOS PRs and issues, and the tests on main (3f9a96ad18): no such test. The nearest are
+Checked 2026-12-31: RenkuOS PRs and issues, and the tests on main (3f9a96ad18): no such test. The nearest are
 src/tests/system/network/tcp_parallel_upload_test.c and select_test_big.c. Haiku master, air/OS and R5OS searched too: none either.
 VM runs passed 2026-12-31 (stock 4281, both architectures, 75 min with loss). Laptop Wi-Fi: found the bug below, passes with its fix. Real client done over USB Ethernet, checksums right.
 All results and side findings: net-torrent-load/README.md. Left: reviews of the PR.
