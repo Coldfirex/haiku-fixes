@@ -691,7 +691,7 @@ R5OS PRs). Each becomes its own PR, author jmgasper, Ported-from/Ported-from-lic
    wakes another sleeper although one is on its way already: with one wake-up at a time a test kernel makes 165,000-195,000 with 8 threads.
    CLAIMED by perf-scaling (4b00da), as a second commit of #2738 (branch mutex-spin-kdebug), debug and release mutex.
    Follow-up: air/OS efabfee08d (2026-12-24) does the same for rw_lock.
-   CLAIMED 2027-01-01 by perf-scaling (4b00da), branch rwlock-compete (on top of #2738), being tested. On a G6 VM with 8 CPUs, 8 processes that
+   CLAIMED 2027-01-01 by perf-scaling (4b00da), branch rwlock-compete (on top of #2738), draft #2831. On a G6 VM with 8 CPUs, 8 processes that
    create and delete areas manage 1,500/s together, one alone 128,000/s. Kernel debugger samples: nearly all queued for the "areas tree" rw_lock;
    with fork + exit for "area->cache". The lock is handed to a sleeping writer, so every use costs a wake-up.
  - CLAIMED 2027-01-01, perf-scaling (alan-be), branch mutex-spin-kdebug (on top of #2055): the same for KDEBUG

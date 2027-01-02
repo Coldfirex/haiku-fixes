@@ -1,6 +1,6 @@
 # rwlock-compete: rw_lock writers compete for the lock instead of being handed it
 
-PR: see IN-PROGRESS.md (draft). Owner perf-scaling (4b00da). Branch rwlock-compete = 7a3554a8e7, one commit on top of #2738 (1d348fe725), which is on #2055. Merge order: #2055, #2738, this.
+PR: RenkuOS/Source 2831 (draft). Owner perf-scaling (4b00da). Branch rwlock-compete = 7a3554a8e7, one commit on top of #2738 (1d348fe725), which is on #2055. Merge order: #2055, #2738, this.
 
 - Ported from air/OS efabfee08d (jmgasper). Searched 2027-01-01: no RenkuOS PR or issue, not in Haiku or R5OS. #1770 (open) changes the same function: fits, but needs a small rebase.
 - Reviews by the review agent (Opus): first one two findings, both corrected; /code-review one finding (a woken writer could be passed over without limit), corrected with the 2 ms limit; re-review of that change clean. Afterwards only comments changed.
