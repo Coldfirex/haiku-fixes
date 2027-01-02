@@ -1,0 +1,252 @@
+diff --git a/src/system/kernel/locks/lock.cpp b/src/system/kernel/locks/lock.cpp
+index 5937967a92..a25e950944 100644
+--- a/src/system/kernel/locks/lock.cpp
++++ b/src/system/kernel/locks/lock.cpp
+@@ -32,6 +32,24 @@ struct mutex_waiter {
+ 	uint8			lost;		// how often it was woken but the mutex taken
+ };
+ 
++// TEST ONLY: parts of the rw_lock change switched at run time
++int32 gRwlVariant = 0;
++rw_lock* gRwlLock = NULL;
++int32 gRwlCount[10];
++#define RWV(bit) ((gRwlVariant & (bit)) != 0)
++#define RWC(i, n) do { if (lock == gRwlLock) atomic_add(&gRwlCount[i], n); } while (0)
++// bits: 1 reader never takes a released lock, 2 such a reader takes the queued
++// readers along, 4 readers join while the woken writer is not back, 8 readers
++// do not spin, 16 new writers do not spin with a queue, 32 woken writers do
++// not spin, 64 hand over after 1 loss, 128 always hand over
++// 256 reader takes a released lock only if no reader is queued, 512 only if the
++// writer was woken 10 us ago or earlier, 1024 reader spins with a queue, too,
++// and up to 10 us while the lock is released
++static const bigtime_t kRWLReleasedTime = 10;
++// counts: 0 reader took released lock, 1 writer did, 2 woken writer got it,
++// 3 woken writer lost, 4 handed over, 5 reader groups, 6 readers in them,
++// 7 joined, 8 slept, 9 taken along
++
+ struct rw_lock_waiter {
+ 	Thread*			thread;
+ 	rw_lock_waiter*	next;		// next in queue
+@@ -399,12 +417,16 @@ rw_lock_can_spin()
+ 	be counted in the upper bits of rw_lock::flags.
+ */
+ static void
+-rw_lock_spin_for_write(rw_lock* lock)
++rw_lock_spin_for_write(rw_lock* lock, bool queued)
+ {
+ 	bigtime_t deadline = 0;
+ 	for (uint32 i = 1; ; i++) {
+ 		if (atomic_get(&lock->count) == 0 || rw_lock_is_released(lock))
+ 			return;
++		if (!queued && RWV(16)
++			&& *(rw_lock_waiter* volatile*)&lock->waiters != NULL) {
++			return;
++		}
+ 
+ 		if ((i % 32) == 0) {
+ 			thread_id holder = atomic_get(&lock->holder);
+@@ -435,6 +457,31 @@ rw_lock_spin_for_write(rw_lock* lock)
+ static void
+ rw_lock_spin_for_read(rw_lock* lock)
+ {
++	if (RWV(1024)) {
++		const bigtime_t start = system_time();
++		bigtime_t released = 0;
++		while (true) {
++			thread_id holder = atomic_get(&lock->holder);
++			bigtime_t now = system_time();
++			if (holder < 0) {
++				if (!rw_lock_is_released(lock))
++					return;
++				if (released == 0)
++					released = now;
++				if (now - released >= kRWLReleasedTime)
++					return;
++			} else {
++				released = 0;
++				if (!thread_is_running(holder))
++					return;
++			}
++			if (now - start >= kRWLockSpinTime)
++				return;
++			for (int32 i = 0; i < 8; i++)
++				cpu_pause();
++		}
++	}
++
+ 	bigtime_t deadline = 0;
+ 	for (uint32 i = 1; ; i++) {
+ 		thread_id holder = atomic_get(&lock->holder);
+@@ -457,6 +504,38 @@ rw_lock_spin_for_read(rw_lock* lock)
+ }
+ 
+ 
++static bool
++rwl_reader_may_take(rw_lock* lock)
++{
++	if (RWV(1))
++		return false;
++	rw_lock_waiter* waiter = lock->waiters;
++	if (RWV(2048)) {
++		// if no reader is queued, or the writer takes long to come back
++		if (waiter != NULL && waiter->woken && system_time() - waiter->woken_at
++				>= (RWV(4096) ? 25 : kRWLReleasedTime)) {
++			return true;
++		}
++		for (; waiter != NULL; waiter = waiter->next) {
++			if (!waiter->writer)
++				return false;
++		}
++		return true;
++	}
++	if (RWV(512) && waiter != NULL && waiter->woken
++		&& system_time() - waiter->woken_at < kRWLReleasedTime) {
++		return false;
++	}
++	if (RWV(256)) {
++		for (; waiter != NULL; waiter = waiter->next) {
++			if (!waiter->writer)
++				return false;
++		}
++	}
++	return true;
++}
++
++
+ static status_t
+ rw_lock_wait(rw_lock* lock, bool writer, InterruptsSpinLocker& locker)
+ {
+@@ -465,6 +544,7 @@ rw_lock_wait(rw_lock* lock, bool writer, InterruptsSpinLocker& locker)
+ 	waiter.thread = thread_get_current_thread();
+ 	waiter.next = NULL;
+ 	waiter.writer = writer;
++	RWC(8, 1);
+ 	waiter.destroyed = 0;
+ 	waiter.woken = false;
+ 	waiter.woken_at = 0;
+@@ -489,10 +569,10 @@ rw_lock_wait(rw_lock* lock, bool writer, InterruptsSpinLocker& locker)
+ 			return B_ERROR;
+ 		}
+ 
+-		if (*(volatile bool*)&waiter.woken && rw_lock_can_spin()) {
++		if (*(volatile bool*)&waiter.woken && rw_lock_can_spin() && !RWV(32)) {
+ 			// Somebody may have been faster, but often doesn't need the lock
+ 			// for long. rw_lock_destroy() waits for us meanwhile.
+-			rw_lock_spin_for_write(lock);
++			rw_lock_spin_for_write(lock, true);
+ 		}
+ 
+ 		locker.Lock();
+@@ -521,11 +601,13 @@ rw_lock_wait(rw_lock* lock, bool writer, InterruptsSpinLocker& locker)
+ 				lock->waiters->last = waiter.last;
+ 
+ 			lock->holder = waiter.thread->id;
++			RWC(2, 1);
+ 			return B_OK;
+ 		}
+ 
+ 		if (compete) {
+ 			waiter.lost++;
++			RWC(3, 1);
+ 			continue;
+ 		}
+ 
+@@ -563,7 +645,8 @@ rw_lock_unblock(rw_lock* lock)
+ 			// It is on its way already.
+ 			if (system_time() - waiter->woken_at < kRWLockMaxWakeUpTime)
+ 				return RW_LOCK_WRITER_COUNT_BASE;
+-		} else if (waiter->lost < kRWLockHandOffAfter) {
++		} else if (waiter->lost < (RWV(128) ? 0 : RWV(64) ? 1
++				: kRWLockHandOffAfter)) {
+ 			// Leave the lock released, and wake the writer to compete for it.
+ 			waiter->woken = true;
+ 			waiter->woken_at = system_time();
+@@ -573,6 +656,7 @@ rw_lock_unblock(rw_lock* lock)
+ 		}
+ 
+ 		// It has lost too often or takes too long: hand it the lock.
++		RWC(4, 1);
+ 
+ 		// dequeue writer
+ 		lock->waiters = waiter->next;
+@@ -604,6 +688,8 @@ rw_lock_unblock(rw_lock* lock)
+ 		waiter->thread = NULL;
+ 	} while ((waiter = lock->waiters) != NULL && !waiter->writer);
+ 
++	RWC(5, 1);
++	RWC(6, readerCount);
+ 	if (lock->count >= RW_LOCK_WRITER_COUNT_BASE)
+ 		lock->active_readers += readerCount;
+ 
+@@ -773,8 +859,9 @@ _rw_lock_read_lock(rw_lock* lock)
+ #endif
+ 
+ 	const thread_id holder = atomic_get(&lock->holder);
+-	const bool spin = holder >= 0 && holder != thread_get_current_thread_id()
+-		&& rw_lock_can_spin();
++	const bool spin = (holder >= 0 || (RWV(1024) && rw_lock_is_released(lock)))
++		&& holder != thread_get_current_thread_id()
++		&& rw_lock_can_spin() && !RWV(8);
+ 	if (spin) {
+ 		// rw_lock_destroy() waits for us until we have the spinlock
+ 		atomic_add((int32*)&lock->flags, RW_LOCK_SPINNER_COUNT_BASE);
+@@ -811,9 +898,41 @@ _rw_lock_read_lock(rw_lock* lock)
+ 		return B_OK;
+ 	}
+ 
+-	if (rw_lock_is_released(lock)) {
++	if (RWV(4) && lock->holder < 0 && lock->active_readers > 0
++		&& lock->waiters != NULL && lock->waiters->writer
++		&& lock->waiters->woken
++		&& system_time() - lock->waiters->woken_at < kRWLockMaxWakeUpTime) {
++		// others read already, and the writer is not back yet
++		lock->active_readers++;
++		RWC(7, 1);
++#if KDEBUG_RW_LOCK_DEBUG
++		_rw_lock_set_read_locked(lock);
++#endif
++		return B_OK;
++	}
++
++	if (rw_lock_is_released(lock) && rwl_reader_may_take(lock)) {
+ 		// The writer it is meant for has yet to be scheduled: be faster.
+ 		lock->active_readers = 1;
++		RWC(0, 1);
++		if (RWV(2) && lock->waiters != NULL) {
++			// the head is the woken writer: it stays
++			rw_lock_waiter* previous = lock->waiters;
++			while (previous->next != NULL) {
++				rw_lock_waiter* other = previous->next;
++				if (other->writer) {
++					previous = other;
++					continue;
++				}
++				previous->next = other->next;
++				if (lock->waiters->last == other)
++					lock->waiters->last = previous;
++				lock->active_readers++;
++				RWC(9, 1);
++				thread_unblock(other->thread, B_OK);
++				other->thread = NULL;
++			}
++		}
+ 
+ #if KDEBUG_RW_LOCK_DEBUG
+ 		_rw_lock_set_read_locked(lock);
+@@ -1022,7 +1141,7 @@ rw_lock_write_lock(rw_lock* lock)
+ 	if (spin) {
+ 		// rw_lock_destroy() waits for us until we have the spinlock
+ 		atomic_add((int32*)&lock->flags, RW_LOCK_SPINNER_COUNT_BASE);
+-		rw_lock_spin_for_write(lock);
++		rw_lock_spin_for_write(lock, false);
+ 	}
+ 
+ 	InterruptsSpinLocker locker(lock->lock);
+@@ -1051,6 +1170,7 @@ rw_lock_write_lock(rw_lock* lock)
+ 
+ 	if (oldCount >= RW_LOCK_WRITER_COUNT_BASE && rw_lock_is_released(lock)) {
+ 		// Another writer waits, but it has yet to be scheduled.
++		RWC(1, 1);
+ 		lock->holder = thread;
+ 		lock->owner_count = RW_LOCK_WRITER_COUNT_BASE;
+ 		return B_OK;
