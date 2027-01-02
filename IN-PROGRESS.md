@@ -1350,7 +1350,7 @@ init_double_fault() (x86/32/descriptors.cpp) stores the CR3 of the boot loader i
 (X86PagingMethodPAE.cpp) turns PAE on and changes CR3, but not the TSS. The old page directory holds no valid PAE entries, so the task switch fails.
 PROVEN on stock hrev60072+4281, 2 CPUs: directly under KVM the CPU hangs on the faulting instruction (no KDL); under NVMM with #2796 the guest restarts.
 Control, same double fault after setting the TSS's CR3 to the current one: KDL comes up in both. On real hardware not tested, a restart is likely.
-Fix: draft PR #2797 (head 4f4727ca8a) sets the CR3 of each CPU's double fault TSS in _EnablePAE(). Reviewed. VM test 2027-01-02 passed: KDL on CPU 0 and 1 with PAE and on CPU 1 without PAE, the old kernel hangs. Final code review running. Upstream Haiku has the same code. No RenkuOS PR or issue found.
+Fix: PR #2797, ready for review since 2027-01-02 (head 4f4727ca8a) sets the CR3 of each CPU's double fault TSS in _EnablePAE(). Reviewed. VM test 2027-01-02 passed: KDL on CPU 0 and 1 with PAE and on CPU 1 without PAE, the old kernel hangs. Final code review clean. Upstream Haiku has the same code. No RenkuOS PR or issue found.
 
 ## virtio: panic at boot when a queue has size 0 (found 2027-01-02 by HP iLO (alan-be), NOT CLAIMED)
 PROVEN on 32-bit hrev60072+4281 under KVM, virtio graphics card, kernel setting 4gb_memory_limit (no PAE): page fault at 0xccccccf4 in VirtioQueue::~VirtioQueue(),
