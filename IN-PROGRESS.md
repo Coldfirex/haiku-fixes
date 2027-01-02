@@ -683,7 +683,10 @@ R5OS PRs). Each becomes its own PR, author jmgasper, Ported-from/Ported-from-lic
    two; with it about 400,000-500,000 up to 4 threads, 230,000 with 5, 90,000 with 6, 24,000 with 8. It falls because every unlock
    wakes another sleeper although one is on its way already: with one wake-up at a time a test kernel makes 165,000-195,000 with 8 threads.
    CLAIMED by perf-scaling (4b00da), as a second commit of #2738 (branch mutex-spin-kdebug), debug and release mutex.
-   Follow-up, only after #2055 merged: air/OS efabfee08d (2026-12-24) does the same for rw_lock. Not in #2055, not tested here.
+   Follow-up: air/OS efabfee08d (2026-12-24) does the same for rw_lock.
+   CLAIMED 2027-01-01 by perf-scaling (4b00da), branch rwlock-compete (on top of #2738), being tested. On a G6 VM with 8 CPUs, 8 processes that
+   create and delete areas manage 1,500/s together, one alone 128,000/s. Kernel debugger samples: nearly all queued for the "areas tree" rw_lock;
+   with fork + exit for "area->cache". The lock is handed to a sleeping writer, so every use costs a wake-up.
  - CLAIMED 2027-01-01, perf-scaling (alan-be), branch mutex-spin-kdebug (on top of #2055): the same for KDEBUG
    kernels (level 2, the x86 nightlies), which #2055 leaves alone. Page faults from 2-4 threads, G6 VM: about
    3,300-3,500/s at level 2 and 3,500-3,900/s at level 1 without #2055, 396,000-472,000/s at level 1 with it.
@@ -699,6 +702,8 @@ R5OS PRs). Each becomes its own PR, author jmgasper, Ported-from/Ported-from-lic
       a contiguous run took 3-7 times as long (1 MiB, 8 CPUs: 3-5 ms without, 13-21 ms with). The pauses that let others allocate during a
       search cause that; without them searches are as fast as on main, but there is still no gain. Local branch vm-page-stocks.
    b. vm_area_get_locked_cache() without the global lock. Main has gAreaCacheLock (not static any more): check every user of it.
+      MEASURED 2027-01-01, no PR for now: with per-CPU reader counts in front of it, page faults are no faster (8 CPUs, 8 processes: 606,000/s
+      without, 591,000/s with). fork + exit with 8 processes went from 66 to 131/s, but that is the rw_lock queue above, to be fixed there.
    c. faults: fault-around and read-around for files, whole 64 KiB windows for anonymous memory (F19). Measured 2027-01-01: a fixed 16-page window for anonymous areas is not worth a PR in this form; a window that grows with sequential touching might be. Keep main's handling of a page that
       was removed while it was read (area cut meanwhile).
    d. page daemon ageing without TLB shootdowns.
