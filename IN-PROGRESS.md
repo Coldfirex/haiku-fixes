@@ -58,6 +58,9 @@ stock gcc2 system failed once to write AAC ("Input contains NaN/Inf"); 100 more 
 cause not known. Recipe now needs libvpx library 12 or newer. The image also needs newer libiconv, fdk_aac and openjpeg than
 the x86_64 list has. arm64 builds take their list from the ports release, so they switch to FFmpeg 9 as soon as ffmpeg9 is
 in it: test arm64 first. Review done, no code defects. Left: full image, MediaPlayer, /code-review.
+STATUS 2027-01-01 (evening): full x86_64 image with FFmpeg 9.1 built, boots by UEFI in a VM; MediaPlayer plays VP9/Opus,
+VP8/Vorbis, MPEG-4/MP3 and MPEG-2/AC-3; 240 random seeks, no crash, WebM seek positions same as on 6.1. Left: 32-bit
+package build (haiku_datatranslators, haiku_secondary), /code-review of #2810, hosting, arm64, real hardware.
 Test coverage reviewed first (media-test-coverage.md): the suite covers encoding and MediaConverter well but not
 decoding real-world files, seeking, timing/metadata, damaged files or MediaPlayer, and has no baseline/compare.
 Proposed: differential harness + FATE corpus + crash catching before the update.
@@ -81,6 +84,8 @@ FFmpeg libraries in the image (packages linked against ffmpeg6).
 CLAIMED 2027-01-01: owner session "FFMPEG 9.1", RenkuOSPorts branch libvpx-1.17. Replaces the libvpx1.16 recipe (same library
 major version, 12.1 instead of 12.0). Nobody else has it (RenkuOSPorts, HaikuPorts checked). Builds on x86_64 and x86, then
 a VP8/VP9 check with FFmpeg 6.1 and 9.1.
+STATUS 2027-01-01: RenkuOSPorts #117 is ready for review. Builds on x86_64 and x86, VP8/VP9 checked with FFmpeg 6.1 and 9.1,
+update from 1.16 with pkgman and vpxenc/vpxdec checked on x86_64. Both reviews done, no defects in the recipe. Left: merge.
 
 ## XHCI: lost transfer after an endpoint stall hangs usb_disk I/O forever
 Owner nvmm-audit (alan-be) since 2026-12-19. Full history: xhci-stall-hang/STATUS.md. Seen once (2026-12-01, laptop,
