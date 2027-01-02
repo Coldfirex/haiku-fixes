@@ -87,6 +87,23 @@ x86); a build-package bump in the repositories files; tests that decode and enco
 and MediaConverter (hf mediaconverter-audit tools: mcgen, mcprobe, mcrun.sh); and checking other users of the
 FFmpeg libraries in the image (packages linked against ffmpeg6).
 
+## QEMU 11.2 port for 64-bit (user request, 2027-01-01; owner HP iLO (alan-be) since 2027-01-02, branch qemu-11.2)
+DECIDED (user): 11.2.x for 64-bit, 32-bit keeps the 8.2.2 recipe (QEMU 11.0 removed 32-bit hosts). Port on 11.2.0, publish
+with 11.2.1 or later. Ask before falling back to 11.1.x.
+- 2027-01-02: 11.2.0 builds on hrev60072+4859 with the HaikuPorts packages. NVMM is found. No guest started on it yet.
+- Still needed from 8.2.2: nanomips integer types, EPROGMISMATCH, NVMM detection, no PIE. Not needed: loadavg, libgcrypt,
+  mkvenv, notify.
+- NEVER link with -pie: ld turns thread-local variables into static TLS (local-exec), which we do not have, and they
+  land on the thread's stack. QEMU's tests failed at random (RCU and aio assertions). A 40 line program shows it: thousands
+  of threads are fine without -pie, the first few are corrupt with it. This hits any port that uses -pie and __thread.
+  Not looked at: whether our gcc or ld should refuse or ignore -pie.
+- Window and sound rewritten: C++ files with only Haiku API, C files with only QEMU API. Being built.
+- Unit tests that fail for other reasons: link() on BFS (TLS tests), sign of strtod("-...") underflow (test-cutils), stdin
+  on /dev/null (test-char).
+- Left: unit and qtest results, recipe, NVMM guests on the HP server and the laptop, speed against 8.2.2, disk snapshots,
+  USB and PCIe hot plug, the two 8.2.2 crashes, window, keyboard, mouse and sound by hand. Check HaikuPorts for an open
+  QEMU pull request again before submitting.
+
 ## Ports: libvpx 1.17.0 (user request, 2027-01-01)
 CLAIMED 2027-01-01: owner session "FFMPEG 9.1", RenkuOSPorts branch libvpx-1.17. Replaces the libvpx1.16 recipe (same library
 major version, 12.1 instead of 12.0). Nobody else has it (RenkuOSPorts, HaikuPorts checked). Builds on x86_64 and x86, then
