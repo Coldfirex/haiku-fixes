@@ -1,6 +1,6 @@
 # vm-anon-cache-init: crash when a VM cache can't be set up for lack of memory
 
-PR: RenkuOS/Source 2782 (draft). Owner perf-scaling (4b00da). Branch vm-anon-cache-init = 8f9d5edfad, one commit on main e6c9090206.
+PR: RenkuOS/Source 2782 (ready for review since 2027-01-01). Owner perf-scaling (4b00da). Branch vm-anon-cache-init = 8f9d5edfad, one commit on main e6c9090206.
 
 - Searched 2027-01-01: no RenkuOS PR or issue for it; Haiku, R5OS and air/OS have the same code in VMAnonymousCache.
 - Review 2027-01-01 of the first version (f01e4a57ad): the reference count stays 1 after a failed VMCache::Init(), so ~VMCache() still panics on its assertion. Fixed in 8f9d5edfad.
@@ -10,4 +10,6 @@ PR: RenkuOS/Source 2782 (draft). Owner perf-scaling (4b00da). Branch vm-anon-cac
 - 2027-01-01 second run, counted: main and the first version panic on the first forced failure (areas; files too for the first version), this version refuses all of them, 90,000 on x86_64 and 108,500 on x86_gcc2h, and passes 2 x 15 min of stress-ng at 0 MB free (evidence/forced-failures-*.txt).
 - Re-review 2027-01-01 of 8f9d5edfad: no change needed. Side note: ramfs DataContainer::_SwitchToCacheMode() leaks the cache when its Init() fails (by reading); deleting it there is safe once this PR is in. Follow-up, not in this PR.
 - 2027-01-01: /code-review high of 8f9d5edfad: no findings (it read the diff). dupcheck: only file overlaps (#2233, #1721, #1577, #1560).
-- Open: real hardware, then ready. High-risk path: two approvals.
+- 2027-01-01 laptop: 26,033 forced failures refused, 5 x 1 min light stress-ng, checkfs without errors (evidence/laptop-x86_64.txt). Not tested there with little free memory.
+- The 1936 blocks checkfs says could be freed on the x86_64 VMs are also there on an untouched install; the PR text had suggested the earlier panics.
+- Open: reviews. High-risk path: two approvals.

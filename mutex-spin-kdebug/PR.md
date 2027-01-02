@@ -77,9 +77,12 @@ Single runs vary a lot (4 threads with this: 152,000 to 573,000), so the 1 threa
 - **Load:** 15-minute rounds of a stress-ng mix (fork, vfork, pthread, mutex, sem, mmap, vm, dentry, dir, poll, with `--verify`). 2 of 2 passed on x86_64 and 2 of 2 on x86_gcc2h, with each version. No panics, and `checkfs` found no errors.
 - **Results:** [x86_64, first version](https://github.com/Coldfirex/haiku-fixes/blob/main/mutex-spin-kdebug/evidence/x86_64-first-version.txt), [x86_64, this version](https://github.com/Coldfirex/haiku-fixes/blob/main/mutex-spin-kdebug/evidence/x86_64-new-version.txt), [x86_gcc2h, first version](https://github.com/Coldfirex/haiku-fixes/blob/main/mutex-spin-kdebug/evidence/x86_gcc2h-first-version.txt), [x86_gcc2h, this version](https://github.com/Coldfirex/haiku-fixes/blob/main/mutex-spin-kdebug/evidence/x86_gcc2h-new-version.txt).
 
-**Still to do before this is ready:** #2055 has to be merged, and a run on real hardware. arm64 was only built by the CI.
+### Real hardware
+
+A laptop (i7-7700HQ, 8 threads, 32 GB, NVMe) with #2055 and both commits at KDEBUG_LEVEL 2 on main bec45c8f90 ([log](https://github.com/Coldfirex/haiku-fixes/blob/main/mutex-spin-kdebug/evidence/laptop-x86_64.txt)). In the lock test no two threads held the mutex together and no update was lost. Five 1-minute rounds of stress-ng (fork, pthread, mutex, mmap, fault, dentry) passed, with no panic and no `checkfs` errors. This was a light load, and there was no comparison with main, so it says nothing about speed. One of five priority 99 threads got the free mutex only after 65 ms, the others within 15 us; at priority 115 and above all had it within 21 us.
+
+**Still to do before this is ready:** #2055 has to be merged. arm64 was only built by the CI.
 
 Assisted-by: Claude Opus 5.6
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
-
