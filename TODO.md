@@ -183,7 +183,7 @@ Check first: PRs and issues again, haiku/haiku, R5OS and air/OS (only RenkuOS PR
 searched, briefly). Test that the memory survives a warm restart on the laptop, the DL380 G6 and the
 VMs, 64-bit and 32-bit. A power cut or a hang that never reaches KDL is not covered.
 
-## QEMU: update the port from 8.2.2 (user request, 2027-01-01, soon)
+## QEMU: update the port from 8.2.2 (user request, 2027-01-01, soon, CLAIMED 2027-01-02 by HP iLO (alan-be), branch qemu-11.2)
 HaikuPorts has 8.2.2 (revision 6, 12 patches in 4 patch sets). DECIDED (user, 2027-01-01): 11.2.x for
 64-bit, and 32-bit keeps 8.2.2 (two recipes side by side).
 - 2027-01-01: the newest are 11.1.5 and 11.2.0 (released 2026-12-16, no 11.2.x bug fix release yet).
