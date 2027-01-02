@@ -1,0 +1,428 @@
+From 9c0910a2c5fda811f40000224ac6403b8bb0c7c5 Mon Sep 17 00:00:00 2001
+From: jmgasper <jmgasper@gmail.com>
+Date: Sat, 2 Jan 2027 06:52:46 -0600
+Subject: [PATCH] kernel/vm: don't let truncating a file wait for a page fault
+
+A page fault that reads a page of a mapped file inserts a busy page into
+the file's cache and then asks the file system to read it, for which the
+file system locks the node. Whoever truncates the file usually holds
+that lock already, and VMCache::Resize() waited for the busy page:
+neither got anywhere, and the threads could not be killed anymore.
+
+The file cache has the same problem when it reads and writes, and marks
+its pages with busy_io for that: VMCache::Resize() then removes the page
+from the cache without waiting, and the one doing the I/O frees it. Do
+the same in fault_get_page(). It already handled a page that was removed
+while it was read, for areas that are cut, and tries again then.
+
+Discarding the pages of an unlinked file goes the same way, so freeing
+its vnode doesn't wait for the page anymore either. Hold a reference to
+the store while reading, or the vnode could be gone before the read is
+done.
+
+Trying again takes another page out of the reservation if the first one
+was read and then lost before it could be mapped. Fill up the
+reservation before the next attempt, so that it lasts no matter how
+often that happens.
+
+Without this change, the new test hangs within a second when it shrinks
+a file that is not cached ("-s").
+
+Ported-from: airos-works/haiku 20b999f9bec5c928404f09f3408380730963db0a src/system/kernel/vm/vm.cpp
+Ported-from-license: MIT
+Assisted-by: Claude Opus 5.6
+Signed-off-by: Alan Shearer <sakison@gmail.com>
+---
+ src/system/kernel/vm/vm.cpp                   |  46 ++-
+ src/tests/system/kernel/vm/Jamfile            |   1 +
+ .../system/kernel/vm/mmap_truncate_test.cpp   | 268 ++++++++++++++++++
+ 3 files changed, 304 insertions(+), 11 deletions(-)
+ create mode 100644 src/tests/system/kernel/vm/mmap_truncate_test.cpp
+
+diff --git a/src/system/kernel/vm/vm.cpp b/src/system/kernel/vm/vm.cpp
+index ed8cd287f6..d9b862b107 100644
+--- a/src/system/kernel/vm/vm.cpp
++++ b/src/system/kernel/vm/vm.cpp
+@@ -4409,15 +4409,23 @@ fault_get_page(PageFaultContext& context)
+ 
+ 		// see if the backing store has it
+ 		if (cache->StoreHasPage(context.cacheOffset)) {
+-			// insert a fresh page and mark it busy -- we're going to read it in
++			// Insert a fresh page and mark it busy -- we're going to read it in.
++			// Whoever truncates a file usually holds the file system lock that
++			// reading the page needs, so VMCache::Resize() must not wait for
++			// the page. With busy_io set it removes the page from the cache
++			// instead, and we free it after the read.
+ 			page = vm_page_allocate_page(&context.reservation,
+ 				PAGE_STATE_ACTIVE | VM_PAGE_ALLOC_BUSY);
++			page->busy_io = cache->type == CACHE_TYPE_VNODE;
+ 			cache->InsertPage(page, context.cacheOffset);
+ 			DEBUG_PAGE_ACCESS_END(page);
+ 
+ 			// We need to unlock all caches and the address space while reading
+-			// the page in. Keep a reference to the cache around.
++			// the page in. Keep a reference to the cache around, and one to its
++			// store: freeing the vnode of an unlinked file doesn't wait for a
++			// busy_io page, so the vnode could be gone before the read is done.
+ 			cache->AcquireRefLocked();
++			cache->AcquireStoreRef();
+ 			context.UnlockAll();
+ 
+ 			// read the page in
+@@ -4428,15 +4436,20 @@ fault_get_page(PageFaultContext& context)
+ 			status_t status = cache->Read(context.cacheOffset, &vec, 1,
+ 				B_PHYSICAL_IO_REQUEST, &bytesRead);
+ 
++			// This might discard the pages of the cache, so don't lock it yet.
++			cache->ReleaseStoreRef();
++
+ 			cache->Lock();
+ 			DEBUG_PAGE_ACCESS_START(page);
+ 
+ 			if (page->CacheRef() == NULL) {
+-				// The area was cut meanwhile and VMCache::Adopt() removed the
+-				// page from the cache instead of moving it with the others.
+-				// Free it and retry: the data is in another cache now. The
+-				// page goes back to our reservation, as we might need to
+-				// allocate it again.
++				// The page was removed from the cache meanwhile. Either the
++				// area was cut, and VMCache::Adopt() did not move the page with
++				// the others: the data is in another cache now. Or the file was
++				// truncated: it may not have the page anymore, and an error of
++				// the read may mean just that. Free the page and retry. It goes
++				// back to our reservation, as we might need to allocate it
++				// again.
+ 				page->busy = false;
+ 				cache->FreeRemovedPage(page, &context.reservation);
+ 				cache->ReleaseRefAndUnlock();
+@@ -4444,6 +4457,8 @@ fault_get_page(PageFaultContext& context)
+ 				return B_OK;
+ 			}
+ 
++			page->busy_io = false;
++
+ 			if (status < B_OK) {
+ 				// on error remove and free the page
+ 				dprintf("reading page from cache %p returned: %s!\n",
+@@ -4556,10 +4571,10 @@ vm_soft_fault(VMAddressSpace* addressSpace, addr_t originalAddress,
+ 	// page daemon/thief can do their job without problems.
+ 	size_t reservePages = 2 + context.map->MaxPagesNeededToMap(originalAddress,
+ 		originalAddress);
++	const int reservePriority = addressSpace == VMAddressSpace::Kernel()
++		? VM_PRIORITY_SYSTEM : VM_PRIORITY_USER;
+ 	context.addressSpaceLocker.Unlock();
+-	vm_page_reserve_pages(&context.reservation, reservePages,
+-		addressSpace == VMAddressSpace::Kernel()
+-			? VM_PRIORITY_SYSTEM : VM_PRIORITY_USER);
++	vm_page_reserve_pages(&context.reservation, reservePages, reservePriority);
+ 
+ #ifdef TRACE_FAULTS
+ 	const bool logFaults = true;
+@@ -4654,8 +4669,17 @@ vm_soft_fault(VMAddressSpace* addressSpace, addr_t originalAddress,
+ 			break;
+ 		}
+ 
+-		if (context.restart)
++		if (context.restart) {
++			// A page that was read took one of the reserved ones. There is one
++			// for that, but the page may be gone again before we get to map it,
++			// any number of times. Nothing is locked, so we may wait for more.
++			if (context.reservation.count + 1 < reservePages) {
++				vm_page_unreserve_pages(&context.reservation);
++				vm_page_reserve_pages(&context.reservation, reservePages,
++					reservePriority);
++			}
+ 			continue;
++		}
+ 
+ 		// All went fine, all there is left to do is to map the page into the
+ 		// address space.
+diff --git a/src/tests/system/kernel/vm/Jamfile b/src/tests/system/kernel/vm/Jamfile
+index 3c3aca6f8f..8daee0f397 100644
+--- a/src/tests/system/kernel/vm/Jamfile
++++ b/src/tests/system/kernel/vm/Jamfile
+@@ -7,6 +7,7 @@ SimpleTest cow_bug113_test : cow_bug113_test.cpp ;
+ SimpleTest page_fault_cache_merge_test : page_fault_cache_merge_test.cpp ;
+ 
+ SimpleTest mmap_resize_test : mmap_resize_test.cpp ;
++SimpleTest mmap_truncate_test : mmap_truncate_test.cpp ;
+ SimpleTest mmap_cut_tests : mmap_cut_tests.cpp ;
+ SimpleTest mmap_cut_wired_test : mmap_cut_wired_test.c ;
+ SimpleTest mmap_cut_busy_test : mmap_cut_busy_test.c ;
+diff --git a/src/tests/system/kernel/vm/mmap_truncate_test.cpp b/src/tests/system/kernel/vm/mmap_truncate_test.cpp
+new file mode 100644
+index 0000000000..51ba3050b0
+--- /dev/null
++++ b/src/tests/system/kernel/vm/mmap_truncate_test.cpp
+@@ -0,0 +1,268 @@
++/*
++ * Copyright 2027, Alan Shearer, sakison@gmail.com.
++ * Distributed under the terms of the MIT License.
++ */
++
++
++/*!	Reads a file through a mapping while it is truncated.
++
++	A page fault that reads a page of a file needs a lock of the file system,
++	which the file system may hold while it truncates the file. If truncating
++	waits for the page in turn, neither gets anywhere, and the threads can't be
++	killed anymore.
++
++	usage: mmap_truncate_test [<seconds> [<file>]]
++		Truncates and extends the file over and over.
++	usage: mmap_truncate_test -c <file>
++		Creates a file for -s.
++	usage: mmap_truncate_test -s <file>
++		Only makes the file smaller, step by step, and checks what the mapping
++		shows. This needs a file that is not cached: restart the system, or
++		mount the volume again, after -c.
++*/
++
++
++#include <errno.h>
++#include <fcntl.h>
++#include <pthread.h>
++#include <setjmp.h>
++#include <signal.h>
++#include <stdio.h>
++#include <stdlib.h>
++#include <string.h>
++#include <sys/mman.h>
++#include <unistd.h>
++
++#include <OS.h>
++
++
++static const int kReaderCount = 6;
++static const int kTruncaterCount = 2;
++static const int kPageCount = 256;
++static const int kShrinkPageCount = 32768;
++static const int kHangSeconds = 20;
++
++static size_t sPageSize;
++static int sFile;
++static unsigned char* sMapping;
++static int sMappedPages;
++static bool sShrinkOnly;
++static pthread_key_t sJumpBuffer;
++static sigjmp_buf sJumpBuffers[kReaderCount];
++
++static volatile bool sQuit;
++static volatile int sCurrentPages;
++static int32 sFinished;
++static volatile unsigned sTruncated[kTruncaterCount];
++static volatile unsigned sReads[kReaderCount];
++static volatile unsigned sFaults[kReaderCount];
++static volatile unsigned sWrong[kReaderCount];
++
++
++static void
++fault_handler(int)
++{
++	// the page is beyond the end of the file
++	siglongjmp(*(sigjmp_buf*)pthread_getspecific(sJumpBuffer), 1);
++}
++
++
++static void*
++reader(void* data)
++{
++	const int index = (int)(long)data;
++	unsigned seed = index * 7919 + 1;
++
++	pthread_setspecific(sJumpBuffer, &sJumpBuffers[index]);
++
++	while (!sQuit) {
++		int page = rand_r(&seed) % sMappedPages;
++		if (sShrinkOnly) {
++			// stay close to the end of the file
++			page = sCurrentPages - 1 - page % 64;
++			if (page < 0)
++				continue;
++		}
++
++		if (sigsetjmp(sJumpBuffers[index], 1) != 0) {
++			sFaults[index]++;
++			continue;
++		}
++
++		unsigned value = *(volatile unsigned*)(sMapping + page * sPageSize);
++		sReads[index]++;
++		if (sShrinkOnly && value != (unsigned)page + 1) {
++			sWrong[index]++;
++			fprintf(stderr, "page %d has %u\n", page, value);
++		}
++	}
++
++	atomic_add(&sFinished, 1);
++	return NULL;
++}
++
++
++static void*
++truncater(void* data)
++{
++	const int index = (int)(long)data;
++	unsigned seed = index * 104729 + 1;
++
++	while (!sQuit) {
++		int pages;
++		if (sShrinkOnly) {
++			pages = sCurrentPages - 1 - rand_r(&seed) % 128;
++			if (pages <= 0)
++				break;
++			sCurrentPages = pages;
++		} else
++			pages = rand_r(&seed) % 2 == 0 ? 0 : sMappedPages;
++
++		if (ftruncate(sFile, (off_t)pages * sPageSize) != 0) {
++			fprintf(stderr, "ftruncate() failed: %s\n", strerror(errno));
++			exit(1);
++		}
++		sTruncated[index]++;
++	}
++
++	if (sShrinkOnly)
++		sQuit = true;
++	atomic_add(&sFinished, 1);
++	return NULL;
++}
++
++
++static int
++create_file(const char* path)
++{
++	int file = open(path, O_RDWR | O_CREAT | O_TRUNC, 0644);
++	unsigned* buffer = (unsigned*)calloc(1, sPageSize);
++	if (file < 0 || buffer == NULL) {
++		perror(path);
++		return 1;
++	}
++
++	for (int i = 0; i < kShrinkPageCount; i++) {
++		buffer[0] = i + 1;
++		if (write(file, buffer, sPageSize) != (ssize_t)sPageSize) {
++			perror("write");
++			return 1;
++		}
++	}
++
++	return fsync(file) == 0 && close(file) == 0 ? 0 : 1;
++}
++
++
++static unsigned
++sum(volatile unsigned* values, int count)
++{
++	unsigned result = 0;
++	for (int i = 0; i < count; i++)
++		result += values[i];
++	return result;
++}
++
++
++int
++main(int argc, char** argv)
++{
++	sPageSize = sysconf(_SC_PAGESIZE);
++	const char* path = "/tmp/mmap_truncate_test_file";
++	int seconds = 30;
++
++	if (argc == 3 && strcmp(argv[1], "-c") == 0)
++		return create_file(argv[2]);
++	if (argc == 3 && strcmp(argv[1], "-s") == 0) {
++		sShrinkOnly = true;
++		path = argv[2];
++		seconds = 3600;
++	} else {
++		if (argc > 1)
++			seconds = atoi(argv[1]);
++		if (argc > 2)
++			path = argv[2];
++	}
++
++	sMappedPages = sShrinkOnly ? kShrinkPageCount : kPageCount;
++	sCurrentPages = sMappedPages;
++	const int truncaterCount = sShrinkOnly ? 1 : kTruncaterCount;
++
++	sFile = open(path, sShrinkOnly ? O_RDWR : O_RDWR | O_CREAT | O_TRUNC, 0644);
++	if (sFile < 0) {
++		perror(path);
++		return 1;
++	}
++
++	// an empty file can't be mapped
++	if (!sShrinkOnly && ftruncate(sFile, sMappedPages * sPageSize) != 0) {
++		perror("ftruncate");
++		return 1;
++	}
++
++	sMapping = (unsigned char*)mmap(NULL, sMappedPages * sPageSize, PROT_READ,
++		MAP_SHARED, sFile, 0);
++	if (sMapping == MAP_FAILED) {
++		perror("mmap");
++		return 1;
++	}
++
++	pthread_key_create(&sJumpBuffer, NULL);
++
++	struct sigaction action;
++	memset(&action, 0, sizeof(action));
++	action.sa_handler = fault_handler;
++	sigaction(SIGBUS, &action, NULL);
++	sigaction(SIGSEGV, &action, NULL);
++
++	pthread_t threads[kReaderCount + kTruncaterCount];
++	int threadCount = 0;
++	for (int i = 0; i < kReaderCount + truncaterCount; i++) {
++		const bool isReader = i < kReaderCount;
++		if (pthread_create(&threads[i], NULL, isReader ? reader : truncater,
++				(void*)(long)(isReader ? i : i - kReaderCount)) != 0) {
++			fprintf(stderr, "could not create a thread\n");
++			return 1;
++		}
++		threadCount++;
++	}
++
++	unsigned last = 0;
++	int idle = 0;
++	for (int i = 0; i < seconds && !sQuit; i++) {
++		sleep(1);
++
++		unsigned truncated = sum(sTruncated, kTruncaterCount);
++		idle = truncated == last ? idle + 1 : 0;
++		last = truncated;
++		if (idle >= kHangSeconds && !sQuit) {
++			printf("FAILED: no progress for %d seconds after %u truncations\n",
++				idle, truncated);
++			fflush(stdout);
++			_exit(1);
++		}
++	}
++
++	// A thread that hangs can't be joined.
++	sQuit = true;
++	for (int i = 0; atomic_get(&sFinished) < threadCount; i++) {
++		if (i == kHangSeconds) {
++			printf("FAILED: threads still busy %d seconds after the end\n", i);
++			fflush(stdout);
++			_exit(1);
++		}
++		sleep(1);
++	}
++	for (int i = 0; i < threadCount; i++)
++		pthread_join(threads[i], NULL);
++
++	const unsigned wrong = sum(sWrong, kReaderCount);
++	printf("%s: %u truncations, %u reads, %u beyond the end, %u wrong\n",
++		wrong == 0 ? "ok" : "FAILED", sum(sTruncated, kTruncaterCount),
++		sum(sReads, kReaderCount), sum(sFaults, kReaderCount), wrong);
++
++	close(sFile);
++	if (!sShrinkOnly)
++		unlink(path);
++	return wrong == 0 ? 0 : 1;
++}
+-- 
+2.56.1.windows.2
+

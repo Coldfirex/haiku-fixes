@@ -760,6 +760,7 @@ R5OS PRs). Each becomes its own PR, author jmgasper, Ported-from/Ported-from-lic
       CLAIMED 2027-01-02, perf-scaling (4b00da), two PRs: branch fault-truncate-deadlock (first, base main: a page fault that reads a page of a
       mapped file and a truncation of that file can wait for each other; air/OS 20b999f9be), then branch vm-read-around (read up to 1 MiB around
       the fault). Measured on stock, G6 VM: an uncached 64 MiB file takes about 12 s through a mapping, 1.1 s with read(): one disk request per page.
+      The first is PR 2842 (draft, folder fault-truncate-deadlock); the second has no code yet.
    d. page daemon ageing without TLB shootdowns.
    2 MiB pages last, if at all: opt-in only, and the arm64 part overlaps the open #1455, #2129 and #1560 (DruSatori).
    #2669 (pm-rxtech, clones of copy-on-write memory) is open in the same area. Before each part: read air/OS's later fixes to it

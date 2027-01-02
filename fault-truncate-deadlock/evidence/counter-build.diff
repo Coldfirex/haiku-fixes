@@ -1,0 +1,26 @@
+diff --git a/src/system/kernel/vm/vm.cpp b/src/system/kernel/vm/vm.cpp
+index b5f5947f30..ae2e67aaa4 100644
+--- a/src/system/kernel/vm/vm.cpp
++++ b/src/system/kernel/vm/vm.cpp
+@@ -4424,6 +4424,10 @@ fault_get_page(PageFaultContext& context)
+ 				// the read may mean just that. Free the page and retry. It goes
+ 				// back to our reservation, as we might need to allocate it
+ 				// again.
++				static int32 sRemoved = 0;
++				int32 removed = atomic_add(&sRemoved, 1) + 1;
++				if ((removed & (removed - 1)) == 0)
++					dprintf("FTDPROBE removed %" B_PRId32 " status %" B_PRIx32 " res %" B_PRIu32 "\n", removed, status, context.reservation.count);
+ 				page->busy = false;
+ 				cache->FreeRemovedPage(page, &context.reservation);
+ 				cache->ReleaseRefAndUnlock();
+@@ -4648,6 +4652,10 @@ vm_soft_fault(VMAddressSpace* addressSpace, addr_t originalAddress,
+ 			// for that, but the page may be gone again before we get to map it,
+ 			// any number of times. Nothing is locked, so we may wait for more.
+ 			if (context.reservation.count + 1 < reservePages) {
++				static int32 sRefilled = 0;
++				int32 refilled = atomic_add(&sRefilled, 1) + 1;
++				if ((refilled & (refilled - 1)) == 0)
++					dprintf("FTDPROBE refilled %" B_PRId32 "\n", refilled);
+ 				vm_page_unreserve_pages(&context.reservation);
+ 				vm_page_reserve_pages(&context.reservation, reservePages,
+ 					reservePriority);

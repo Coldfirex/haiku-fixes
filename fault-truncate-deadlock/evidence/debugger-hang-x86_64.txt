@@ -1,0 +1,277 @@
+## rwlock 0xffffffff9953f018
+rwlock 0xffffffff9953f018
+rw lock 0xffffffff9953f018:
+  name:            bfs inode
+  holder:          389
+  count:           0x10006
+  active readers   0
+  pending readers  0
+  owner count:     0x10000
+  flags:           0x0
+  waiting threads: 388/r 384/r 387/r 383/r 386/r 385/r
+kdebug> 
+## bt 389
+bt 389
+stack trace for thread 389 "mtt pthread"
+    kernel stack: 0xffffffff814ca000 to 0xffffffff814cf000
+      user stack: 0x00007fd22aed6000 to 0x00007fd22af16000
+frame                       caller             <image>:function + offset
+ 0 ffffffff814cebf0 (+ 144) ffffffff800ab420   <kernel_x86_64> reschedule(int) + 0x690
+ 1 ffffffff814cec20 (+  48) ffffffff80095336   <kernel_x86_64> thread_block + 0xc6
+ 2 ffffffff814cec90 (+ 112) ffffffff8016bb3f   <kernel_x86_64> VMCache::_FreePageRange(IteratableSplayTree<VMCachePagesTreeDefinition>::Iterator, unsigned long*, unsigned long*) + 0x22f
+ 3 ffffffff814cecf0 (+  96) ffffffff8016bccb   <kernel_x86_64> VMCache::Resize(long, int) + 0x17b
+ 4 ffffffff814ced30 (+  64) ffffffff8005e59c   <kernel_x86_64> file_cache_set_size + 0x3c
+ 5 ffffffff814ced70 (+  64) ffffffff815b0af1   <bfs> Inode::SetFileSize[clone .localalias] (Transaction&, long) + 0x51
+ 6 ffffffff814cee30 (+ 192) ffffffff815c1cc2   <bfs> bfs_write_stat(fs_volume*, fs_vnode*, stat const*, unsigned int) + 0x132
+ 7 ffffffff814cef20 (+ 240) ffffffff80127c41   <kernel_x86_64> _user_write_stat + 0x1b1
+ 8 ffffffff814cef30 (+  16) ffffffff80174c08   <kernel_x86_64> x86_64_syscall_entry + 0x10a
+user iframe at 0xffffffff814cef30 (end = 0xffffffff814ceff8)
+ rax 0x9d                  rbx 0x13047cba3f8         rcx 0xed6616620c
+ rdx 0x0                   rsi 0x0                   rdi 0x3
+ rbp 0x7fd22af15770         r8 0x80                   r9 0x8
+ r10 0x7fd22af156e0        r11 0x246                 r12 0x0
+ r13 0x0                   r14 0x63ab                r15 0x0
+ rip 0xed6616620c          rsp 0x7fd22af156d8     rflags 0x246
+ vector: 0x63, error code: 0x0
+ 9 00007fd22af15770 (+   0) 000000ed6616620c   </boot/system/lib/libroot.so> _kern_write_stat + 0x0c
+10 00007fd22af157b0 (+  64) 0000013047cb96c9   </boot/home/at/mtt> _start (nearest) + 0xc9
+11 00007fd22af157d0 (+  32) 000000ed66175408   </boot/system/lib/libroot.so> pthread_exit (nearest) + 0x38
+12 0000000000000000 (+   0) 00007fffd187e258   <commpage> commpage_thread_exit + 0x00
+kdebug> 
+## bt 383
+bt 383
+stack trace for thread 383 "mtt pthread"
+    kernel stack: 0xffffffff85c97000 to 0xffffffff85c9c000
+      user stack: 0x00007ff6a05c6000 to 0x00007ff6a0606000
+frame                       caller             <image>:function + offset
+ 0 ffffffff85c9b970 (+ 144) ffffffff800ab420   <kernel_x86_64> reschedule(int) + 0x690
+ 1 ffffffff85c9b9a0 (+  48) ffffffff80095336   <kernel_x86_64> thread_block + 0xc6
+ 2 ffffffff85c9b9f0 (+  80) ffffffff800a4e88   <kernel_x86_64> rw_lock_wait(rw_lock*, bool, BPrivate::AutoLocker<spinlock, BPrivate::InterruptsSpinLocking>&) + 0x88
+ 3 ffffffff85c9ba30 (+  64) ffffffff800a57ae   <kernel_x86_64> _rw_lock_read_lock + 0x7e
+ 4 ffffffff85c9ba60 (+  48) ffffffff815bfa29   <bfs> bfs_io(fs_volume*, fs_vnode*, void*, IORequest*) + 0x99
+ 5 ffffffff85c9bab0 (+  80) ffffffff80128f26   <kernel_x86_64> vfs_vnode_io + 0x36
+ 6 ffffffff85c9bc20 (+ 368) ffffffff80129a36   <kernel_x86_64> vfs_read_pages + 0xa6
+ 7 ffffffff85c9bc90 (+ 112) ffffffff8005f937   <kernel_x86_64> VMVnodeCache::Read(long, generic_io_vec const*, unsigned long, unsigned int, unsigned long*) + 0x47
+ 8 ffffffff85c9bdf0 (+ 352) ffffffff8014793e   <kernel_x86_64> vm_soft_fault(VMAddressSpace*, unsigned long, bool, bool, bool, vm_page**) + 0xafe
+ 9 ffffffff85c9bee0 (+ 240) ffffffff801547f5   <kernel_x86_64> vm_page_fault(unsigned long, unsigned long, bool, bool, bool, unsigned long*) + 0x235
+10 ffffffff85c9bf20 (+  64) ffffffff8018334e   <kernel_x86_64> x86_page_fault_exception + 0x15e
+11 ffffffff85c9bf38 (+  24) ffffffff801749f3   <kernel_x86_64> intr_bottom_user + 0xd7
+user iframe at 0xffffffff85c9bf38 (end = 0xffffffff85c9c000)
+ rax 0x12ac67dd000         rbx 0x1234fa5b000         rcx 0xed66165dfc
+ rdx 0x7ff6a0605c88        rsi 0x13047cba3e0         rdi 0x6336
+ rbp 0x7ff6a0605ce0         r8 0x0                    r9 0x0
+ r10 0x0                   r11 0x206                 r12 0x0
+ r13 0x0                   r14 0x0                   r15 0x0
+ rip 0x13047cb9824         rsp 0x7ff6a0605cb0     rflags 0x10206
+ vector: 0xe, error code: 0x4
+12 00007ff6a0605ce0 (+   0) 0000013047cb9824   </boot/home/at/mtt> _start (nearest) + 0x224
+13 00007ff6a0605d00 (+  32) 000000ed66175408   </boot/system/lib/libroot.so> pthread_exit (nearest) + 0x38
+14 0000000000000000 (+   0) 00007fffd187e258   <commpage> commpage_thread_exit + 0x00
+kdebug> 
+## bt 384
+bt 384
+stack trace for thread 384 "mtt pthread"
+    kernel stack: 0xffffffff81607000 to 0xffffffff8160c000
+      user stack: 0x00007f99dadda000 to 0x00007f99dae1a000
+frame                       caller             <image>:function + offset
+ 0 ffffffff8160b970 (+ 144) ffffffff800ab420   <kernel_x86_64> reschedule(int) + 0x690
+ 1 ffffffff8160b9a0 (+  48) ffffffff80095336   <kernel_x86_64> thread_block + 0xc6
+ 2 ffffffff8160b9f0 (+  80) ffffffff800a4e88   <kernel_x86_64> rw_lock_wait(rw_lock*, bool, BPrivate::AutoLocker<spinlock, BPrivate::InterruptsSpinLocking>&) + 0x88
+ 3 ffffffff8160ba30 (+  64) ffffffff800a57ae   <kernel_x86_64> _rw_lock_read_lock + 0x7e
+ 4 ffffffff8160ba60 (+  48) ffffffff815bfa29   <bfs> bfs_io(fs_volume*, fs_vnode*, void*, IORequest*) + 0x99
+ 5 ffffffff8160bab0 (+  80) ffffffff80128f26   <kernel_x86_64> vfs_vnode_io + 0x36
+ 6 ffffffff8160bc20 (+ 368) ffffffff80129a36   <kernel_x86_64> vfs_read_pages + 0xa6
+ 7 ffffffff8160bc90 (+ 112) ffffffff8005f937   <kernel_x86_64> VMVnodeCache::Read(long, generic_io_vec const*, unsigned long, unsigned int, unsigned long*) + 0x47
+ 8 ffffffff8160bdf0 (+ 352) ffffffff8014793e   <kernel_x86_64> vm_soft_fault(VMAddressSpace*, unsigned long, bool, bool, bool, vm_page**) + 0xafe
+ 9 ffffffff8160bee0 (+ 240) ffffffff801547f5   <kernel_x86_64> vm_page_fault(unsigned long, unsigned long, bool, bool, bool, unsigned long*) + 0x235
+10 ffffffff8160bf20 (+  64) ffffffff8018334e   <kernel_x86_64> x86_page_fault_exception + 0x15e
+11 ffffffff8160bf38 (+  24) ffffffff801749f3   <kernel_x86_64> intr_bottom_user + 0xd7
+user iframe at 0xffffffff8160bf38 (end = 0xffffffff8160c000)
+ rax 0x12ac67e2000         rbx 0x1234fa5e000         rcx 0xed66165dfc
+ rdx 0x7f99dae199a8        rsi 0x13047cba3e0         rdi 0x633b
+ rbp 0x7f99dae19a00         r8 0x86ef9e0              r9 0x0
+ r10 0x0                   r11 0x202                 r12 0x0
+ r13 0x0                   r14 0x0                   r15 0x0
+ rip 0x13047cb9824         rsp 0x7f99dae199d0     rflags 0x10206
+ vector: 0xe, error code: 0x4
+12 00007f99dae19a00 (+   0) 0000013047cb9824   </boot/home/at/mtt> _start (nearest) + 0x224
+13 00007f99dae19a20 (+  32) 000000ed66175408   </boot/system/lib/libroot.so> pthread_exit (nearest) + 0x38
+14 0000000000000000 (+   0) 00007fffd187e258   <commpage> commpage_thread_exit + 0x00
+kdebug> 
+## bt 385
+bt 385
+stack trace for thread 385 "mtt pthread"
+    kernel stack: 0xffffffff814f5000 to 0xffffffff814fa000
+      user stack: 0x00007f3d77759000 to 0x00007f3d77799000
+frame                       caller             <image>:function + offset
+ 0 ffffffff814f9970 (+ 144) ffffffff800ab420   <kernel_x86_64> reschedule(int) + 0x690
+ 1 ffffffff814f99a0 (+  48) ffffffff80095336   <kernel_x86_64> thread_block + 0xc6
+ 2 ffffffff814f99f0 (+  80) ffffffff800a4e88   <kernel_x86_64> rw_lock_wait(rw_lock*, bool, BPrivate::AutoLocker<spinlock, BPrivate::InterruptsSpinLocking>&) + 0x88
+ 3 ffffffff814f9a30 (+  64) ffffffff800a57ae   <kernel_x86_64> _rw_lock_read_lock + 0x7e
+ 4 ffffffff814f9a60 (+  48) ffffffff815bfa29   <bfs> bfs_io(fs_volume*, fs_vnode*, void*, IORequest*) + 0x99
+ 5 ffffffff814f9ab0 (+  80) ffffffff80128f26   <kernel_x86_64> vfs_vnode_io + 0x36
+ 6 ffffffff814f9c20 (+ 368) ffffffff80129a36   <kernel_x86_64> vfs_read_pages + 0xa6
+ 7 ffffffff814f9c90 (+ 112) ffffffff8005f937   <kernel_x86_64> VMVnodeCache::Read(long, generic_io_vec const*, unsigned long, unsigned int, unsigned long*) + 0x47
+ 8 ffffffff814f9df0 (+ 352) ffffffff8014793e   <kernel_x86_64> vm_soft_fault(VMAddressSpace*, unsigned long, bool, bool, bool, vm_page**) + 0xafe
+ 9 ffffffff814f9ee0 (+ 240) ffffffff801547f5   <kernel_x86_64> vm_page_fault(unsigned long, unsigned long, bool, bool, bool, unsigned long*) + 0x235
+10 ffffffff814f9f20 (+  64) ffffffff8018334e   <kernel_x86_64> x86_page_fault_exception + 0x15e
+11 ffffffff814f9f38 (+  24) ffffffff801749f3   <kernel_x86_64> intr_bottom_user + 0xd7
+user iframe at 0xffffffff814f9f38 (end = 0xffffffff814fa000)
+ rax 0x12ac6803000         rbx 0x1234fa61000         rcx 0xed66165dfc
+ rdx 0x7f3d77798e68        rsi 0x13047cba3e0         rdi 0x635c
+ rbp 0x7f3d77798ec0         r8 0x0                    r9 0x0
+ r10 0x0                   r11 0x202                 r12 0x0
+ r13 0x0                   r14 0x0                   r15 0x0
+ rip 0x13047cb9824         rsp 0x7f3d77798e90     rflags 0x10206
+ vector: 0xe, error code: 0x4
+12 00007f3d77798ec0 (+   0) 0000013047cb9824   </boot/home/at/mtt> _start (nearest) + 0x224
+13 00007f3d77798ee0 (+  32) 000000ed66175408   </boot/system/lib/libroot.so> pthread_exit (nearest) + 0x38
+14 0000000000000000 (+   0) 00007fffd187e258   <commpage> commpage_thread_exit + 0x00
+kdebug> 
+## bt 386
+bt 386
+stack trace for thread 386 "mtt pthread"
+    kernel stack: 0xffffffff8148f000 to 0xffffffff81494000
+      user stack: 0x00007f545320b000 to 0x00007f545324b000
+frame                       caller             <image>:function + offset
+ 0 ffffffff81493970 (+ 144) ffffffff800ab420   <kernel_x86_64> reschedule(int) + 0x690
+ 1 ffffffff814939a0 (+  48) ffffffff80095336   <kernel_x86_64> thread_block + 0xc6
+ 2 ffffffff814939f0 (+  80) ffffffff800a4e88   <kernel_x86_64> rw_lock_wait(rw_lock*, bool, BPrivate::AutoLocker<spinlock, BPrivate::InterruptsSpinLocking>&) + 0x88
+ 3 ffffffff81493a30 (+  64) ffffffff800a57ae   <kernel_x86_64> _rw_lock_read_lock + 0x7e
+ 4 ffffffff81493a60 (+  48) ffffffff815bfa29   <bfs> bfs_io(fs_volume*, fs_vnode*, void*, IORequest*) + 0x99
+ 5 ffffffff81493ab0 (+  80) ffffffff80128f26   <kernel_x86_64> vfs_vnode_io + 0x36
+ 6 ffffffff81493c20 (+ 368) ffffffff80129a36   <kernel_x86_64> vfs_read_pages + 0xa6
+ 7 ffffffff81493c90 (+ 112) ffffffff8005f937   <kernel_x86_64> VMVnodeCache::Read(long, generic_io_vec const*, unsigned long, unsigned int, unsigned long*) + 0x47
+ 8 ffffffff81493df0 (+ 352) ffffffff8014793e   <kernel_x86_64> vm_soft_fault(VMAddressSpace*, unsigned long, bool, bool, bool, vm_page**) + 0xafe
+ 9 ffffffff81493ee0 (+ 240) ffffffff801547f5   <kernel_x86_64> vm_page_fault(unsigned long, unsigned long, bool, bool, bool, unsigned long*) + 0x235
+10 ffffffff81493f20 (+  64) ffffffff8018334e   <kernel_x86_64> x86_page_fault_exception + 0x15e
+11 ffffffff81493f38 (+  24) ffffffff801749f3   <kernel_x86_64> intr_bottom_user + 0xd7
+user iframe at 0xffffffff81493f38 (end = 0xffffffff81494000)
+ rax 0x12ac67f1000         rbx 0x1234fa64000         rcx 0xed66165dfc
+ rdx 0x7f545324a7f8        rsi 0x13047cba3e0         rdi 0x634a
+ rbp 0x7f545324a850         r8 0x0                    r9 0x0
+ r10 0x0                   r11 0x202                 r12 0x0
+ r13 0x0                   r14 0x0                   r15 0x0
+ rip 0x13047cb9824         rsp 0x7f545324a820     rflags 0x10206
+ vector: 0xe, error code: 0x4
+12 00007f545324a850 (+   0) 0000013047cb9824   </boot/home/at/mtt> _start (nearest) + 0x224
+13 00007f545324a870 (+  32) 000000ed66175408   </boot/system/lib/libroot.so> pthread_exit (nearest) + 0x38
+14 0000000000000000 (+   0) 00007fffd187e258   <commpage> commpage_thread_exit + 0x00
+kdebug> 
+## bt 387
+bt 387
+stack trace for thread 387 "mtt pthread"
+    kernel stack: 0xffffffff814e6000 to 0xffffffff814eb000
+      user stack: 0x00007fff68ead000 to 0x00007fff68eed000
+frame                       caller             <image>:function + offset
+ 0 ffffffff814ea970 (+ 144) ffffffff800ab420   <kernel_x86_64> reschedule(int) + 0x690
+ 1 ffffffff814ea9a0 (+  48) ffffffff80095336   <kernel_x86_64> thread_block + 0xc6
+ 2 ffffffff814ea9f0 (+  80) ffffffff800a4e88   <kernel_x86_64> rw_lock_wait(rw_lock*, bool, BPrivate::AutoLocker<spinlock, BPrivate::InterruptsSpinLocking>&) + 0x88
+ 3 ffffffff814eaa30 (+  64) ffffffff800a57ae   <kernel_x86_64> _rw_lock_read_lock + 0x7e
+ 4 ffffffff814eaa60 (+  48) ffffffff815bfa29   <bfs> bfs_io(fs_volume*, fs_vnode*, void*, IORequest*) + 0x99
+ 5 ffffffff814eaab0 (+  80) ffffffff80128f26   <kernel_x86_64> vfs_vnode_io + 0x36
+ 6 ffffffff814eac20 (+ 368) ffffffff80129a36   <kernel_x86_64> vfs_read_pages + 0xa6
+ 7 ffffffff814eac90 (+ 112) ffffffff8005f937   <kernel_x86_64> VMVnodeCache::Read(long, generic_io_vec const*, unsigned long, unsigned int, unsigned long*) + 0x47
+ 8 ffffffff814eadf0 (+ 352) ffffffff8014793e   <kernel_x86_64> vm_soft_fault(VMAddressSpace*, unsigned long, bool, bool, bool, vm_page**) + 0xafe
+ 9 ffffffff814eaee0 (+ 240) ffffffff801547f5   <kernel_x86_64> vm_page_fault(unsigned long, unsigned long, bool, bool, bool, unsigned long*) + 0x235
+10 ffffffff814eaf20 (+  64) ffffffff8018334e   <kernel_x86_64> x86_page_fault_exception + 0x15e
+11 ffffffff814eaf38 (+  24) ffffffff801749f3   <kernel_x86_64> intr_bottom_user + 0xd7
+user iframe at 0xffffffff814eaf38 (end = 0xffffffff814eb000)
+ rax 0x12ac67ea000         rbx 0x1234fa91000         rcx 0xed66165dfc
+ rdx 0x7fff68eec018        rsi 0x13047cba3e0         rdi 0x6343
+ rbp 0x7fff68eec070         r8 0x0                    r9 0x0
+ r10 0x0                   r11 0x206                 r12 0x0
+ r13 0x0                   r14 0x0                   r15 0x0
+ rip 0x13047cb9824         rsp 0x7fff68eec040     rflags 0x10206
+ vector: 0xe, error code: 0x4
+12 00007fff68eec070 (+   0) 0000013047cb9824   </boot/home/at/mtt> _start (nearest) + 0x224
+13 00007fff68eec090 (+  32) 000000ed66175408   </boot/system/lib/libroot.so> pthread_exit (nearest) + 0x38
+14 0000000000000000 (+   0) 00007fffd187e258   <commpage> commpage_thread_exit + 0x00
+kdebug> 
+## bt 388
+bt 388
+stack trace for thread 388 "mtt pthread"
+    kernel stack: 0xffffffff81504000 to 0xffffffff81509000
+      user stack: 0x00007fe18a5fb000 to 0x00007fe18a63b000
+frame                       caller             <image>:function + offset
+ 0 ffffffff81508970 (+ 144) ffffffff800ab420   <kernel_x86_64> reschedule(int) + 0x690
+ 1 ffffffff815089a0 (+  48) ffffffff80095336   <kernel_x86_64> thread_block + 0xc6
+ 2 ffffffff815089f0 (+  80) ffffffff800a4e88   <kernel_x86_64> rw_lock_wait(rw_lock*, bool, BPrivate::AutoLocker<spinlock, BPrivate::InterruptsSpinLocking>&) + 0x88
+ 3 ffffffff81508a30 (+  64) ffffffff800a57ae   <kernel_x86_64> _rw_lock_read_lock + 0x7e
+ 4 ffffffff81508a60 (+  48) ffffffff815bfa29   <bfs> bfs_io(fs_volume*, fs_vnode*, void*, IORequest*) + 0x99
+ 5 ffffffff81508ab0 (+  80) ffffffff80128f26   <kernel_x86_64> vfs_vnode_io + 0x36
+ 6 ffffffff81508c20 (+ 368) ffffffff80129a36   <kernel_x86_64> vfs_read_pages + 0xa6
+ 7 ffffffff81508c90 (+ 112) ffffffff8005f937   <kernel_x86_64> VMVnodeCache::Read(long, generic_io_vec const*, unsigned long, unsigned int, unsigned long*) + 0x47
+ 8 ffffffff81508df0 (+ 352) ffffffff8014793e   <kernel_x86_64> vm_soft_fault(VMAddressSpace*, unsigned long, bool, bool, bool, vm_page**) + 0xafe
+ 9 ffffffff81508ee0 (+ 240) ffffffff801547f5   <kernel_x86_64> vm_page_fault(unsigned long, unsigned long, bool, bool, bool, unsigned long*) + 0x235
+10 ffffffff81508f20 (+  64) ffffffff8018334e   <kernel_x86_64> x86_page_fault_exception + 0x15e
+11 ffffffff81508f38 (+  24) ffffffff801749f3   <kernel_x86_64> intr_bottom_user + 0xd7
+user iframe at 0xffffffff81508f38 (end = 0xffffffff81509000)
+ rax 0x12ac6820000         rbx 0x1234fa94000         rcx 0xed66165dfc
+ rdx 0x7fe18a63a848        rsi 0x13047cba3e0         rdi 0x6379
+ rbp 0x7fe18a63a8a0         r8 0x0                    r9 0x0
+ r10 0x0                   r11 0x202                 r12 0x0
+ r13 0x0                   r14 0x0                   r15 0x0
+ rip 0x13047cb9824         rsp 0x7fe18a63a870     rflags 0x10206
+ vector: 0xe, error code: 0x4
+12 00007fe18a63a8a0 (+   0) 0000013047cb9824   </boot/home/at/mtt> _start (nearest) + 0x224
+13 00007fe18a63a8c0 (+  32) 000000ed66175408   </boot/system/lib/libroot.so> pthread_exit (nearest) + 0x38
+14 0000000000000000 (+   0) 00007fffd187e258   <commpage> commpage_thread_exit + 0x00
+kdebug> 
+## bt 382
+bt 382
+stack trace for thread 382 "mtt"
+    kernel stack: 0xffffffff815fd000 to 0xffffffff81602000
+      user stack: 0x00007fa2e35dc000 to 0x00007fa2e75dc000
+frame                       caller             <image>:function + offset
+ 0 ffffffff81601cb0 (+ 144) ffffffff800ab420   <kernel_x86_64> reschedule(int) + 0x690
+ 1 ffffffff81601ce0 (+  48) ffffffff80095336   <kernel_x86_64> thread_block + 0xc6
+ 2 ffffffff81601d30 (+  80) ffffffff800a51ca   <kernel_x86_64> _mutex_lock(mutex*, void*) + 0x1fa
+ 3 ffffffff81601d50 (+  32) ffffffff800a5397   <kernel_x86_64> recursive_lock_lock + 0x37
+ 4 ffffffff81601d90 (+  64) ffffffff815b63e6   <bfs> Journal::Lock[clone .localalias] (Transaction*, bool) + 0x26
+ 5 ffffffff81601db0 (+  32) ffffffff815b6965   <bfs> Transaction::Start(Volume*, long) + 0x35
+ 6 ffffffff81601e30 (+ 128) ffffffff815b10c1   <bfs> Inode::WriteAt[clone .localalias] (Transaction&, long, unsigned char const*, unsigned long*) + 0x561
+ 7 ffffffff81601ec0 (+ 144) ffffffff815c06a7   <bfs> bfs_write(fs_volume*, fs_vnode*, void*, long, void const*, unsigned long*) + 0x177
+ 8 ffffffff81601f20 (+  96) ffffffff80105f76   <kernel_x86_64> common_user_io(int, long, void*, unsigned long, bool) + 0x146
+ 9 ffffffff81601f30 (+  16) ffffffff80174c08   <kernel_x86_64> x86_64_syscall_entry + 0x10a
+user iframe at 0xffffffff81601f30 (end = 0xffffffff81601ff8)
+ rax 0x97                  rbx 0x39                  rcx 0xed661661ac
+ rdx 0x1234fa9a000         rsi 0xffffffffffffffff    rdi 0x1
+ rbp 0x7fa2e75dafa0         r8 0x0                    r9 0x8080808080808080
+ r10 0x39                  r11 0x206                 r12 0x1234fa9a000
+ r13 0x39                  r14 0xed6623e6e0          r15 0x14
+ rip 0xed661661ac          rsp 0x7fa2e75daf88     rflags 0x206
+ vector: 0x63, error code: 0x0
+10 00007fa2e75dafa0 (+   0) 000000ed661661ac   </boot/system/lib/libroot.so> _kern_write + 0x0c
+11 00007fa2e75dafd0 (+  48) 000000ed6619bcda   </boot/system/lib/libroot.so> _IO_new_file_write + 0x3a
+12 00007fa2e75db000 (+  48) 000000ed6619b5ba   </boot/system/lib/libroot.so> _IO_file_setbuf_mmap (nearest) + 0xaa
+13 00007fa2e75db020 (+  32) 000000ed6619c6a1   </boot/system/lib/libroot.so> _IO_do_write + 0x21
+14 00007fa2e75db040 (+  32) 000000ed6619cb88   </boot/system/lib/libroot.so> _IO_file_sync + 0x98
+15 00007fa2e75db060 (+  32) 000000ed6619ec74   </boot/system/lib/libroot.so> fflush_unlocked + 0x24
+16 00007fa2e75db120 (+ 192) 0000013047cb9416   </boot/home/at/mtt> main + 0x496
+17 00007fa2e75db150 (+  48) 0000013047cb963e   </boot/home/at/mtt> _start + 0x3e
+18 00007fa2e75db180 (+  48) 0000023ef151ff25   </boot/system/runtime_loader> runtime_loader + 0x115
+19 0000000000000000 (+   0) 00007fffd187e258   <commpage> commpage_thread_exit + 0x00
+kdebug> 
+## page -p 0xffffffff83244700
+page -p 0xffffffff83244700
+Page not found.
+kdebug> 
+## page 0xffffffff83244700
+page 0xffffffff83244700
+PAGE: 0xffffffff83244700
+queue_next,prev: 0xffffffff83243e40, 0xffffffff82c7ba30
+physical_number: 0x20eb0
+cache:           0xffffffff99525ee0
+cache_offset:    25465
+cache_next:      0xffffffff83243e90
+state:           active
+wired_count:     0
+usage_count:     0
+busy:            1
+busy_io:         0
+accessed:        0
+modified:        0
+accessor:        -1
+area mappings:
+kdebug> 
