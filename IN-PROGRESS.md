@@ -1311,7 +1311,9 @@ Both seen once, 2027-01-01, during PCIe hot plug tests. The first is reproduced,
   guest reaches KDL. Chosen: full. CLAIMED by HP iLO (alan-be) 2027-01-01, branch nvmm-task-switch, PR #2796 (ready for review 2027-01-01, reviews done, checks green): nvmm_x86_vmx.c
   reports the task switch as a new exit, libnvmm carries it out inside nvmm_vcpu_run(), QEMU needs no change.
   TESTED 2027-01-01 in VM 110 (nested VMX, stock 4281 + driver and library of the branch): unit test 36 of 36 cases, 200 runs; double fault in a
-  32-bit guest enters KDL and QEMU goes on (old build: QEMU aborts); 64-bit guest boots and copies files. Not on bare metal yet.
+  32-bit guest enters KDL and QEMU goes on (old build: QEMU aborts); 64-bit guest boots and copies files.
+  TESTED 2027-01-01 on the laptop, no hypervisor below (i7-7700HQ, stock 4281 + the same driver and library), 1 CPU: unit test 51 of 51 runs, 32-bit double
+  fault enters KDL (right CR3 set first, otherwise the guest restarts, see #2797), 64-bit guest boots, compiles and shuts down cleanly. Host fine, stock restored.
   Agent review done, findings worked in. The unit test is in the branch nvmm-task-switch-test, own PR later (size limit).
 - 64-bit guest, jump to address 0 below xhci_pci_intr_raise(): the registers match msi_send_message() calling
   dev->msi_trigger, which pci_qdev_unrealize() sets to NULL. Likely a guest write to the controller that was waiting for
